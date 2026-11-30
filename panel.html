@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.5">
+<meta name="vivi-ver" content="24.6">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -5488,13 +5488,19 @@ function drawPU(){const L=Object.values(PU).sort((a,b)=>(a.name||a.email).locale
   xtable('puList','pu',['Нэр','Имэйл','Харах цэс, эрх','Төлөв','Сүүлд нэвтэрсэн','Нэмсэн',''],
     [['Захирал',PANEL_EMAIL,'бүх эрх (өөрчлөхгүй)','идэвхтэй','','','']].concat(L.map(x=>[x.name||'',x.email,puPerms(x),x.active===false?'хаасан':'идэвхтэй',x.lastLogin?lt(x.lastLogin):'—',(x.created?lt(x.created):'')+(x.createdBy?' · '+x.createdBy.split('@')[0]:''),x.email])),
     {cell:(r,c)=>c===6?(r[6]?'<button class="btn" data-pu="'+esc(r[6])+'" style="min-height:28px;padding:1px 10px">Засах</button>':''):c===3?'<span class="chip'+(r[3]==='хаасан'?' r':'')+'">'+r[3]+'</span>':esc(r[c]==null?'':r[c])})}
+// «Касс, ажилтан» цэсэнд байгаа ч эрх нь rep бүлэгт (хуучин хэрэглэгчдийн эрх өөрчлөгдөхгүй)
+const PU_TILLX=['cash.dep','cash','cash.iss','rep.disc','rep.trip'];
+const PU_TILLD={'cash.dep':'Ээлжийн мөнгийг дахин тоолох, банкны баримтын зураг, данс хавсаргах, банкинд тушаахаас өмнө цуцлах. Устгах — зөвхөн захирал.',
+  'cash':'Ээлжүүд, Z тайлан, кассчны үйлдэл (бүх дэлгүүр).','cash.iss':'Кассын бичилтийн алдааг касс руу илгээх, акт, авлага.','rep.disc':'Хөнгөлөлтийн хяналт.','rep.trip':'Явуулын касс (поп-ап) тооцоо.'};
 function puEdit(em){const x=em?PU[em]:{email:'',name:'',perms:['home','rep'],admin:false,active:true},isNew=!em,P=new Set(x.perms||[]);
   $('pbox').innerHTML='<h2 style="margin:0 0 6px">'+(isNew?'Хэрэглэгч нэмэх':'Хэрэглэгч засах')+'</h2><div class="frm"><div><label class="f">Gmail хаяг *</label><input id="pu_e" class="inp" type="email" placeholder="нэр@gmail.com" value="'+esc(x.email)+'" '+(isNew?'':'disabled')+'></div><div><label class="f">Нэр, албан тушаал *</label><input id="pu_n" class="inp" placeholder="ж: Оюун — нягтлан" value="'+esc(x.name||'')+'"></div></div>'+
     '<div style="margin-top:10px;font-weight:650">Харах цэс</div><div class="small" style="margin-bottom:4px">Сонгосон цэс л харагдана; тэр цэсэн дэх өөрчлөлт (хадгалах, устгах) хийх эрх ч мөн адил.</div>'+
     '<div class="small" style="margin:-2px 0 6px">Үндсэн цэсийг сонговол түүний <b>бүх дэд цэс</b> орно. Зөвхөн зарим дэд цэс өгөх бол үндсэн цэсийг сонгохгүй, доорх дэд цэсүүдээс сонгоно.</div>'+
-    '<div id="pu_t" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 14px;align-items:start">'+PERM_TABS.filter(t=>!PERM_HIDE.has(t[0])).map(t=>{const S=PERM_SUB[t[0]],on=P.has(t[0]);
+    '<div id="pu_t" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 14px;align-items:start">'+PERM_TABS.filter(t=>!PERM_HIDE.has(t[0])).map(t=>{const S=t[0]==='rep'?PERM_SUB.rep.filter(x=>!PU_TILLX.includes(x[0])):PERM_SUB[t[0]],on=P.has(t[0]),onR=P.has('rep');
       return '<div style="'+(S?'grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:8px 10px':'')+'"><label class="inl" style="align-items:flex-start"><input type="checkbox" class="pu_m" value="'+t[0]+'" '+(on?'checked':'')+'> <span><b>'+t[1]+'</b>'+(S?' <span class="small">(бүгд)</span>':'')+'<br><span class="small">'+t[2]+'</span></span></label>'+
-        (S?'<div data-subof="'+t[0]+'" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px 14px;margin:6px 0 0 26px">'+S.map(x=>'<label class="inl"><input type="checkbox" class="pu_s" data-m="'+t[0]+'" value="'+x[0]+'" '+(on||P.has(x[0])?'checked':'')+(on?' disabled':'')+'> '+x[1]+'</label>').join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
+        (S?'<div data-subof="'+t[0]+'" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px 14px;margin:6px 0 0 26px">'+S.map(x=>'<label class="inl"><input type="checkbox" class="pu_s" data-m="'+t[0]+'" value="'+x[0]+'" '+(on||P.has(x[0])?'checked':'')+(on?' disabled':'')+'> '+x[1]+'</label>').join('')+'</div>':'')+
+        (t[0]==='till'?'<div style="margin:10px 0 0 26px;font-weight:650">💵 Кассын хяналт — ээлж, бэлэн мөнгө <span class="small" style="font-weight:400">(тус бүрийг сонгоно; дэлгүүрийн менежерт бэлэн мөнгө тушаах бол «💰 Бэлэн мөнгө тушаалт»)</span></div>'+
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px 14px;margin:4px 0 0 26px">'+PU_TILLX.map(k=>{const x=PERM_SUB.rep.find(y=>y[0]===k);return x?'<label class="inl" style="align-items:flex-start"><input type="checkbox" class="pu_s" data-m="rep" value="'+k+'" '+(onR||P.has(k)?'checked':'')+(onR?' disabled':'')+'> <span>'+x[1]+(PU_TILLD[k]?'<br><span class="small">'+PU_TILLD[k]+'</span>':'')+'</span></label>':''}).join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
     '<label class="inl" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="pu_c" '+(P.has('cost')?'checked':'')+'> <span><b>💰 Өртөг, ашиг харах</b><br><span class="small">Худалдан авах өртөг, ашиг, ашгийн хувь, үлдэгдлийн үнэлгээ. Сонгоогүй бол эдгээр багана хоосон.</span></span></label>'+
     '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_so" '+(P.has('sup.ok')?'checked':'')+'> <span><b>🤝 Нийлүүлэгчийн тооцоо батлах</b><br><span class="small">Дууссан үеийн тооцоог батлаж Kontrola руу илгээнэ (өртөг харах эрхтэй хамт). Цуцлах — зөвхөн захирал.</span></span></label>'+
     '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_sp" '+(P.has('sup.pay')?'checked':'')+'> <span><b>✍ Нийлүүлэгчийн төлбөр гараар оруулах</b><br><span class="small">Захирал «⚙ Нийлүүлэгчид»-д гараар оруулахыг асаасан үед л ажиллана. Өөрийн оруулсан бичилтийг ✕-ээр залруулж болно.</span></span></label>'+
