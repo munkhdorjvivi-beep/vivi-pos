@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.8">
+<meta name="vivi-ver" content="9.9">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -1900,6 +1900,7 @@ function gdAfterLogin(){gdBadge();const u=GDL.filter(g=>!gdMine(g));if(u.length)
 function openGd(){if(!S.user)return flash('Эхлээд нэвтэрнэ үү');if(!GDL.length)return flash('Идэвхтэй удирдамж алга');if(GDL.length===1)return gdShow(GDL[0]);
   openModal('<h2>📜 Урамшууллын удирдамж</h2>'+GDL.map((g,i)=>'<button class="'+(gdMine(g)?'':'blue')+'" data-gi="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px">'+esc(g.title||'')+'<div class="small" style="opacity:.85">'+esc((g.a||'')+' – '+(g.b||''))+' · '+(gdMine(g)?'✓ танилцсан':'танилцаагүй')+'</div></button>').join('')+'<div class="rowbtn"><button id="giX">Хаах</button></div>',true);
   $('giX').onclick=closeModal;document.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>gdShow(GDL[+b.dataset.gi]))}
+// 9.9: Kontrola-аас ирсэн тулгалтын асуудал — дэлгүүрийн (to:'s') асуудлыг менежер, ангилал, шийдвэрийн авлагын дүн
 // 9.8: самбарын «📣 Маркетинг» удирдамж — бүтэцтэй (хуучин удирдамж body-гоор)
 function gdHtmlT(g){const t=x=>esc(x||'').replace(/\n/g,'<br>'),d=x=>esc(String(x||'—').replace(/-/g,'.'));
   if(!g.goal&&!(g.conds||[]).length&&!(g.tasks||[]).length)return t(g.body);
@@ -1930,7 +1931,10 @@ function isListen(){if(isListen.u||!(fb.ready&&fb.user))return;const st=curAcc()
   isListen.u=fb.db.collection('pos_cashiss').where('store','==',st).onSnapshot(s=>{const was=isMineN();ISS=s.docs.map(d=>({...d.data(),_id:d.id})).filter(x=>x.status==='open'||x.status==='sign').sort((a,b)=>a.created<b.created?-1:1);isBadge();
     if(S.user&&isMineN()>was&&!modalOpen()){flash('🧾 Нягтлангаас тулгалтын асуудал ирлээ');isAfterLogin()}},()=>{isListen.u=null})}
 const isHere=()=>ISS.filter(x=>S.user&&String(x.reg)===String(S.user.reg));
-const isMine=x=>S.user&&((x.cuid&&x.cuid===S.user.uid)||(!x.cuid&&x.cashier===S.user.name));
+// 9.9: to:'s' — дэлгүүрийн асуудал (кассчингүй): тэр дэлгүүрийн менежер / админ хариулна
+const isMgr=()=>S.user&&(S.user.role==='manager'||S.user.role==='admin'),isShop=x=>x.to==='s'&&!x.cuid;
+const isMine=x=>S.user&&((x.cuid&&x.cuid===S.user.uid)||(!x.cuid&&x.cashier&&x.cashier===S.user.name)||(isShop(x)&&isMgr()));
+const isDebtAmt=t=>t.debt&&t.debt.amt!=null?+t.debt.amt:+t.amt;
 const isMineN=()=>S.user?ISS.filter(isMine).length:0;
 function isBadge(){const b=$('isBtn');if(!b)return;const L=S.user?ISS.filter(x=>isMine(x)||String(x.reg)===String(S.user.reg)):[];b.classList.toggle('hide',!L.length);$('isN').textContent=L.length||''}
 function isAfterLogin(){isBadge();const L=ISS.filter(isMine);if(L.length&&!modalOpen())isShow(L[0])}
@@ -1938,11 +1942,11 @@ function openIs(){if(!S.user)return flash('Эхлээд нэвтэрнэ үү');
   openModal('<h2>🧾 Тулгалтын асуудал</h2>'+L.map((t,i)=>'<button class="'+(isMine(t)?'red':'blue')+'" data-is="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px">'+esc(t.date+' '+(t.time||''))+' · '+esc(t.form||'')+' '+fmt(t.amt)+' ₮ · '+esc(t.cashier)+'<div class="small" style="color:#fff;opacity:.9">'+(t.status==='sign'?'✍ гарын үсэг хүлээж буй':'⏳ '+isLeft(t))+'</div></button>').join('')+'<div class="rowb"><button id="isX">Хаах</button></div>');
   $('isX').onclick=closeModal;document.querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>isShow(L[+b.dataset.is]))}
 function isLeft(t){const h=Math.round((new Date(t.due)-now())/3600e3);return h>0?h+' цаг үлдсэн':'хугацаа хэтэрсэн'}
-function isHead(t){return '<div style="padding:10px 12px;background:#fdecea;border-radius:10px;margin-bottom:10px"><div><b>'+esc(t.date)+' '+esc(t.time||'')+'</b> · касс '+esc(t.reg)+' · <b>'+esc(t.cashier)+'</b></div><div>'+esc(t.form||'')+' · баримт №'+esc((t.sale||{}).no||'—')+' · <b style="font-size:20px">'+fmt(t.amt)+' ₮</b></div><div>«'+esc(t.text)+'»</div><div class="small">Нягтлан: '+esc(t.byName||'')+' · '+(t.status==='sign'?'<b>✍ Авлага — гарын үсэг зурна уу</b>'+(t.dec&&t.dec.note?' · шалтгаан: «'+esc(t.dec.note)+'»':''):'хариу өгөх хугацаа: '+isLeft(t))+'</div></div>'}
+function isHead(t){return '<div style="padding:10px 12px;background:#fdecea;border-radius:10px;margin-bottom:10px"><div><b>'+esc(t.date)+' '+esc(t.time||'')+'</b>'+(isShop(t)?' · <b>🏬 Дэлгүүрийн асуудал — менежер хариулна</b>':' · касс '+esc(t.reg||'')+' · <b>'+esc(t.cashier)+'</b>')+'</div><div>'+esc(t.form||'')+' · баримт №'+esc((t.sale||{}).no||'—')+' · <b style="font-size:20px">'+fmt(t.amt)+' ₮</b>'+(t.debt&&isDebtAmt(t)!==+t.amt?' · авлага <b>'+fmt(isDebtAmt(t))+' ₮</b>':'')+'</div>'+(t.cat?'<div class="small">'+esc(t.cat)+'</div>':'')+'<div>«'+esc(t.text)+'»</div><div class="small">Нягтлан: '+esc(t.byName||'')+' · '+(t.status==='sign'?'<b>✍ Авлага — гарын үсэг зурна уу</b>'+(t.dec&&t.dec.note?' · шалтгаан: «'+esc(t.dec.note)+'»':''):'хариу өгөх хугацаа: '+isLeft(t))+'</div></div>'}
 function isShow(t){if(!t)return;const mine=isMine(t);
-  if(!mine){openModal('<h2>🧾 Тулгалтын асуудал</h2>'+isHead(t)+'<div>Энэ асуудлыг зөвхөн <b>'+esc(t.cashier)+'</b> өөрийн ПИН-ээр нэвтэрч шийдвэрлэнэ.</div><div class="rowb"><button id="isX">Хаах</button></div>');$('isX').onclick=closeModal;return}
-  openModal('<h2>🧾 Тулгалтын асуудал</h2>'+isHead(t)+'<div class="rowb" style="flex-wrap:wrap;gap:8px">'+(t.status==='open'?'<button class="blue" id="isAns">💬 Тайлбар өгөх (зурагтай)</button>':'')+'<button class="red" id="isAdm">✍ '+(t.status==='sign'?'Гарын үсэг зурах':'Дутууг хүлээн зөвшөөрөх')+'</button><button id="isX">Дараа</button></div>');
-  $('isX').onclick=closeModal;if($('isAns'))$('isAns').onclick=()=>isAnswer(t);$('isAdm').onclick=()=>isSign(t)}
+  if(!mine){openModal('<h2>🧾 Тулгалтын асуудал</h2>'+isHead(t)+'<div>Энэ асуудлыг зөвхөн <b>'+(isShop(t)?'дэлгүүрийн менежер':esc(t.cashier))+'</b> өөрийн ПИН-ээр нэвтэрч шийдвэрлэнэ.</div><div class="rowb"><button id="isX">Хаах</button></div>');$('isX').onclick=closeModal;return}
+  openModal('<h2>🧾 Тулгалтын асуудал</h2>'+isHead(t)+'<div class="rowb" style="flex-wrap:wrap;gap:8px">'+(t.status==='open'?'<button class="blue" id="isAns">💬 Тайлбар өгөх (зурагтай)</button>':'')+(isShop(t)&&t.status==='open'?'':'<button class="red" id="isAdm">✍ '+(t.status==='sign'?'Гарын үсэг зурах':'Дутууг хүлээн зөвшөөрөх')+'</button>')+'<button id="isX">Дараа</button></div>');
+  $('isX').onclick=closeModal;if($('isAns'))$('isAns').onclick=()=>isAnswer(t);if($('isAdm'))$('isAdm').onclick=()=>isSign(t)}
 async function isPack(f){const url=URL.createObjectURL(f),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL('image/jpeg',.72)}
 function isAnswer(t){openModal('<h2>💬 Тайлбар</h2>'+isHead(t)+'<label>Юу болсныг тайлбарлана уу</label><textarea id="isT" rows="4" style="width:100%" placeholder="жишээ: үйлчлүүлэгч буцаалт хийсэн — буцаалтын маягтын зураг хавсаргав"></textarea>'+
     '<label style="margin-top:8px">Нотлох зураг (заавал биш) — буцаалтын маягт, QPay, шилжүүлгийн баримт</label><input type="file" id="isF" accept="image/*" capture="environment"><div id="isP" class="small"></div><div id="isM" class="small" style="color:var(--red);min-height:18px"></div>'+
@@ -1952,7 +1956,7 @@ function isAnswer(t){openModal('<h2>💬 Тайлбар</h2>'+isHead(t)+'<label>
     try{const at=now().toISOString();let n=0;if(IMG){for(let i=0;i<IMG.length;i+=700000){await fb.db.collection('pos_cashiss_img').doc(t._id+'_'+n).set({id:t._id,i:n,d:IMG.slice(i,i+700000)});n++}}
       await fb.db.collection('pos_cashiss').doc(t._id).update({status:'answered',ans:{at,name:S.user.name,uid:S.user.uid||'',reg:S.user.reg||'',text:tx,img:{n}},hist:(t.hist||[]).concat([{at,by:S.user.name,act:'answer',note:tx}])});
       log('cashiss_answer',{id:t._id,amt:t.amt});closeModal();flash('✓ Тайлбар илгээгдлээ — нягтлан шийднэ')}catch(e){$('isGo').disabled=false;$('isM').textContent='Алдаа: '+(e&&e.code||e)}}}
-function isSign(t){openModal('<h2>✍ Дутууг хүлээн зөвшөөрөх</h2>'+isHead(t)+'<div style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">Би, <b>'+esc(S.user.name)+'</b>, '+esc(t.date)+'-ны '+esc(t.form||'')+' гүйлгээний <b>'+fmt(t.amt)+' ₮</b> дутууг хүлээн зөвшөөрч, доорх хэлбэрээр төлөхөө баталж байна.</div>'+
+function isSign(t){openModal('<h2>✍ Дутууг хүлээн зөвшөөрөх</h2>'+isHead(t)+'<div style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">Би, <b>'+esc(S.user.name)+'</b>, '+esc(t.date)+'-ны '+esc(t.form||'')+' гүйлгээний <b>'+fmt(isDebtAmt(t))+' ₮</b> дутууг хүлээн зөвшөөрч, доорх хэлбэрээр төлөхөө баталж байна.</div>'+
     '<div style="display:flex;gap:14px;margin:8px 0">'+Object.entries(IS_HOW).map(([k,v],i)=>'<label style="display:flex;gap:6px;align-items:center"><input type="radio" name="isH" value="'+k+'"'+(i?'':' checked')+'> '+v+'</label>').join('')+'</div>'+
     '<label>Гарын үсэг (хуруу / хулганаар)</label><canvas id="isC" width="560" height="160" style="width:100%;max-width:560px;height:160px;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas><div><button id="isCl" style="padding:4px 10px">Арилгах</button></div>'+
     '<label style="margin-top:8px">Таны ПИН</label><input id="isPin" type="password" inputmode="numeric" style="max-width:160px"><div id="isM" class="small" style="color:var(--red);min-height:18px"></div>'+
@@ -1964,7 +1968,7 @@ function isSign(t){openModal('<h2>✍ Дутууг хүлээн зөвшөөрө
   $('isGo').onclick=async()=>{const m=x=>$('isM').textContent=x,u=users.find(x=>x.id===S.user.uid);if(ink<8)return m('Гарын үсгээ зурна уу');if(!u||$('isPin').value!==u.pin)return m('ПИН буруу');if(!(fb.ready&&fb.user&&navigator.onLine))return m('Интернэт шаардлагатай');
     $('isGo').disabled=true;m('Хадгалж байна…');const at=now().toISOString(),how=(document.querySelector('input[name=isH]:checked')||{}).value||'cash';
     try{const sign={at,name:S.user.name,uid:S.user.uid||'',reg:S.user.reg||'',how,img:c.toDataURL('image/png')},debt=Object.assign({amt:t.amt,why:'admit',at},t.debt||{},{sign});
-      await fb.db.collection('pos_cashiss').doc(t._id).update({status:'debt',debt,hist:(t.hist||[]).concat([{at,by:S.user.name,act:t.status==='sign'?'sign':'admit',amt:t.amt,note:IS_HOW[how]}])});
+      await fb.db.collection('pos_cashiss').doc(t._id).update({status:'debt',debt,hist:(t.hist||[]).concat([{at,by:S.user.name,act:t.status==='sign'?'sign':'admit',amt:isDebtAmt(t),note:IS_HOW[how]}])});
       log('cashiss_sign',{id:t._id,amt:t.amt,how});closeModal();flash('✓ Гарын үсэг зурлаа — авлага бүртгэгдэв')}catch(e){$('isGo').disabled=false;m('Алдаа: '+(e&&e.code||e))}}}
 
 let CNTT=[];

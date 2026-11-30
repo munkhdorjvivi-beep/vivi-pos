@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.6">
+<meta name="vivi-ver" content="24.7">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -318,7 +318,7 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
   <div class="card" data-csub="aud" hidden><h2>Хяналт: кассчны үйлдэл</h2><div class="scroll" id="cAud"></div></div>
   <div class="card" data-csub="iss">
       <h3 style="margin:0 0 4px">🧾 Кассын тулгалтын асуудал, авлага</h3>
-      <div class="small">Орлогын тулгалтаар илэрсэн зөрүүг <b>тодорхой касс, кассчинд</b> даалгавар болгон илгээнэ. Кассчин <b>72 цагийн</b> дотор тайлбар (зурагтай) өгөх эсвэл дутууг хүлээн зөвшөөрч гарын үсэг зурна. Хариугүй / тайлбар хүлээн авахгүй бол авлага үүснэ.</div>
+      <div class="small">Орлогын тулгалтаар илэрсэн зөрүүг <b>VIVI Kontrola</b>-гийн «Орлого тулгалт»-аас касс, кассчинд эсвэл дэлгүүрийн менежерт илгээнэ. Кассчин хугацаандаа тайлбар (зурагтай) өгөх эсвэл дутууг хүлээн зөвшөөрч гарын үсэг зурна. <b>Шийдвэр, авлага, төлөлт — Kontrola-д</b>; энд зөвхөн харна.</div>
       <div id="isNew" style="margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px" hidden>
         <b>📩 Шинэ асуудал</b>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
@@ -2167,21 +2167,21 @@ const dpLink=id=>location.origin+location.pathname+'#dep:'+encodeURIComponent(id
  {id,store,reg,cashier,cuid,sale:{uid,no,iso,total},date:'YYYY/MM/DD',time,form,amt,text,created,by,byName,due,status,ans:{at,name,uid,text,img:{n}},dec:{at,by,ok,note},debt:{amt,why,sign:{at,name,uid,reg,img,how}},pays:[{id,at,amt,how,by,note}],paid,hist:[]}
  status: open → answered → closed | sign → debt → paid ;  open (72ц) → sign ;  cancel (захирал, төлбөргүй)  */
 const IS_ST={open:'⏳ Кассын хариу хүлээж буй',answered:'💬 Тайлбар ирсэн — шийдвэрлэх',closed:'✓ Тайлбар хүлээн авсан',sign:'✍ Авлага — гарын үсэг хүлээж буй',debt:'🔴 Авлага',paid:'✓ Авлага төлөгдсөн',cancel:'✕ Цуцалсан'};
-const IS_HOW={cash:'💵 Бэлнээр (кассанд)',salary:'🧾 Цалингаас суутгах'};
+const IS_HOW={cash:'💵 Бэлнээр (кассанд)',salary:'🧾 Цалингаас суутгах',bank:'🏦 Шилжүүлгээр'};
 const IS_ACT={create:'📩 Касс руу илгээсэн',answer:'💬 Кассчин тайлбар өгсөн',admit:'✍ Кассчин дутууг хүлээн зөвшөөрч гарын үсэг зурсан',accept:'✓ Тайлбар хүлээн авсан',reject:'✕ Тайлбарыг хүлээн аваагүй → авлага',expire:'⏰ Хугацаа хэтэрсэн → авлага',sign:'✍ Кассчин гарын үсэг зурсан',pay:'💳 Авлагын төлөлт',cancel:'✕ Цуцалсан'};
 let ISL=[],ISW=false,ISV='';
 function isCan(){return can('cash')||can('cash.iss')}
 const isExp=x=>x.status==='open'&&x.due&&x.due<new Date().toISOString();
 const isPaid=x=>Math.round((x.pays||[]).reduce((a,p)=>a+(+p.amt||0),0));
 function isWatch(){if(ISW)return;ISW=true;db.collection('pos_cashiss').onSnapshot(q=>{ISL=q.docs.map(d=>({...d.data(),_id:d.id}));isBadge();if($('isList')&&!$('isList').closest('[data-tsub]').hidden){isDraw()}},e=>{ISW=false;console.warn('pos_cashiss',e)})}
-function isBadge(){badge('till','iss',isCan()?ISL.filter(x=>x.status==='answered'||isExp(x)).length:0)}
+function isBadge(){badge('till','iss',isCan()?ISL.filter(x=>!x.kt&&(x.status==='answered'||isExp(x))).length:0)}   // Kontrola-гийн асуудлыг Kontrola шийднэ
 function isInit(){isWatch();const t=iso(new Date());if(!$('isA').value){$('isB').value=t;$('isA').value=addD(t,-30)}if(!$('isD').value)$('isD').value=addD(t,-1);
   const SL=['FC','DR','NS','ON','YV'].filter(k=>LOC[k]).concat(Object.keys(LOC).filter(k=>!['FC','DR','NS','ON','YV','AG','DF','FW'].includes(k)));
   if(!$('isSt').options.length){$('isSt').innerHTML=SL.map(k=>'<option value="'+k+'">'+esc(STN[k]||k)+'</option>').join('');$('isFS').innerHTML='<option value="">Бүх дэлгүүр</option>'+SL.map(k=>'<option value="'+k+'">'+esc(STN[k]||k)+'</option>').join('');
     $('isFT').innerHTML='<option value="">Бүх төлөв</option>'+Object.entries(IS_ST).filter(([k])=>k!=='cancel').map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
     moneyInp($('isAmt'));['isAmt','isNo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();isFind()}}));['isA','isB'].forEach(id=>$(id).onchange=()=>{const [f,x]=rangeFix($('isA').value,$('isB').value,id==='isA'?'f':'t');$('isA').value=f;$('isB').value=x;isDraw()});
     $('isFS').onchange=$('isFT').onchange=$('isX').onchange=isDraw;$('isXl').onclick=isXl;$('isFind').onclick=isFind;$('isSend').onclick=isSend;$('isSt').onchange=isCashFill}
-  $('isNew').hidden=!(can('cash.iss')||(ME&&ME.admin));isCashFill();isDraw()}
+  $('isNew').hidden=true;isCashFill();isDraw()}
 function isCashFill(){const st=$('isSt').value,cur=$('isCash').value,L=(users||[]).filter(u=>u&&u.name&&(u.role==='admin'||!(u.stores||[]).length||(u.stores||[]).includes(st)));
   $('isCash').innerHTML='<option value="">— сонгох —</option>'+L.map(u=>'<option value="'+esc(u.id)+'"'+(u.id===cur?' selected':'')+'>'+esc(u.name)+'</option>').join('')}
 async function isFind(){const d=$('isD').value,st=$('isSt').value,a=Math.round(+String($('isAmt').value).replace(/\D/g,'')||0),no=$('isNo').value.trim(),el=$('isHits');if(!d)return;el.textContent='Хайж байна…';
@@ -2207,26 +2207,28 @@ async function isSend(){const m=t=>$('isMsg').innerHTML='<span class="hot">'+esc
   catch(e){m(e.code||e.message||e)}finally{$('isSend').disabled=false}}
 function isRows(){const A=$('isA').value,B=$('isB').value,st=$('isFS').value,ft=$('isFT').value,x=$('isX').checked;
   return ISL.filter(r=>(x||r.status!=='cancel')&&(!st||r.store===st)&&(!ft||r.status===ft)&&r.created.slice(0,10)>=A&&r.created.slice(0,10)<=B).sort((a,b)=>a.created<b.created?1:-1)}
-const IS_HEAD=['Илгээсэн','Дэлгүүр','Касс','Кассчин','Огноо','Цаг','Хэлбэр','Баримт №','Дүн','Агуулга','Хугацаа','Төлөв','Тайлбар','Авлага','Төлсөн','Үлдэгдэл','Илгээсэн хүн'];
-function isRow(r){const db_=r.debt?Math.round(+r.debt.amt||0):0,pd=isPaid(r);return [lt(r.created),STN[r.store]||r.store,r.reg,r.cashier,r.date,r.time,r.form,(r.sale||{}).no||'',r.amt,r.text,lt(r.due),(isExp(r)?'⏰ Хугацаа хэтэрсэн':IS_ST[r.status]||r.status),r.ans?r.ans.text:'',db_||null,db_?pd:null,db_?Math.max(0,db_-pd):null,r.byName||r.by]}
+const IS_HEAD=['Илгээсэн','Дэлгүүр','Касс','Кассчин','Огноо','Цаг','Хэлбэр','Баримт №','Дүн','Агуулга','Хугацаа','Төлөв','Тайлбар','Авлага','Төлсөн','Үлдэгдэл','Илгээсэн хүн','Ангилал','Эх'];
+const isSrc=r=>r.src==='kontrola'?'Kontrola':r.kt?'Самбар → Kontrola':'Самбар',isWho=r=>r.cashier||(r.to==='s'?'🏬 Дэлгүүр (менежер)':'');
+function isRow(r){const db_=r.debt?Math.round(+r.debt.amt||0):0,pd=isPaid(r);return [lt(r.created),STN[r.store]||r.store,r.reg||'',isWho(r),r.date,r.time,r.form,(r.sale||{}).no||'',r.amt,r.text,lt(r.due),(isExp(r)?'⏰ Хугацаа хэтэрсэн':IS_ST[r.status]||r.status),r.ans?r.ans.text:'',db_||null,db_?pd:null,db_?Math.max(0,db_-pd):null,r.byName||r.by,r.cat||'',isSrc(r)]}
 function isDraw(){if(!$('isList'))return;isBadge();const L=isRows();
   xtable('isList','iss',IS_HEAD,L.map(r=>{const a=isRow(r);a._id=r._id;return a}),{rowAttr:x=>' data-isv="'+esc(x._id)+'" style="cursor:pointer'+(x._id===ISV?';background:#eef4ff':'')+'"',noSum:[2]});
   $('isList').querySelectorAll('[data-isv]').forEach(tr=>tr.onclick=()=>{ISV=tr.dataset.isv;isDraw();$('isView').scrollIntoView({behavior:'smooth',block:'nearest'})});
   isViewDraw();isDebtDraw()}
 async function isImg(id,n){if(DP.img['is_'+id])return DP.img['is_'+id];let S='';for(let i=0;i<n;i++){const d=await db.collection('pos_cashiss_img').doc(id+'_'+i).get();if(d.exists)S+=d.data().d||''}return DP.img['is_'+id]=S}
-function isViewDraw(){const el=$('isView'),r=ISL.find(x=>x._id===ISV);if(!r){el.innerHTML='';return}const em=auth.currentUser.email||'',canE=can('cash.iss')||(ME&&ME.admin),pd=isPaid(r),dA=r.debt?Math.round(+r.debt.amt||0):0;
+function isViewDraw(){const el=$('isView'),r=ISL.find(x=>x._id===ISV);if(!r){el.innerHTML='';return}const em=auth.currentUser.email||'',canE=(can('cash.iss')||(ME&&ME.admin))&&!r.kt,pd=isPaid(r),dA=r.debt?Math.round(+r.debt.amt||0):0;
   const left=r.status==='open'?Math.round((new Date(r.due)-new Date())/3600e3):0;
-  el.innerHTML='<div style="padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(r.id)+' · '+esc(STN[r.store]||r.store)+' · касс '+esc(r.reg)+' · '+esc(r.cashier)+'</b><b>'+(isExp(r)?'⏰ Хугацаа хэтэрсэн':esc(IS_ST[r.status]||r.status))+(r.status==='open'&&left>0?' · '+left+' цаг үлдсэн':'')+'</b></div>'+
+  el.innerHTML='<div style="padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(r.id)+' · '+esc(STN[r.store]||r.store)+(r.reg?' · касс '+esc(r.reg):'')+' · '+esc(isWho(r))+'</b><b>'+(isExp(r)?'⏰ Хугацаа хэтэрсэн':esc(IS_ST[r.status]||r.status))+(r.status==='open'&&left>0?' · '+left+' цаг үлдсэн':'')+'</b></div>'+
     '<div class="small" style="margin-top:4px">'+esc(r.date)+' '+esc(r.time||'')+' · '+esc(r.form||'')+' · баримт №'+esc((r.sale||{}).no||'—')+' · <b>'+money(r.amt)+'</b> · «'+esc(r.text)+'» · илгээсэн: '+esc(r.byName||r.by)+' '+esc(lt(r.created))+' · хугацаа '+esc(lt(r.due))+'</div>'+
+    (r.kt?'<div class="small" style="margin-top:4px">📨 <b>'+esc(isSrc(r))+'</b>'+(r.cat?' · '+esc(r.cat):'')+(r.ktDup?' · Kontrola-гийн асуудалтай холбосон':'')+' · шийдвэр, авлагын төлөлт, цуцлалт — Kontrola-д</div>':'')+
     (r.ans?'<div style="margin-top:8px;padding:8px 10px;background:#eef4ff;border-radius:10px"><b>💬 Кассчны тайлбар</b> <span class="small">'+esc(r.ans.name||'')+' · '+esc(lt(r.ans.at))+'</span><div style="white-space:pre-wrap;margin-top:4px">'+esc(r.ans.text||'')+'</div>'+(r.ans.img&&r.ans.img.n?'<div id="isAImg" class="small">Зураг ачаалж байна…</div>':'')+'</div>':'')+
     (r.debt?'<div style="margin-top:8px;padding:8px 10px;background:#fdecea;border-radius:10px"><b>💳 Авлага '+money(dA)+'</b> · төлсөн '+money(pd)+' · үлдэгдэл <b>'+money(Math.max(0,dA-pd))+'</b>'+(r.debt.sign?'<div class="small">✍ '+esc(r.debt.sign.name)+' · '+esc(lt(r.debt.sign.at))+' · касс '+esc(r.debt.sign.reg||'')+' · хүссэн төлөлт: '+esc(IS_HOW[r.debt.sign.how]||'')+'</div><img src="'+r.debt.sign.img+'" style="height:70px;background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:4px">':'<div class="small">Кассчны гарын үсэг хүлээж байна (кассанд гарч ирнэ)</div>')+
       ((r.pays||[]).length?'<div class="small" style="margin-top:4px">Төлөлт: '+r.pays.map(p=>esc(lt(p.at).slice(0,10))+' '+money(p.amt)+' '+esc(IS_HOW[p.how]||p.how||'')+(p.note?' · '+esc(p.note):'')).join(' · ')+'</div>':'')+'</div>':'')+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
       (canE&&r.status==='answered'?'<button class="btn pri" id="isOk">✓ Тайлбарыг хүлээн авах — хаах</button><button class="btn" id="isNo2" style="color:var(--red)">✕ Хүлээн авахгүй → авлага</button>':'')+
       (canE&&isExp(r)?'<button class="btn" id="isExpB" style="color:var(--red)">⏰ Хугацаа хэтэрсэн → авлага</button>':'')+
-      (canE&&(r.status==='debt')&&dA-pd>0?'<button class="btn pri" id="isPay">+ Төлөлт</button>':'')+
+
       (r.debt&&r.debt.sign?'<button class="btn" id="isAct">📄 Акт хэвлэх</button>':'')+
-      (isBoss()&&!['cancel','paid','closed'].includes(r.status)&&!pd?'<button class="btn" id="isCan" style="color:var(--red)">Цуцлах</button>':'')+'</div><div id="isPF"></div>'+
+      (isBoss()&&!r.kt&&!['cancel','paid','closed'].includes(r.status)&&!pd?'<button class="btn" id="isCan" style="color:var(--red)">Цуцлах</button>':'')+'</div><div id="isPF"></div>'+
     '<details style="margin-top:8px"><summary class="small">📜 Түүх ('+(r.hist||[]).length+')</summary><div class="small">'+(r.hist||[]).map(h=>esc(lt(h.at))+' · '+esc(IS_ACT[h.act]||h.act)+(h.amt!=null?' · '+money(h.amt):'')+' · '+esc(String(h.by||''))+(h.note?' · '+esc(h.note):'')).join('<br>')+'</div></details></div>';
   if(r.ans&&r.ans.img&&r.ans.img.n)isImg(r._id,r.ans.img.n).then(u=>{if($('isAImg'))$('isAImg').innerHTML='<a href="#" id="isAImgA"><img src="'+u+'" style="max-width:100%;max-height:420px;border-radius:8px;border:1px solid var(--line);margin-top:6px"></a>';const a=$('isAImgA');if(a)a.onclick=e=>{e.preventDefault();const w=window.open();if(w)w.document.write('<img src="'+u+'" style="max-width:100%">')}}).catch(e=>{if($('isAImg'))$('isAImg').textContent='Зураг уншигдсангүй: '+(e.code||e.message)});
   const up=async(patch,act,note,amt)=>{const at=new Date().toISOString();await db.collection('pos_cashiss').doc(r._id).update({...patch,hist:(r.hist||[]).concat([{at,by:em,act,note:note||'',...(amt!=null?{amt}:{})}])});await auditCfg('cashiss_'+act,{by:em,id:r._id,note:note||''}).catch(()=>{})};
