@@ -804,14 +804,14 @@ body.whembed #app{padding-top:4px}
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">🚚 LPP агуулахаас дэлгүүрт ирсэн илгээмж — хүлээн авах</h2><div class="filter chips" id="rc-f"><button data-f="act" aria-pressed="true">Хүлээгдэж буй</button><button data-f="all" aria-pressed="false">Архив (бүгд)</button></div></div>
       <p class="note" style="margin:0 0 8px">LPP агуулах (№6 Маркетинг) дэлгүүр рүү илгээсэн бараа. Хайрцгийн бараа бүрийг сканнердана. Тоолж дуустал илгээсэн тоо харагдахгүй — «Тулгалт дуусгах» дарсны дараа зөрүү гарна. Хүлээн авсан бараа дэлгүүрийн POS үлдэгдэлд шууд орно.</p>
-      <div class="row" id="rc-mbar" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px" hidden><button class="btn" id="rc-mall">☑ Бүгдийг сонгох</button><button class="btn primary" id="rc-mgo" disabled>Сонгосныг хамт тоолох</button><span class="note" id="rc-mnote">Хэд хэдэн илгээмж зэрэг ирсэн бол сонгоод хамт тоолно — хайрцгийг ялгах шаардлагагүй.</span></div><div class="tbl"><table><thead><tr><th style="width:34px"></th><th>№</th><th>Дэлгүүр</th><th>Хүргэлт</th><th>Илгээсэн огноо</th><th>Төлөв</th><th></th></tr></thead><tbody id="rc-ships"></tbody></table></div>
+      <div id="rc-resume" style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden></div><div class="row" id="rc-mbar" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px" hidden><button class="btn" id="rc-mall">☑ Бүгдийг сонгох</button><button class="btn primary" id="rc-mgo" disabled>Сонгосныг хамт тоолох</button><span class="note" id="rc-mnote">Хэд хэдэн илгээмж зэрэг ирсэн бол сонгоод хамт тоолно — хайрцгийг ялгах шаардлагагүй.</span></div><div class="tbl"><table><thead><tr><th style="width:34px"></th><th>№</th><th>Дэлгүүр</th><th>Хүргэлт</th><th>Илгээсэн огноо</th><th>Төлөв</th><th></th></tr></thead><tbody id="rc-ships"></tbody></table></div>
     </div>
     <div class="card" id="rc-count" hidden>
       <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="rc-title">Тулгалт</h2><span class="chip" id="rc-sync">✓ Синк хийгдсэн</span></div>
       <input id="rc-input" autocomplete="off" inputmode="none" placeholder="Баркод уншуулна уу…" style="font-size:22px;padding:14px;text-align:center;margin-top:10px">
       <div class="wh-result" id="rc-result"><div class="wh-big" id="rc-total">0 ш</div><div class="note" id="rc-lastname">Тоолж эхлээрэй</div></div>
       <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Цаг</th><th>Баркод</th><th>Бараа</th><th></th></tr></thead><tbody id="rc-last"></tbody></table></div>
-      <div class="row" style="margin-top:12px"><button class="btn primary" id="rc-finish">Тулгалт дуусгах</button><button class="btn" id="rc-close">Хаах (дараа үргэлжлүүлэх)</button><span class="note" id="rc-msg"></span></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="rc-finish">Тулгалт дуусгах</button><button class="btn" id="rc-close">⏸ Түр зогсоох (дараа үргэлжлүүлэх)</button><span class="note" id="rc-msg"></span></div>
       <div id="rc-cmp" style="margin-top:12px"></div>
     </div>
   </section>
@@ -7016,7 +7016,12 @@ async function purchaseFile(id){
 
 // ---------- хамт тулгалт (олон илгээмж) ----------
 WS.rcSel = new Set(); const rcN = v => +v || 0;
-function rcmBar(){ const bar = $('#rc-mbar'); if (!bar) return; const L = WS.ships.filter(s => s.status === 'sent' && myRcvStores().includes(s.store));
+function rcmSaved(){ let ids = []; try{ ids = JSON.parse(localStorage.getItem('vivi-rcm') || '[]'); }catch(x){} return ids.filter(id => { const s = WS.ships.find(x => x.id === id); return s && s.status === 'sent' && myRcvStores().includes(s.store); }); }
+function rcmResume(){ const el = $('#rc-resume'); if (!el) return; const ids = WS.rc && WS.rc.multi ? [] : rcmSaved();
+  if (ids.length < 2){ el.hidden = true; el.innerHTML = ''; return; } const S = ids.map(id => WS.ships.find(x => x.id === id)), q = S.reduce((a, s) => a + (s.rq || 0), 0);
+  el.hidden = false; el.innerHTML = `<b>⏸ Хамт тоолох түр зогссон:</b> ${ids.length} илгээмж (${esc(storeName(S[0].store))}) · одоогоор <b>${fmt(q)} ш</b> тоолсон <button class="btn primary" id="rc-resgo">▶ Үргэлжлүүлэх</button><span class="note">өмнө тоолсон хайрцгийг дахин уншуулахгүй — үлдсэнийг л</span>`;
+  $('#rc-resgo').onclick = () => rcmStart(ids, true); }
+function rcmBar(){ rcmResume(); const bar = $('#rc-mbar'); if (!bar) return; const L = WS.ships.filter(s => s.status === 'sent' && myRcvStores().includes(s.store));
   [...WS.rcSel].forEach(id => { if (!L.some(s => s.id === id)) WS.rcSel.delete(id); });
   bar.hidden = L.length < 2 || WS.rcF === 'all'; const n = WS.rcSel.size, b = $('#rc-mgo'); b.disabled = n < 2; b.textContent = n >= 2 ? `☑ Сонгосон ${n} илгээмжийг хамт тоолох` : 'Сонгосныг хамт тоолох (2+)'; }
 function rcmShips(){ return (WS.rc.multi || []).map(id => WS.ships.find(s => s.id === id)).filter(Boolean).sort((a, b) => String(a.sentAt).localeCompare(String(b.sentAt)) || String(a.no).localeCompare(String(b.no))); }
@@ -7211,17 +7216,20 @@ $('#rc-mall').addEventListener('click', () => { const L = WS.ships.filter(s => s
   const st = sel.length ? sel[0].store : (new Set(L.map(s => s.store)).size === 1 ? (L[0] || {}).store : '');
   if (!st){ alert('Эхлээд аль дэлгүүрийнхийг тоолохоо — нэг илгээмжийг сонгоно уу.'); return; }
   L.filter(s => s.store === st).forEach(s => WS.rcSel.add(s.id)); renderRcv(); });
-$('#rc-mgo').addEventListener('click', async () => { const ids = [...WS.rcSel].filter(id => (WS.ships.find(x => x.id === id) || {}).status === 'sent'); if (ids.length < 2) return;
+$('#rc-mgo').addEventListener('click', () => rcmStart([...WS.rcSel], false));
+// түр зогсоосон хамт тоолголтыг үргэлжлүүлэх (энэ төхөөрөмж дээр хадгалсан илгээмжүүд) — асуулгагүй, өмнө тоолсон нь хэвээр
+async function rcmStart(ids0, resume){ const ids = ids0.filter(id => (WS.ships.find(x => x.id === id) || {}).status === 'sent'); if (ids.length < 2) return;
   await rcFlush(); const part = ids.map(id => WS.ships.find(x => x.id === id)).filter(s => s && (s.rq || 0) > 0);
-  if (part.length && !(await rcmAskPart(part))) return;
+  if (!resume && part.length && !(await rcmAskPart(part))) return;
+  WS.rcSel = new Set(ids);
   WS.rc = {ship: '', multi: ids, pend: {}, pendM: Object.fromEntries(ids.map(id => [id, {}])), last: []}; $('#rc-msg').textContent = '';
-  try{ localStorage.setItem('vivi-rcm', JSON.stringify(ids)); }catch(x){} renderRcvCount(); const el = $('#rc-count'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); $('#rc-input').focus(); });
+  try{ localStorage.setItem('vivi-rcm', JSON.stringify(ids)); }catch(x){} renderRcvCount(); rcmBar(); const el = $('#rc-count'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); $('#rc-input').focus(); }
 $('#wh-end').addEventListener('click', endSession);
 $('#wh-arch-d').addEventListener('change', renderArch);
 $('#wh-arch-more').addEventListener('click', () => { WS.mode = 'ship'; $$('#wh-mode button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.m === 'ship'))); renderWh(); setTimeout(() => { const t = $('#wh-arch'); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 50); }); $('#wh-arch-all').addEventListener('click', () => { WS.archAll = true; $('#wh-arch-d').value = ''; renderArch(); });
 $('#wh-price-input').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const v = e.target.value; e.target.value = ''; priceCheck(v); } });
 $$('#rc-f button').forEach(b => b.addEventListener('click', () => { WS.rcF = b.dataset.f; $$('#rc-f button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderRcv(); }));
-$('#rc-close').addEventListener('click', async () => { await rcFlush(); WS.rc = {ship: '', pend: {}, last: []}; renderRcvCount(); });
+$('#rc-close').addEventListener('click', async () => { await rcFlush(); WS.rc = {ship: '', pend: {}, last: []}; renderRcvCount(); rcmBar(); const r = $('#rc-resume'); if (r && !r.hidden) r.scrollIntoView({behavior: 'smooth', block: 'center'}); });
 $('#wd-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; $('#wd-info').textContent = 'Уншиж байна…';
   try{ const M = await loadMaster(); const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'}); let best = null;
