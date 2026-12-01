@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.9">
+<meta name="vivi-ver" content="24.10">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -5339,11 +5339,16 @@ function gSub(k){if(k==='gd')mkCfgDraw();if(k==='vreq')vrInit();document.querySe
   if(k==='gd')drawGd();if(k==='plan')setTimeout(()=>{try{calDraw()}catch(e){}},0);if(k==='vreq')setTimeout(vrDraw,0)}
 function drawGd(){gdBadges();if(!$('gdList'))return;$('gdNew').classList.toggle('hide',!gdW());
   const my=gdMyTasks();$('gdMine').innerHTML=my.length?'<div style="padding:8px 10px;border:1px solid var(--red);border-radius:10px;margin-bottom:8px"><b>✅ Миний ажил ('+my.length+')</b>'+my.map(x=>'<div class="small" style="margin-top:4px">'+(x.k==='do'?'🔧 Хийх: ':'🔎 Хянах: ')+'<a href="#" data-gd="'+esc(x.g.id)+'">№ '+gdNo(x.g)+' '+esc(x.g.title||'')+'</a> — '+esc(x.t.w||'')+'</div>').join('')+'</div>':'';
+  // 24.10: шүүлтүүрт тоо; хэрэглэгч өөрөө сонгоогүй бол анхаарах зүйлтэй хэсгийг автоматаар (батлах → «Батлуулахаар», уншаагүй нь идэвхтэйд биш бол → «Бүгд»)
+  {const A=Object.values(GD),cnt={act:0,wait:0,draft:0,old:0,all:A.length},key={'Нийтэлсэн':'act','Батлуулахаар':'wait','Ноорог':'draft','Дууссан':'old'};A.forEach(g=>cnt[key[gdState(g)]]++);
+   const lb={act:'Идэвхтэй (нийтэлсэн)',wait:'Батлуулахаар',draft:'Ноорог',old:'Дууссан (архив)',all:'Бүгд (архив)'};[...$('gdF').options].forEach(o=>o.textContent=lb[o.value]+' — '+cnt[o.value]);
+   if(!drawGd.pick){const wt=gdOk()?cnt.wait:0,un=gdUnread().filter(g=>gdState(g)!=='Нийтэлсэн').length;$('gdF').value=wt?'wait':un?'all':'act'}
+   const W=gdOk()?A.filter(g=>g.status==='wait'):[];$('gdMine').insertAdjacentHTML('beforeend',W.length?'<div style="padding:8px 10px;border:2px solid var(--red);border-radius:10px;margin-bottom:8px"><b>✍ Таны батлах удирдамж ('+W.length+')</b>'+W.map(g=>'<div style="margin-top:4px"><a href="#" data-gd="'+esc(g.id)+'"><b>'+esc(g.title||'(гарчиггүй)')+'</b></a> <span class="small">— '+esc(g.byName||g.by||'')+' · '+((g.sentAt||g.updated||g.created)?esc(lt(g.sentAt||g.updated||g.created)):'')+' · нээгээд «Батлах»</span></div>').join('')+'</div>':'')}
   const f=$('gdF').value,L=Object.values(GD).filter(g=>{const s=gdState(g);return f==='all'||(f==='act'?s==='Нийтэлсэн':f==='draft'?s==='Ноорог':f==='wait'?s==='Батлуулахаар':s==='Дууссан')}).sort((a,b)=>(b.pubAt||b.sentAt||b.updated||b.created||'')<(a.pubAt||a.sentAt||a.updated||a.created||'')?-1:1);
   xtable('gdList','guides',['№','Гарчиг','Эхлэх','Дуусах','Дэлгүүр','Төлөв','Кассчид танилцсан','Самбарт танилцсан','Ажил (хийсэн / нийт)','Бичсэн','Баталсан',''],
     L.map(g=>[g.no||null,g.title||'',g.a||'',g.b||'',gdStores(g),gdState(g),Object.keys(g.acks||{}).length,Object.keys(g.packs||{}).length,(g.tasks||[]).length?Object.keys(g.tdone||{}).length+' / '+g.tasks.length:'',(g.createdBy||'')+(g.created?' · '+lt(g.created):''),g.okAt?lt(g.okAt)+' · '+(g.okName||g.okBy||''):g.pubAt?lt(g.pubAt)+' · '+(g.pubBy||''):'',g.id]),
     {noSum:[0],rowAttr:r=>' class="pr" data-gd="'+esc(r[11])+'"',cell:(r,c)=>c===11?'<button class="btn" data-gd="'+esc(r[11])+'" style="min-height:28px;padding:1px 10px">Нээх</button>':c===0?(r[0]?String(r[0]).padStart(3,'0'):'—'):c===5?'<span class="chip'+(r[5]==='Ноорог'?' b':r[5]==='Дууссан'?' r':r[5]==='Батлуулахаар'?' r':'')+'">'+r[5]+'</span>':c===1?'<b>'+esc(r[1])+'</b>'+(gdUnread().some(g=>g.id===r[11])?' <span class="chip r">уншаагүй</span>':''):r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])})}
-$('gdF').onchange=drawGd;$('gdNew').onclick=()=>gdEdit(null);
+$('gdF').onchange=()=>{drawGd.pick=1;drawGd()};$('gdNew').onclick=()=>gdEdit(null);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b&&!e.target.closest('#pbox')){e.preventDefault();gdOpen(b.dataset.gd)}if(e.target.closest('#gdBan')){showTab('guide',true);gSub('gd');const u=gdUnread();if(u.length)gdOpen(u[0].id)}});
 const gdTxt=t=>esc(t||'').replace(/\n/g,'<br>');
 // Удирдамжийн агуулга (самбар, хэвлэх, касс — ижил загвар)
