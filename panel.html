@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.7">
+<meta name="vivi-ver" content="24.8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1678,7 +1678,8 @@ function sumAgg(list){const M=new Map();list.forEach(x=>{if(!x||!x.date||!x.stor
 function sumDays(){const my=SUMM;if(!my)return [];if(!my.cache)my.cache=(my.rawAll?sumAgg(my.rawAll.concat(my.live)):my.pd.concat(sumAgg(my.raw.concat(my.live)))).concat(my.hd||[]);return my.cache}
 /* pos_day санах ой (сессэд): өчигдрөөс өмнөх, бүрэн (v3, dirty биш) өдрүүдийг дахин татахгүй — хугацаа солиход шууд */
 const PDC=new Map();
-async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;
+async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;await pos0Load();
+  if(MOB)for(const k of [...PDC.keys()])if(k<A||k>P)PDC.delete(k);   // утас: зөвхөн сонгосон хугацааны нэгтгэл санах ойд
   const dates=[];for(let d=new Date(A.replace(/\//g,'-')+'T12:00:00');dates.length<1500;d.setDate(d.getDate()+1)){const k=iso(d).replace(/-/g,'/');if(k>P)break;dates.push(k)}
   const yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})(),need=dates.filter(d=>!PDC.has(d)),by={},PD=[];
   if(need.length){const pq=await db.collection('pos_day').where('date','>=',need[0]).where('date','<=',need[need.length-1]).get(),nb={};pq.docs.forEach(d=>{const x=d.data();(nb[x.date]=nb[x.date]||[]).push(x)});
@@ -1686,10 +1687,14 @@ async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;
   dates.forEach(d=>{if(!by[d])by[d]=PDC.get(d)||[];by[d].forEach(x=>PD.push(x));if(!by[d].length)delete by[d]});
   // нэгтгэлгүй / хуучин хувилбартай өдрийг баримтаас (шилжилтийн үед л)
   const fb=dates.filter(d=>!by[d]||by[d].some(x=>(+x.v||0)<DSA.DAYV||x.dirty)),fbs=new Set(fb);my.fb=fb;
-  my.pd=PD.filter(x=>!fbs.has(x.date));let L=[];
-  if(fb.length>7)L=(await db.collection('pos_sales').where('date','>=',fb[0]).where('date','<=',fb[fb.length-1]).get()).docs.map(d=>d.data()).filter(x=>fbs.has(x.date));
-  else if(fb.length)(await Promise.all(fb.map(d=>db.collection('pos_sales').where('date','==',d).get()))).forEach(q=>q.docs.forEach(d=>L.push(d.data())));
+  my.pd=PD.filter(x=>!fbs.has(x.date));
+  // 24.8: зөвхөн нэгтгэлгүй өдрүүдийн баримт — дараалсан хэсэг бүрээр (өмнө нь эхний ба сүүлчийн өдрийн хоорондох бүх баримт → iPhone санах ой дүүрч унадаг байсан);
+  //       POS эхлэхээс өмнөх өдөр (Smart) — баримт байхгүй, татахгүй
+  const fbn=fb.filter(d=>!POS0||d>=POS0),runs=[];fbn.forEach(d=>{const r=runs[runs.length-1];if(r&&dNext(r[r.length-1])===d)r.push(d);else runs.push([d])});
+  const L=[];await Promise.all(runs.map(async r=>{const q=r.length>3?[await db.collection('pos_sales').where('date','>=',r[0]).where('date','<=',r[r.length-1]).get()]:await Promise.all(r.map(d=>db.collection('pos_sales').where('date','==',d).get()));
+    q.forEach(x=>x.docs.forEach(d=>L.push(d.data())))}));
   my.raw=L}
+function dNext(d){const t=new Date(d.replace(/\//g,'-')+'T12:00:00');t.setDate(t.getDate()+1);return iso(t).replace(/-/g,'/')}
 // [A,B] хугацааны өдөр×дэлгүүрийн нэгтгэл (өнгөрсөн — pos_day, нэгтгэлгүй өдөр ба өнөөдөр — баримтаас)
 async function dayDocs(A,B){const td=iso(new Date()).replace(/-/g,'/'),yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})();
   const my={A,P:B<td?B:yd,pd:[],raw:[],fb:[]};await sumLoad(my);let live=[];if(A<=td&&B>=td)live=(await db.collection('pos_sales').where('date','==',td).get()).docs.map(d=>d.data());
@@ -1701,6 +1706,7 @@ function sumRawNote(id){const el=$(id);if(sumRawOk())return false;if(!el)return 
   el.innerHTML='<div class="small" style="padding:8px 0">📦 Олон өдрийн хугацаа: тойм дүн өдрийн нэгтгэлээс хурдан гарч байна. Энэ хэсэгт баримт бүр хэрэгтэй — <button class="btn" data-sumraw style="min-height:32px;padding:2px 12px">⬇ '+fmtN(n)+' баримтыг татах</button>'+(n>4000?' <span class="hot">— их байна, утсан дээр удаан; хугацаагаа богиносгох нь зүйтэй</span>':'')+'</div>';
   el.querySelectorAll('[data-sumraw]').forEach(b=>b.onclick=sumRawLoad);return true}
 async function sumRawLoad(){const my=SUMM;if(!my||my.rawAll)return;
+  if(MOB){const n=sumDays().reduce((a,D)=>a+(D.src==='smart'?0:(+D.n||0)+(+D.nr||0)),0);if(n>4000&&!confirm(fmtN(n)+' баримт татна — утсан дээр санах ой хүрэлцэхгүй, хуудас унаж магадгүй.\nКомпьютер дээр хийх эсвэл хугацааг богиносгохыг зөвлөж байна.\n\nҮргэлжлүүлэх үү?'))throw new Error('Цуцалсан — хугацааг богиносгоно уу')}
   await withBusy('Баримтуудыг татаж байна…',async()=>{my.rawAll=my.A>my.P?[]:(await db.collection('pos_sales').where('date','>=',my.A).where('date','<=',my.P).get()).docs.map(d=>d.data())});
   if(SUMM===my){sumApply();draw()}}
 // буцаалтын маягт: нэгтгэл дэх буцаалтын uid-аар зөвхөн буцаалтуудыг татна
@@ -4646,6 +4652,7 @@ async function hpaySave(PL){const now=new Date().toISOString();
       await ref.set({...old,days:OD,upd:now,by:auth.currentUser.email||''})}}}
 // «Тойм»: POS-гүй өдөр×дэлгүүрт Smart-ын нэгтгэл (POS үргэлж давуу)
 async function sumHist(my){if(my.A>my.P)return;const ms=[];for(let mo=my.A.slice(0,7).replace('/','-');mo<=my.P.slice(0,7).replace('/','-');mo=nextM(mo))ms.push(mo);
+  if(MOB){Object.keys(HIST).forEach(m=>{if(!ms.includes(m))delete HIST[m]});[...HDC.keys()].forEach(m=>{if(!ms.includes(m))HDC.delete(m)})}   // утас: зөвхөн сонгосон саруудын Smart өгөгдөл санах ойд
   my.hdErr='';
   await Promise.all(ms.filter(mo=>!HDC.has(mo)).map(async mo=>{try{HDC.set(mo,(await db.collection('pos_hday').where('m','==',mo).get()).docs.map(d=>d.data()))}catch(e){my.hdErr=e&&(e.code||e.message)||String(e)}}));
   const H={};await Promise.all(ms.map(async mo=>{try{H[mo]=await histMonth(mo)}catch(e){H[mo]={}}}));
@@ -4660,7 +4667,7 @@ async function sumHist(my){if(my.A>my.P)return;const ms=[];for(let mo=my.A.slice
 function stOrd(L){const x=[...new Set(L.map(s=>s.store))].filter(s=>s&&!ST_ORDER.includes(s)).sort();return ST_ORDER.concat(x)}
 $('hsFile').onchange=e=>{const F=[...e.target.files];e.target.value='';if(F.length)histImport(F,'s')};
 $('hpFile').onchange=e=>{const F=[...e.target.files];e.target.value='';if(F.length)histImport(F,'p')};
-async function pos0Load(){if(POS0!==null)return;POS0='';try{const q=await db.collection('pos_day').orderBy('date').limit(1).get();POS0=q.docs.length?q.docs[0].data().date:''}catch(e){}}
+let POS0P=null;function pos0Load(){if(!POS0P)POS0P=(async()=>{POS0='';try{const q=await db.collection('pos_day').orderBy('date').limit(1).get();POS0=q.docs.length?q.docs[0].data().date:''}catch(e){}})();return POS0P}
 async function histCov(){if(!$('hsCov'))return;try{const s=await db.collection('pos_hist').get(),G=new Map();s.docs.forEach(d=>{const k=d.id.split('_p')[0];G.set(k,Object.assign(G.get(k)||{},d.data().days||{}))});
   const R=[...G.entries()].map(([id,D])=>{const d={id},ks=Object.keys(D);let q=0,n=0,c=0,pd=0;
     ks.forEach(k=>{Object.values(D[k].st||{}).forEach(x=>{q+=x[0];n+=x[1];c+=x[2]});if(D[k].pay)pd++});return [d.id,ks.filter(k=>D[k].st).length,pd,Math.round(n),Math.round(q),n?Math.round(c/n*100)+'%':'',d.id]}).sort((a,b)=>a[0]<b[0]?1:-1);
