@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.10">
+<meta name="vivi-ver" content="24.11">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2843,6 +2843,25 @@ async function spMigrate(){try{const d=await db.collection('pos_config').doc('pr
   for(const p of L)await spPut(p,p.prices||{});await db.collection('pos_config').doc('pricelists').set({list:[],migrated:new Date().toISOString(),n:L.length});await auditCfg('pricelist_migrate',{n:L.length})}catch(e){console.warn('pricelist migrate',e)}}
 async function spPut(p,prices){const sz=new TextEncoder().encode(JSON.stringify(prices)).length;if(sz>950000)throw new Error('Жагсаалт хэт том ('+Math.round(sz/1024)+' КБ, нэг жагсаалтад дээд ~950 КБ ≈ 35 000 бараа). Хоёр жагсаалт болгож хуваана уу.');
   const m={...p};delete m.prices;m.live=spLive(m);const b=db.batch();b.set(db.collection('pos_pricelists_p').doc(p.id),{id:p.id,at:p.at||'',prices});b.set(db.collection('pos_pricelists').doc(p.id),m);await b.commit();SPP[p.id]={at:p.at,prices}}
+/* ==== 24.11: LPP трак (агуулах, wh.html iframe) → POS кассын үнэ — нэг код = нэг үнэ ====
+   rows: [{e, kas, base, n, m, s, b, sup}] — кассын үнэ (kas) ба үндсэн/каталогийн үнэ (base) Excel-ээс */
+function lppFind(e,BI){const r=itRow(e);if(r)return r;const c=BI.get(e);return c?itRow(c):null}
+function lppBcIdx(){const M=new Map();(PCAT||[]).forEach(r=>{if(r[1])M.set(String(r[1]),r[0])});Object.values(PITX).forEach(x=>{if(x.bc)M.set(String(x.bc),x.code)});return M}
+function lppCur(r){const sp=spFor(r,null);return sp?sp.v:Math.round(+(r.price!=null&&r.price!==''?r.price:r.base)||0)}
+window.posLppPriceCheck=async rows=>{try{await loadPCat()}catch(e){}const BI=lppBcIdx(),ch=[],nw=[],bd=[];let same=0;
+  rows.forEach(x=>{if(!(+x.kas>0))return;const r=lppFind(x.e,BI);if(!r){nw.push(x);return}const cur=lppCur(r);if(cur!==Math.round(x.kas))ch.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:Math.round(x.kas)});else same++;
+    if(+x.base>0&&+r.base>0&&Math.round(+r.base)!==Math.round(x.base))bd.push({e:x.e,n:r.name||x.n,cur:Math.round(+r.base),base:Math.round(x.base)})});
+  return {ch,nw,bd,same,canFix:can('items')||can('promo'),canNew:can('items')||can('stock')||can('stock.in')}};
+window.posLppPriceApply=async({name,file,rows,fix,addNew})=>{const C=await window.posLppPriceCheck(rows),by=auth.currentUser.email||'',at=new Date().toISOString(),out={fixed:0,added:0,err:''};
+  try{if(fix&&C.ch.length){if(!C.canFix)throw new Error('кассын үнэ солих эрх алга («Бараа, үнэ» эсвэл «Урамшуулал»)');
+      const pr={};C.ch.forEach(x=>pr[x.e]=x.kas);const p={id:'sp'+Date.now(),name:'LPP: '+String(name||file||'трак').slice(0,80),all:true,stores:[],start:todayIso(),end:'',active:true,file:file||'',col:'Кассын үнэ (LPP трак)',n:C.ch.length,key:'bc',nsku:C.ch.length,by,at,src:'lpp'};
+      await spPut(p,pr);out.fixed=C.ch.length;out.list=p.name;await auditCfg('pricelist_lpp',{by,id:p.id,name:p.name,n:p.n,file:p.file,ex:C.ch.slice(0,20).map(x=>x.e+':'+x.cur+'→'+x.kas).join(' ')}).catch(()=>{})}
+    if(addNew&&C.nw.length){if(!C.canNew)throw new Error('шинэ бараа бүртгэх эрх алга');
+      for(let i=0;i<C.nw.length;i+=400){const b=db.batch();C.nw.slice(i,i+400).forEach(x=>{const base=Math.round(+x.base||+x.kas),price=Math.round(+x.kas);
+          b.set(db.collection('pos_items').doc(x.e),{code:x.e,bc:x.e,name:String(x.n||x.e).slice(0,120),model:x.m||'',size:x.s||'',sup:x.sup||'',grp:x.b||'',base,price,active:true,isNew:true,created:at,updated:at,by,hist:[{at,by,base,price,note:'LPP: '+(name||file||'')}]})});
+        await b.commit();out.added+=Math.min(400,C.nw.length-i)}
+      await auditCfg('item_lpp_new',{by,n:out.added,name:name||file||''}).catch(()=>{})}}
+  catch(e){out.err=e.message||String(e)}return out};
 /* ==== 💲 Шинэ үнийн үр дүн (20.2): үнийн жагсаалт бүрийн борлуулалт (pos_day), өмнөх ижил хугацаатай харьцуулалт, өнөөдрийн үлдэгдэл ==== */
 let PRI=false,PRSTK=null,PRR=null;
 async function pdGet(A,B){const dates=[];for(let d=new Date(A+'T12:00:00');dates.length<800;d.setDate(d.getDate()+1)){const k=iso(d);if(k>B)break;dates.push(k.replace(/-/g,'/'))}

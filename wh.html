@@ -787,6 +787,7 @@ body.whembed #app{padding-top:4px}
         <label class="f">Нэр (TIR / трак)<input id="wd-name" placeholder="TIR 6 — 2026-11"></label>
         <label class="f">LPP жагсаалт (Excel)<input id="wd-file" type="file" accept=".xlsx,.xls"></label>
       </div>
+      <div id="wd-cols" style="margin-top:8px"></div>
       <div class="row" id="wd-pct" style="margin-top:8px;gap:10px"></div>
       <div class="row" id="wd-rule" style="margin-top:10px;gap:16px;align-items:center"><b>Хуваарилах дүрэм:</b><label class="row" style="gap:6px;width:auto"><input type="radio" name="wd-rule" value="old" style="width:auto"> Хуучин — хэмжээ бүрийг хувиар</label><label class="row" style="gap:6px;width:auto"><input type="radio" name="wd-rule" value="v2" style="width:auto"> Шинэ v2 — бүтэн коллекц, хэлтсээр</label></div>
       <div id="wd-v2" hidden style="margin-top:8px"><div class="grid"><label class="f" id="wd-bulk-l">Бөөн рүү бүтнээр (загвар, Загвар 2 эсвэл картон № — таслалаар)<input id="wd-bulk" placeholder="жишээ: 027EM-MLC, 2301B, 4401234"></label><label class="f">Нэг загварын илүүдэл хэдээс дээш бол агуулахад үлдэх<input id="wd-over" inputmode="numeric" style="width:90px"></label></div><div id="wd-v2map" style="margin-top:8px"></div></div>
@@ -3045,7 +3046,7 @@ const WH = (() => {
     eng: ['eng', 'english', 'description'],
     cat: ['category'], catmn: ['ангилал', 'барааны дэд ангилал'], gender: ['gender', 'хүйс', 'барааны хүйс'], brand: ['brand', 'брэнд', 'бренд', 'marka'],
     hd: ['хэлтэс', 'department', 'dział', 'dzial'], ag2: ['ангилал', 'category group'], sb: ['дэд ангилал', 'барааны дэд ангилал', 'subcategory'], m2: ['загвар 2', 'загвар2', 'model 2', 'base model'],
-    price: ['rrp mn2027', 'мн үнэ 2027', 'борлуулах үнэ 2027 (₮)', 'үнэ (₮)', 'кассын үнэ'], carton: ['carton', 'картон №', 'хайрцаг', 'короб'], base: ['үндсэн үнэ', 'худалдах үнэ', 'base price', 'rrp', 'regular price'],
+    price: ['кассын үнэ', 'шинэ кассын үнэ', 'cena kasowa', 'rrp mn2027', 'мн үнэ 2027', 'борлуулах үнэ 2027 (₮)', 'үнэ (₮)'], carton: ['carton', 'картон №', 'хайрцаг', 'короб'], base: ['үндсэн үнэ', 'каталогийн үнэ', 'худалдах үнэ', 'cena katalogowa', 'base price', 'rrp', 'regular price'], sup: ['бэлтгэн нийлүүлэгчийн нэр', 'нийлүүлэгчийн нэр', 'нийлүүлэгч', 'supplier'],
     code: ['барааны ангилал'], color: ['барааны өнгө', 'өнгө', 'color', 'colour', 'kolor'],   // Smart export: model code without colour + colour column
   };
   const norm = v => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -3061,7 +3062,7 @@ const WH = (() => {
     opts = opts || {}; const M = opts.master || null, nameSrc = opts.nameSrc || 'master';
     const findCol = (H, keys) => { for (const k of keys){ const i = H.indexOf(k); if (i >= 0) return i; } return -1; };
     // header row: the first row naming a barcode column; otherwise the row above the first barcode-looking value
-    let hi = rows.findIndex(r => r && r.some(c => SYN.ean.includes(norm(c))));
+    let hi = opts.hr != null && opts.hr >= 0 ? opts.hr : rows.findIndex(r => r && r.some(c => SYN.ean.includes(norm(c))));
     if (hi < 0){ const first = rows.findIndex(r => r && r.some(isEan)); if (first > 0) hi = first - 1; }
     if (hi < 0) return {error: 'Баркод (EAN) багана олдсонгүй'};
     const H = rows[hi].map(norm), body = rows.slice(hi + 1).filter(r => r && r.some(v => v != null && v !== ''));
@@ -3073,6 +3074,9 @@ const WH = (() => {
     const looksModel = v => /^[A-Z0-9]{4,6}-[A-Z0-9]{2,3}$/i.test(String(v || '').trim());
     const cands = H.map((h, i) => i).filter(i => SYN.model.includes(H[i]) || share(i, looksModel) > 0.8).sort((a, b) => share(b, looksModel) - share(a, looksModel));
     c.model = cands.length && share(cands[0], looksModel) > 0.5 ? cands[0] : c.model;
+    // хэрэглэгч баганаа өөрөө сонгосон (−1 = байхгүй)
+    if (opts.cols) for (const [k, v] of Object.entries(opts.cols)) if (v != null) c[k] = v;
+    if (opts.cols && opts.cols.ean != null && share(c.ean, isEan) < 0.5) return {error: '«Баркод» гэж сонгосон баганад баркод алга'};
     const items = {}, eans = {}; let pcs = 0, bad = 0, badEan = 0, mism = [], unknown = 0, conflicts = [];
     for (const r of body){
       const e = eanOf(r[c.ean]); if (!isEan(e)){ bad++; continue; }
@@ -3092,12 +3096,12 @@ const WH = (() => {
       const cat = (m && m[5]) || (c.cat >= 0 && r[c.cat] ? String(r[c.cat]).toUpperCase() : '') || ((ENG_CAT.find(([re]) => re.test(eng.toUpperCase())) || [])[1]) || ((MN_CAT.find(([re]) => re.test((c.catmn >= 0 ? r[c.catmn] || '' : '') + ' ' + (c.mn >= 0 ? r[c.mn] || '' : ''))) || [])[1]) || 'MIX';
       const fileName = c.mn >= 0 && r[c.mn] ? String(r[c.mn]).trim() : '';
       const name = nameSrc === 'file' ? (fileName || (m && m[2]) || (TR ? TR.tr(raw, '', cat)[0] : raw)) : ((m && m[2]) || fileName || (TR ? TR.tr(raw, '', cat)[0] : raw));
-      const it = items[k] = items[k] || {k, m: model, s: size, e, q: 0, n: name, raw: raw || eng, g: (m && m[4]) || String(r[c.gender] || ''), c: cat, b: (m && m[3]) || String(r[c.brand] || ''), p: c.price >= 0 ? num(r[c.price]) : (m ? +m[6] || 0 : 0), bp: c.base >= 0 ? num(r[c.base]) : (m ? +m[7] || 0 : 0)};
+      const it = items[k] = items[k] || {k, m: model, s: size, e, q: 0, n: name, raw: raw || eng, g: (m && m[4]) || String(r[c.gender] || ''), c: cat, b: (m && m[3]) || String(r[c.brand] || ''), p: c.price >= 0 ? num(r[c.price]) : (m ? +m[6] || 0 : 0), bp: c.base >= 0 ? num(r[c.base]) : (m ? +m[7] || 0 : 0), sp: c.sup >= 0 && r[c.sup] != null ? String(r[c.sup]).trim() : ''};
       it.q += q; pcs += q; eans[e] = k;
       { const g = i => i >= 0 && r[i] != null ? String(r[i]).trim() : ''; if (!it.hd) it.hd = g(c.hd); if (!it.ag2) it.ag2 = g(c.ag2); if (!it.sb) it.sb = g(c.sb); if (!it.m2) it.m2 = g(c.m2);
         const cr = g(c.carton); if (cr){ it.cq = it.cq || {}; it.cq[cr] = (it.cq[cr] || 0) + q; } }
     }
-    return {items, eans, pcs, lines: Object.keys(items).length, bad, badEan, mism, unknown, conflicts, cols: Object.fromEntries(Object.entries(c).filter(([, v]) => v >= 0).map(([k, v]) => [k, rows[hi][v]]))};
+    return {items, eans, pcs, lines: Object.keys(items).length, bad, badEan, mism, unknown, conflicts, cols: Object.fromEntries(Object.entries(c).filter(([, v]) => v >= 0).map(([k, v]) => [k, rows[hi][v]])), ci: {...c}, hi};
   }
 
   // --- plan: how many pieces of every model|size go to which store ---
@@ -6629,7 +6633,7 @@ function whOpenDelivs(){ return WS.delivs.filter(d => d.status !== 'closed').sor
 function renderWhMulti(){
   const el = $('#wh-multi'); if (!el) return; const L = whOpenDelivs(), cfg = whCfg();
   if (L.length < 2){ if (el.innerHTML) el.innerHTML = ''; return; }
-  if (WS.multiOpen == null) WS.multiOpen = window.innerWidth >= 900;     // утсан дээр (сканнер) хураангуй — скан талбар дээгүүр үлдэнэ
+  if (WS.multiOpen == null){ let v = null; try{ v = localStorage.getItem('vivi-wh-multi'); }catch(e){} WS.multiOpen = v != null ? v === '1' : !(matchMedia('(pointer:coarse)').matches && screen.width < 700); }   // iframe ачаалахад innerWidth 0 байж болдог тул өргөнөөр биш     // утсан дээр (сканнер) хураангуй — скан талбар дээгүүр үлдэнэ
   const sum = L.map(D => { const t = WS.cnt[D.id] && WS.cnt[D.id].tot || {}, sc = Object.values(t).reduce((a, b) => a + b, 0); return `<b style="color:${delivColor(D.id)}">${esc(D.name)}</b> ${D.total ? Math.min(100, sc / D.total * 100).toFixed(0) : 0}%`; }).join(' · ');
   const html = `<details id="wh-multi-d" ${WS.multiOpen ? 'open' : ''} style="margin-bottom:10px"><summary class="note" style="cursor:pointer"><b>Нээлттэй ${L.length} трак зэрэг:</b> ${sum}</summary><div class="note" style="margin:6px 0">Тоо бүх төхөөрөмжөөс шууд нэгдэнэ. «Энд харах» нь зөвхөн энэ дэлгэцийг солино, агуулахын сканнерт нөлөөлөхгүй.</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin-bottom:12px">${L.map(D => {
@@ -6650,7 +6654,7 @@ function renderWhCur(){ const el = $('#wh-cur'); if (!el) return; const D = WS.d
   const html = D ? `<div style="background:${delivColor(D.id)};color:#fff;border-radius:8px;padding:8px 12px;font-size:${n > 1 ? 18 : 15}px;font-weight:700">▶ ${esc(D.name)}${isV2(D) ? ' · v2' : ''}${n > 1 ? ' <span style="font-weight:400;font-size:13px">— энэ төхөөрөмж ЗӨВХӨН энэ тракыг сканнердана</span>' : ''}</div>` : '';
   if (el.innerHTML !== html) el.innerHTML = html; const sel = $('#wh-active'); if (sel) sel.style.borderLeft = D ? '8px solid ' + delivColor(D.id) : ''; }
 function whOtherDeliv(e, id){ for (const D of whOpenDelivs()){ if (D.id === id) continue; const P = WS.parts[D.id]; if (P && P.eans && P.eans[e]) return D; } return null; }
-document.addEventListener('toggle', ev => { if (ev.target && ev.target.id === 'wh-multi-d') WS.multiOpen = ev.target.open; }, true);
+document.addEventListener('toggle', ev => { if (ev.target && ev.target.id === 'wh-multi-d'){ WS.multiOpen = ev.target.open; try{ localStorage.setItem('vivi-wh-multi', ev.target.open ? '1' : '0'); }catch(e){} } }, true);
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-whview]'); if (!b) return; const sel = $('#wh-active'); if (!sel) return; sel.value = b.dataset.whview; sel.dispatchEvent(new Event('change')); window.scrollTo({top: 0}); });
 setInterval(() => { if (WS.mode === 'scan' && whOpenDelivs().length > 1) renderWhMulti(); }, 60000);
 function renderWhActive(){
@@ -6865,6 +6869,7 @@ function wdPreview(){
   const why = !WD ? 'Эхлээд LPP жагсаалтын Excel файлаа сонгоно уу.' : sum !== 100 ? 'Хувийн нийлбэрийг 100% болгоно уу.' : '';
   { const cur = $('#wd-msg').textContent; $('#wd-msg').textContent = !WD && cur.startsWith('Хадгаллаа') ? cur : why; }
   if (!WD){ $('#wd-info').textContent = ''; $('#wd-save').disabled = true; return; }
+  if (!WD.colOk){ $('#wd-info').innerHTML = '<b style="color:var(--warn)">↑ Эхлээд баганаа шалгаад «✓ Багана зөв» дарна уу (кассын үнэ, үндсэн үнэ).</b>'; $('#wd-save').disabled = true; return; }
   const rule = WS.wdRule || ''; $('#wd-v2').hidden = rule !== 'v2';
   if (rule === 'v2'){ const hb = c.stores.find(s => s.key === 'ht'); $('#wd-bulk-l').hidden = !hb; if (!$('#wd-over').value) $('#wd-over').value = (WS.alloc || {}).overMax == null ? 6 : WS.alloc.overMax;
     WD.bulk = $('#wd-bulk').value; if (!WD.cont && !WD.contLoading){ WD.contLoading = true; v2LoadCont(WD).catch(e => { console.warn('cont', e); WD.cont = {}; wdPreview(); }); } }
@@ -6910,10 +6915,13 @@ async function wdSave(){
     if (WD.plan.v2){ const A = WS.alloc || {}, cm = WD.plan.cm, om = Math.max(1, +$('#wd-over').value || 6);
       if (JSON.stringify(cm) !== JSON.stringify(A.catMap || {}) || om !== A.overMax){ try{ await db.doc('config/alloc').set({catMap: cm, overMax: om, at: new Date().toISOString(), by: me}); }catch(e){ console.warn('alloc save', e); } } }
     WS.active = id; try{ localStorage.setItem('vivi-wh-active', id); }catch(e){}
-    if (isOwner && WS.master){ const add = {}; for (const [e, k] of Object.entries(WD.eans || {})) if (!WS.master[e]){ const it = WD.items[k]; add[e] = [it.m, it.s, it.n, it.b, it.g, it.c, it.p, it.bp || 0, 0]; }
-      if (Object.keys(add).length){ $('#wd-msg').textContent = 'Шинэ баркодуудыг мастер файлд нэмж байна…'; try{ await saveMaster({...WS.master, ...add}, (WS.masterMeta && WS.masterMeta.file) || 'master'); }catch(e){ console.warn('master add', e); } } }
-    WD = null; $('#wd-file').value = ''; $('#wd-name').value = ''; $('#wd-bulk').value = ''; $('#wd-over').value = ''; WS.wdRule = ''; $$('input[name="wd-rule"]').forEach(x => x.checked = false); $('#wd-v2').hidden = true; $('#wd-v2map').innerHTML = ''; $('#wd-v2map').dataset.h = '';
-    $('#wd-msg').textContent = 'Хадгаллаа — «Скан» хэсэгт сканнердаж эхэлнэ үү.'; wdPreview();
+    if (isOwner && WS.master){ const add = {}; for (const [e, k] of Object.entries(WD.eans || {})){ const it = WD.items[k], o = WS.master[e]; if (!o) add[e] = [it.m, it.s, it.n, it.b, it.g, it.c, it.p, it.bp || 0, 0];
+        else if (it.p > 0 && (+o[6] !== it.p || (it.bp > 0 && +o[7] !== it.bp))){ const u = o.slice(); u[6] = it.p; if (it.bp > 0) u[7] = it.bp; add[e] = u; } }   // нэг код = нэг үнэ: файлын үнэ мастерт
+      if (Object.keys(add).length){ $('#wd-msg').textContent = 'Мастер файлыг шинэчилж байна (шинэ баркод, үнэ)…'; try{ await saveMaster({...WS.master, ...add}, (WS.masterMeta && WS.masterMeta.file) || 'master'); }catch(e){ console.warn('master add', e); } } }
+    let posTxt = ''; { const P = wdPosApi(); if (P && P.posLppPriceApply && (WD.posFix || WD.posNew)){ $('#wd-msg').textContent = 'POS-ын кассын үнийг шинэчилж байна…';
+        try{ const r = await P.posLppPriceApply({name, file: WD.file || '', rows: wdPosRows(WD), fix: !!WD.posFix, addNew: !!WD.posNew}); posTxt = (r.fixed ? ` · POS: ${fmt(r.fixed)} барааны кассын үнэ солигдлоо («${r.list}»)` : '') + (r.added ? ` · ${fmt(r.added)} шинэ бараа POS-д нэмэгдлээ` : '') + (r.err ? ' · ⚠ POS: ' + r.err : ''); }catch(e){ posTxt = ' · ⚠ POS үнэ: ' + (e.message || e); } } }
+    WD = null; WDX = null; $('#wd-cols').innerHTML = ''; $('#wd-file').value = ''; $('#wd-name').value = ''; $('#wd-bulk').value = ''; $('#wd-over').value = ''; WS.wdRule = ''; $$('input[name="wd-rule"]').forEach(x => x.checked = false); $('#wd-v2').hidden = true; $('#wd-v2map').innerHTML = ''; $('#wd-v2map').dataset.h = '';
+    $('#wd-msg').textContent = 'Хадгаллаа — «Скан» хэсэгт сканнердаж эхэлнэ үү.' + posTxt; wdPreview(); if (posTxt) $('#wd-msg').textContent = 'Хадгаллаа — «Скан» хэсэгт сканнердаж эхэлнэ үү.' + posTxt;
   }catch(err){ whErr(err); $('#wd-msg').textContent = 'Хадгалж чадсангүй.'; $('#wd-save').disabled = false; }
 }
 // ---------- delivery report: list vs really scanned ----------
@@ -7231,14 +7239,64 @@ $('#wh-price-input').addEventListener('keydown', e => { if (e.key === 'Enter'){ 
 $$('#rc-f button').forEach(b => b.addEventListener('click', () => { WS.rcF = b.dataset.f; $$('#rc-f button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderRcv(); }));
 $('#rc-close').addEventListener('click', async () => { await rcFlush(); WS.rc = {ship: '', pend: {}, last: []}; renderRcvCount(); rcmBar(); const r = $('#rc-resume'); if (r && !r.hidden) r.scrollIntoView({behavior: 'smooth', block: 'center'}); });
 $('#wd-file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return; $('#wd-info').textContent = 'Уншиж байна…';
-  try{ const M = await loadMaster(); const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'}); let best = null;
-    for (const n of wb.SheetNames){ const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}); const r = WH.parseList(rows, {master: M, nameSrc: 'file'}); if (!r.error && (!best || r.pcs > best.pcs)) best = {...r, sheet: n}; }
+  const f = e.target.files[0]; if (!f) return; $('#wd-info').textContent = 'Уншиж байна…'; $('#wd-cols').innerHTML = '';
+  try{ const M = await loadMaster(); const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'}); let best = null; const S = [];
+    for (const n of wb.SheetNames){ const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}); S.push({n, rows}); const r = WH.parseList(rows, {master: M, nameSrc: 'file'}); if (!r.error && (!best || r.pcs > best.pcs)) best = {...r, sheet: n}; }
     if (!best){ $('#wd-info').textContent = 'Жагсаалт олдсонгүй — баркод (EAN) болон тоо ширхэгийн багана байх ёстой.'; WD = null; return; }
-    WD = {...best, file: f.name, hasMaster: !!M}; WD.fp = listFp(WD.items);
-    WD.learn = {}; for (const it of Object.values(WD.items)) if (it.sb && it.ag2 && it.sb !== it.ag2) WD.learn[it.sb] = it.ag2; if (!$('#wd-name').value) $('#wd-name').value = f.name.replace(/\.[^.]+$/, ''); wdPreview();
+    WDX = {f: f.name, M, S, si: S.findIndex(x => x.n === best.sheet), hr: best.hi, cols: {...best.ci}};
+    if (!$('#wd-name').value) $('#wd-name').value = f.name.replace(/\.[^.]+$/, ''); wdColsParse();
   }catch(err){ console.warn(err); $('#wd-info').textContent = 'Уншиж чадсангүй.'; }
 });
+// ---------- 💲 трак: багана шалгах (кассын үнэ / үндсэн үнэ) — хадгалахаас өмнө заавал ----------
+let WDX = null;
+const WDC = [['ean', 'Баркод *', 1], ['model', 'Загвар (Model)', 0], ['qty', 'Тоо *', 1], ['mn', 'Барааны нэр', 0], ['price', 'Кассын үнэ * — касс энэ үнээр зарна', 1], ['base', 'Үндсэн (каталогийн) үнэ — шошгон дээр зурсан', 0], ['sup', 'Нийлүүлэгч', 0]];
+function wdColsParse(){ if (!WDX) return; const X = WDX, sh = X.S[X.si] || X.S[0];
+  const r = WH.parseList(sh.rows, {master: X.M, nameSrc: 'file', hr: X.hr, cols: X.cols});
+  if (r.error){ WD = null; wdColsDraw(r.error); wdPreview(); return; }
+  WD = {...r, sheet: sh.n, file: X.f, hasMaster: !!X.M, colOk: false, posFix: true, posNew: true}; WD.fp = listFp(WD.items);
+  WD.learn = {}; for (const it of Object.values(WD.items)) if (it.sb && it.ag2 && it.sb !== it.ag2) WD.learn[it.sb] = it.ag2;
+  wdColsDraw(''); wdPreview(); wdPosCheck(); }
+function wdColL(i){ let s = '', n = i; do { s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26) - 1; } while (n >= 0); return s; }
+function wdColsDraw(err){ const X = WDX, el = $('#wd-cols'); if (!X || !el) return; const sh = X.S[X.si] || X.S[0], H = (sh.rows[X.hr] || []).map(v => v == null ? '' : String(v)), nc = Math.max(H.length, ...sh.rows.slice(0, 40).map(r => (r || []).length));
+  if (WD && WD.colOk){ const nm = k => X.cols[k] >= 0 ? wdColL(X.cols[k]) + ' «' + esc(H[X.cols[k]] || '') + '»' : '—';
+    el.innerHTML = `<div class="banner ok" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">✓ Багана: <b>Кассын үнэ</b> = ${nm('price')} · <b>Үндсэн үнэ</b> = ${nm('base')} · баркод ${nm('ean')} · тоо ${nm('qty')} <button class="btn" id="wd-coled">✎ Өөрчлөх</button></div>`;
+    $('#wd-coled').onclick = () => { WD.colOk = false; wdColsDraw(''); wdPreview(); }; return; }
+  const opt = sel => `<option value="-1"${sel < 0 ? ' selected' : ''}>— (байхгүй)</option>` + Array.from({length: nc}, (_, j) => `<option value="${j}"${j === sel ? ' selected' : ''}>${wdColL(j)}${H[j] ? ' — ' + esc(H[j].slice(0, 40)) : ''}</option>`).join('');
+  const I = WD ? Object.entries(WD.eans).map(([e, k]) => ({...WD.items[k], e})) : [], nop = I.filter(x => !(x.p > 0)).length, inv = I.filter(x => x.p > 0 && x.bp > 0 && x.p > x.bp).length;
+  const pv = I.slice(0, 8).map(x => `<tr><td class="mono">${esc(x.e)}</td><td class="mono">${esc(x.m)}</td><td>${esc(x.n || '')}</td><td class="n">${fmt(x.q)}</td><td class="n">${x.bp ? fmt(x.bp) : '—'}</td><td class="n"><b>${x.p ? fmt(x.p) : '—'}</b></td><td class="n">${x.p && x.bp ? Math.round((x.p - x.bp) / x.bp * 100) + '%' : ''}</td></tr>`).join('');
+  const W = [];
+  if (!err && X.cols.price < 0) W.push('<b>Кассын үнийн багана сонгоно уу</b> — сонгохгүй бол касс хуучин үнээр зарна');
+  if (nop) W.push(`<b>${fmt(nop)}</b> бараанд кассын үнэ алга (хоосон/0)`);
+  if (inv) W.push(`<b>${fmt(inv)}</b> бараанд кассын үнэ үндсэн үнээс ӨНДӨР — багана солигдсон эсэхийг шалгана уу`);
+  el.innerHTML = `<div style="padding:10px;border:2px solid var(--accent,#2a78d6);border-radius:10px;background:#f5f9ff"><b>${esc(X.f)}</b> — баганаа шалгана уу (хадгалахаас өмнө заавал)
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px">
+      <span class="note">Хуудас</span><select id="wdc-s">${X.S.map((x, i) => `<option value="${i}"${i === X.si ? ' selected' : ''}>${esc(x.n)} (${x.rows.length} мөр)</option>`).join('')}</select>
+      <span class="note">Гарчгийн мөр</span><input id="wdc-h" type="number" min="1" value="${X.hr + 1}" style="max-width:90px">
+      ${WDC.map(([k, l, req]) => `<span class="note">${req ? '<b>' + l + '</b>' : l}</span><select data-wdc="${k}">${opt(X.cols[k] == null ? -1 : X.cols[k])}</select>`).join('')}
+    </div>
+    ${err ? `<div class="banner bad" style="margin-top:8px">${esc(err)}</div>` : ''}
+    ${W.length ? `<div class="banner bad" style="margin-top:8px">⚠ ${W.join('<br>⚠ ')}</div>` : ''}
+    ${pv ? `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Баркод</th><th>Загвар</th><th>Нэр</th><th class="n">Тоо</th><th class="n">Үндсэн үнэ</th><th class="n">Кассын үнэ</th><th class="n">%</th></tr></thead><tbody>${pv}</tbody></table></div><div class="note">Эхний 8 бараа · нийт ${fmt(WD.pcs)} ш, ${fmt(Object.keys(WD.eans).length)} баркод</div>` : ''}
+    <div id="wd-pos" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="wd-colok" ${err || !WD || X.cols.price < 0 ? 'disabled' : ''}>✓ Багана зөв — үргэлжлүүлэх</button></div></div>`;
+  $('#wdc-s').onchange = () => { X.si = +$('#wdc-s').value; X.hr = -1; X.cols = {}; const r = WH.parseList((X.S[X.si] || {}).rows || [], {master: X.M, nameSrc: 'file'}); if (!r.error){ X.hr = r.hi; X.cols = {...r.ci}; } wdColsParse(); };
+  $('#wdc-h').onchange = () => { X.hr = Math.max(0, (+$('#wdc-h').value || 1) - 1); wdColsParse(); };
+  el.querySelectorAll('[data-wdc]').forEach(x => x.onchange = () => { X.cols[x.dataset.wdc] = +x.value; wdColsParse(); });
+  const ok = $('#wd-colok'); if (ok) ok.onclick = () => { if (!WD) return; WD.colOk = true; const a = $('#wd-posfix'), b = $('#wd-posnew'); if (a) WD.posFix = a.checked; if (b) WD.posNew = b.checked; wdColsDraw(''); wdPreview(); };
+  wdPosDraw(); }
+function wdPosRows(W){ return Object.entries(W.eans || {}).map(([e, k]) => { const it = W.items[k]; return {e, kas: it.p || 0, base: it.bp || 0, n: it.n || '', m: it.m || '', s: it.s || '', b: it.b || '', sup: it.sp || ''}; }); }
+const wdPosApi = () => { try{ return window.parent !== window && window.parent.posLppPriceCheck ? window.parent : null; }catch(e){ return null; } };
+async function wdPosCheck(){ const W = WD; if (!W) return; const P = wdPosApi(); if (!P){ W.pos = {off: true}; wdPosDraw(); return; } W.pos = {loading: true}; wdPosDraw();
+  try{ const r = await P.posLppPriceCheck(wdPosRows(W)); if (WD === W){ W.pos = r; wdPosDraw(); } }catch(e){ if (WD === W){ W.pos = {err: e.message || String(e)}; wdPosDraw(); } } }
+function wdPosDraw(){ const el = $('#wd-pos'); if (!el || !WD) return; const C = WD.pos || {};
+  if (C.off){ el.innerHTML = '<div class="note">POS-той харьцуулахгүй — энэ хуудсыг POS самбарын «Агуулах (LPP)»-аас нээнэ үү.</div>'; return; }
+  if (C.loading){ el.innerHTML = '<div class="note">POS-ын одоогийн кассын үнэтэй харьцуулж байна…</div>'; return; }
+  if (C.err){ el.innerHTML = '<div class="banner bad">POS харьцуулалт: ' + esc(C.err) + '</div>'; return; }
+  const ex = (C.ch || []).slice(0, 5).map(x => `<div class="note">• ${esc(x.n || x.e)} <span class="mono">${esc(x.e)}</span>: POS <b>${fmt(x.cur)}</b> → файл <b>${fmt(x.kas)}</b></div>`).join('');
+  el.innerHTML = `<div style="padding:8px 10px;border:1px solid #e0c48a;border-radius:10px;background:#fffaf0"><b>💲 POS-ын кассын үнэ:</b> ${fmt(C.same || 0)} бараа ижил · <b style="color:var(--bad)">${fmt((C.ch || []).length)} бараа өөр үнэтэй</b> · ${fmt((C.nw || []).length)} шинэ баркод (POS-д алга)${(C.bd || []).length ? ` · ${fmt(C.bd.length)} барааны үндсэн үнэ өөр` : ''}${ex}
+    <label class="row" style="gap:6px;width:auto;margin-top:6px"><input type="checkbox" id="wd-posfix" ${WD.posFix ? 'checked' : ''} ${C.canFix ? '' : 'disabled'} style="width:auto"> <b>${fmt((C.ch || []).length)} барааны кассын үнийг файлынхаар солих</b> (бүх дэлгүүр, өнөөдрөөс — «Бараа, үнэ → Шинэ үнэ»-д «LPP: …» жагсаалт болно, цуцалж болно)${C.canFix ? '' : ' <span style="color:var(--bad)">— танд эрх алга</span>'}</label>
+    <label class="row" style="gap:6px;width:auto"><input type="checkbox" id="wd-posnew" ${WD.posNew ? 'checked' : ''} ${C.canNew ? '' : 'disabled'} style="width:auto"> ${fmt((C.nw || []).length)} шинэ баркодыг POS-д бараа болгож нэмэх (нэр, кассын үнэ, үндсэн үнэ файлаас)</label></div>`;
+  const a = $('#wd-posfix'), b = $('#wd-posnew'); if (a) a.onchange = () => { WD.posFix = a.checked; }; if (b) b.onchange = () => { WD.posNew = b.checked; }; }
 document.addEventListener('input', e => { if (e.target.closest('#wd-pct')) wdPreview(); });
 document.addEventListener('change', e => { const t = e.target;
   if (t.name === 'wd-rule'){ WS.wdRule = t.value; if (WD) wdPreview(); }
