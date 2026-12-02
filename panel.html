@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.13">
+<meta name="vivi-ver" content="24.14">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -937,13 +937,16 @@ const PERM_SUB={
   stock:[['stock.bal','📦 Үлдэгдэл, хасах үлдэгдэл, ⏳ насжилт'],['stock.in','⬇ Орлого'],['stock.move','⇄ Шилжүүлэг'],['stock.out','⬆ Зарлага'],['stock.cnt','✓ Тооллого (кассаар)'],
     ['wh','🚚 Агуулах (LPP) — скан, илгээмж, хүргэлт, шошго, бүтээмж'],['whedit','🚚 Агуулах (LPP) — илгээмж засах, цуцлах, хүргэлт устгах'],
     ['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
-    ['inv','🗂 Тооллого (бүсээр) — тоолох'],['invadm','🗂 Тооллого (бүсээр) — үүсгэх, тайлан, Smart файл'],['stock.diff','⚠ Хүлээн авалтын зөрүү шийдвэрлэх, хохирол батлах'],['stock.arc','🗂 Архив'],['stock.open','⚙ Эхний үлдэгдэл, сарын хаалт']],
+    ['inv','🗂 Тооллого (бүсээр) — тоолох'],['invadm','🗂 Тооллого (бүсээр) — үүсгэх, тайлан, Smart файл'],['stock.diff','⚠ Хүлээн авалтын зөрүү шийдвэрлэх, хохирол батлах'],['stock.arc','🗂 Архив — бүх дэлгүүр'],['arc.FC','🗂 Архив — Food city (агуулахтай)'],['arc.DR','🗂 Архив — Драгон'],['arc.NS','🗂 Архив — Нийслэл'],['arc.ON','🗂 Архив — Онлайн'],['arc.YV','🗂 Архив — Явуулын касс'],['arc.AG','🗂 Архив — Агуулах (гэмтэлтэйтэй)'],['stock.open','⚙ Эхний үлдэгдэл, сарын хаалт']],
   items:[['items.lbl','🏷 Шошго хэвлэх (зөвхөн хэвлэх — үнэ өөрчлөхгүй)']],
   till:[['till.cfg','Кассчин, ПИН, касс, аян, буцаалт, хүргэлтийн тохиргоо'],['bonus','💰 Кассын урамшуулал']]};
 const PERM_HIDE=new Set(['bonus','rcpt','cash']);const PERM_PARENT={};Object.entries(PERM_SUB).forEach(([m,L])=>L.forEach(x=>PERM_PARENT[x[0]]=m));
 const PERM_ALL=PERM_TABS.map(x=>x[0]).filter(k=>!PERM_HIDE.has(k)).concat(['cost']);
 const WH_P=['wh','whedit','rcv_fc','rcv_dr','rcv_ns','rcv_ht','inv','invadm'],whAnyP=()=>WH_P.some(k=>can(k)),rcvAnyP=()=>['rcv_fc','rcv_dr','rcv_ns','rcv_ht'].some(k=>can(k)),
-  stPosP=()=>['stock.bal','stock.in','stock.move','stock.out','stock.cnt','stock.arc','stock.open'].some(k=>can(k));
+  stPosP=()=>['stock.bal','stock.in','stock.move','stock.out','stock.cnt','stock.arc','stock.open','arc.FC','arc.DR','arc.NS','arc.ON','arc.YV','arc.AG'].some(k=>can(k));
+// 24.14: архивыг дэлгүүрээр — null = бүгд (stock.arc), эсвэл зөвшөөрсөн байршлууд
+const ARC_LOC={FC:['FC','FW'],DR:['DR'],NS:['NS'],ON:['ON'],YV:['YV'],AG:['AG','DF']};
+function arcLocs(){if(can('stock.arc'))return null;const S=new Set();Object.entries(ARC_LOC).forEach(([k,L])=>{if(ME&&ME.perms.includes('arc.'+k))L.forEach(x=>S.add(x))});return S}
 let ME=null;const BOSS=[PANEL_EMAIL,'munkhdorj.vivi@gmail.com'],isBoss=()=>!!(ME&&ME.boss);
 const can=p=>!!ME&&(ME.admin||ME.perms.includes(p)||(!!PERM_PARENT[p]&&ME.perms.includes(PERM_PARENT[p])));
 const canSome=m=>can(m)||(PERM_SUB[m]||[]).some(x=>can(x[0]));
@@ -2130,7 +2133,7 @@ function drawTrips(){if(SUMM&&!SUMM.rawAll){const m=new Map();sumDays().filter(D
 const TAB_RED={rcpt:['rep','rcpt'],cash:['till','sh'],dep:['till','dep'],iss:['till','iss']};
 const TABK=[...document.querySelectorAll('#tabs [data-tab]')].map(b=>b.dataset.tab);
 /* ==== Дэд цэс: үндсэн цэс бүрийн доорх хуудсууд ==== */
-const SUBS={guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх'],['cust','👥 Харилцагч'],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('wh')||can('whedit')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>dfView()],['arc','🗂 Архив'],['open','⚙ Эхний үлдэгдэл']],
+const SUBS={guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх'],['cust','👥 Харилцагч'],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('wh')||can('whedit')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>dfView()],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
   items:[['cat','📦 Бараа, үнэ'],['lbl','🏷 Шошго хэвлэх'],['sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)']],
   rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')||can('rep.acc')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rcpt')||can('rep.sum')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.sum')||can('rep.acc')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('cost')],['hist','📥 Smart-ын түүх']],
   // 20.2: кассын хяналтын дэд цэсүүд «Касс, ажилтан» цэсэнд
@@ -3799,7 +3802,7 @@ async function movEnsure(){watchMov(true);for(let i=0;i<150&&!movReady;i++)await
 function watchMov(full){if(MOVFULL)return;if(MOB&&!full){if(!MOVLITE)MOVLITE=db.collection('pos_stock_docs').where('status','==','sent').onSnapshot(s=>{if(MOVFULL)return;movAll=s.docs.map(d=>d.data()).sort((a,b)=>a.at<b.at?1:-1);movDocs=movAll.slice();drawMov()},()=>{});return}
   MOVFULL=true;if(MOVLITE){MOVLITE();MOVLITE=null}CRUMB.set('Бараа хөдөлгөөний баримтууд');
   db.collection('pos_stock_docs').onSnapshot(s=>{CRUMB.done('Бараа хөдөлгөөний баримтууд');movAll=s.docs.map(d=>d.data()).sort((a,b)=>a.at<b.at?1:-1);lcRebuild(movAll);movDocs=movAll.filter(m=>m.status!=='cancel');movReady=true;if(typeof STKM!=='undefined')STKM=null;drawMov()},()=>{})}   // цуцалсан шилжүүлэг үлдэгдэлд огт тооцогдохгүй
-const movInRange=()=>{const a=$('mD1').value,b=$('mD2').value;return movAll.filter(m=>{const d=lt(m.at).slice(0,10);return (!a||d>=a)&&(!b||d<=b)})};
+const movInRange=()=>{const a=$('mD1').value,b=$('mD2').value,A=arcLocs();return movAll.filter(m=>{const d=lt(m.at).slice(0,10);return (!a||d>=a)&&(!b||d<=b)&&(!A||A.has(m.from)||A.has(m.to))})};
 /* ---- Дэлгүүр хооронд шилжүүлгийг самбараас хүлээн авах (rcv_xx эрхтэй хүн өөрийн дэлгүүрийнхийг) ---- */
 const trMine=()=>(can('stock')||can('stock.move')||(ME&&ME.admin))?null:['fc','dr','ns'].filter(k=>can('rcv_'+k)).map(k=>k.toUpperCase());
 const nmOf0=c=>{const r=itRow(c);return r&&r.name||''};
