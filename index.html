@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.10">
+<meta name="vivi-ver" content="9.11">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -357,7 +357,9 @@ async function catSync(meta){
   finally{catSync.run=false;cloudStatus()}
 }
 const item=i=>{const x={code:CAT[i][0],bc:CAT[i][1]?String(CAT[i][1]):'',name:CAT[i][2],base:CAT[i][3],price:CAT[i][4],sup:SUP[CAT[i][5]],grp:GRP[CAT[i][6]],model:CAT[i][7]||'',size:CAT[i][8]||''};
-  const sp=spFor(x);if(sp){x.p0=x.price;x.price=sp.v;x.spn=sp.p.name}return x};
+  const sp=spFor(x);if(sp){x.p0=x.price;x.price=sp.v;x.spn=sp.p.name}if(spNo5(x))x.no5=1;return x};
+// 9.11: «Кассын 5% орохгүй» гэж тэмдэглэсэн (энэ дэлгүүр, өнөөдөр хүчинтэй) үнийн жагсаалтад байгаа бараанд 5% хөнгөлөлт орохгүй
+function spNo5(x){if(!PLISTS.length||!S.user)return false;const st=S.user.store,t=today();return PLISTS.some(p=>p.no5&&p.active&&!(p.start&&t<p.start)&&!(p.end&&t>p.end)&&(p.all||(p.stores||[]).includes(st))&&spV(p,x)!=null)}
 /* 💲 Самбарын «Шинэ үнэ (Excel)»: энэ дэлгүүр, өнөөдөрт хүчинтэй жагсаалтын үнэ = кассын үнэ (урамшуулал үүнээс тооцогдоно).
    Хэд хэдэн жагсаалтад байвал хамгийн сүүлд эхэлсэн (дараа нь хадгалсан) нь хүчинтэй. */
 let PLISTS=store.get('pricelists',[]);
@@ -585,7 +587,7 @@ function computePromo(cart,ps){
       else if(p.type==='plist'){const v=plPrice(p,l);u=Math.min(l.price,Math.round(v));tx=fmt(v)+' ₮'}
       if(u!=null&&u<l.price&&(!best||u<best.u))best={u,p,tx}});
     if(best){l.pct=best.p.type==='pct'?best.p.pct:1;l.pu=best.u;l.ptxt=best.tx;l.promoName=best.p.name}
-    if(!l.pct&&l.d5&&!l.noPromo){l.pct=5;l.pu=Math.round(l.price*0.95);l.ptxt='−5%';l.promoName='Кассын хөнгөлөлт'}
+    if(!l.pct&&l.d5&&!l.noPromo&&!l.no5){l.pct=5;l.pu=Math.round(l.price*0.95);l.ptxt='−5%';l.promoName='Кассын хөнгөлөлт'}
   });
   Object.values(byPair).forEach(({p,units})=>{
     units.sort((a,b)=>b.price-a.price);const left=[];
@@ -640,7 +642,7 @@ function render(){
   const t=computePromo(S.cart);
   $('cart').innerHTML=S.cart.map((l,i)=>{
     let b='';if(l.free)b+='<span class="badge">1+1 үнэгүй ×'+l.free+'</span>';
-    if(l.gift)b+='<span class="badge gift">Бэлэг · 0 ₮</span>';if(l.same)b+='<span class="badge b30">−'+l.samePct+'% ×'+l.same+'</span>';if(l.pct)b+='<span class="badge b30">'+(l.promoName==='Кассын хөнгөлөлт'?'5% хөнгөлөлт':esc(l.ptxt)+' · '+esc(l.promoName))+'</span>';
+    if(l.gift)b+='<span class="badge gift">Бэлэг · 0 ₮</span>';if(l.same)b+='<span class="badge b30">−'+l.samePct+'% ×'+l.same+'</span>';if(l.pct)b+='<span class="badge b30">'+(l.promoName==='Кассын хөнгөлөлт'?'5% хөнгөлөлт':esc(l.ptxt)+' · '+esc(l.promoName))+'</span>';if(l.d5&&l.no5&&!l.pct)b+='<span class="badge">5% орохгүй</span>';
     if(l.disc)b+='<span class="badge man">гараар −'+l.disc+'%</span>';if(l.noStk)b+='<span class="badge" style="background:#fde4e6;color:#b00020">⚠ системд үлдэгдэлгүй — хэмжээ/өнгө шалгах</span>';
     if(l.giftAvail&&!l.gift)b+='<button class="gbtn" data-gift="'+i+'">🎁 Бэлэг болгох</button>';
     else if(l.gift&&l.giftOn)b+='<button class="gbtn on" data-gift="'+i+'">↩ Худалдаа болгох</button>';
@@ -707,7 +709,7 @@ function disc5(){
   const on=!S.cart.some(l=>l.d5);S.cart.forEach(l=>l.d5=on);const t=computePromo(S.cart);
   const v=S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').reduce((a,l)=>a+l.price*l.qty-l.total,0);
   log(on?'disc5_on':'disc5_off',{value:v,lines:S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').length,total:t.total});
-  if(on&&!v)flash('5% хөнгөлөлт хамаарах бараа алга (LPP урамшуулалтай бараанд орохгүй)');render();
+  if(on&&!v)flash('5% хөнгөлөлт хамаарах бараа алга (LPP урамшуулалтай, эсвэл «5% орохгүй» үнийн жагсаалтын бараанд орохгүй)');else if(on&&S.cart.some(l=>l.no5))flash('Зарим бараанд 5% орохгүй — шинэ үнийн жагсаалтаар хориглосон');render();
 }
 async function manualDisc(){
   const l=S.cart[S.sel];if(!l)return flash('Мөр сонгоно уу');
