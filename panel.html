@@ -3315,8 +3315,8 @@ function cfDraw(){if(!$('cfT')||!CF.on)return;const L=cfRows(),ed=cfCanEdit();
 // Excel: гарчгаар код/баркод ба өртгийн баганыг олно — хэрэглэгч шалгана
 async function cfXl(f){if(!f)return;$('cfM').textContent='Уншиж байна…';try{await loadPCat().catch(()=>{});await xlsx();const wb=XLSX.read(await fileBuf(f),{type:'array'});CF.file=f.name;
   const SH=wb.SheetNames.map(n=>({n,a:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}));let si=SH.reduce((b,x,i)=>x.a.length>SH[b].a.length?i:b,0);
-  const RC=[/^(код|барааны код|баркод|бар код|баар код|ean|barcode|code|kod|sku)$/i,/баркод|barcode|ean|код|sku/i],RV=[/^(өртөг|нэгж өртөг|худалдан авах үнэ|авах үнэ|шинэ өртөг|cost|unit cost|cena zakupu|purchase price)$/i,/өртөг|худалдан авах|авах үнэ|cost|zakup/i];
-  const find=(hd,L,not)=>L.reduce((r,re)=>r>=0?r:hd.findIndex((h,j)=>h&&!(not||[]).includes(j)&&re.test(String(h).trim())),-1);
+  const RC=[/^(код|барааны код|баркод|бар код|баар код|ean|barcode|code|kod|sku)$/i,/баркод|barcode|ean|код|sku/i],RV=[/шинэ\s*өртөг|шинэ.*авах үнэ|new cost|nowa cena/i,/^(өртөг|нэгж өртөг|худалдан авах үнэ|авах үнэ|cost|unit cost|cena zakupu|purchase price)$/i,/^(?!.*(хуучин|old|stara|одоогийн)).*(өртөг|худалдан авах|авах үнэ|cost|zakup)/i];
+  const find=(hd,L,not)=>L.reduce((r,re)=>r>=0?r:hd.findIndex((h,j)=>h&&!(not||[]).includes(j)&&re.test(String(h).replace(/[▾₮*]/g,'').trim())),-1);
   const draw=k=>{const a=SH[si].a;let hr=k&&k.hr!=null?k.hr:-1;if(hr<0){for(let i=0;i<Math.min(25,a.length);i++){const hd=(a[i]||[]).map(v=>v==null?'':String(v));if(find(hd,RC)>=0&&find(hd,RV)>=0){hr=i;break}}if(hr<0)hr=0}
     const hd=(a[hr]||[]).map(v=>v==null?'':String(v)),nc=Math.max(hd.length,...a.slice(0,40).map(r=>(r||[]).length));let cc=k&&k.cc!=null?k.cc:find(hd,RC),vc=k&&k.vc!=null?k.vc:find(hd,RV,[cc]);
     const opt=sel=>'<option value="-1">— сонгох —</option>'+Array.from({length:nc},(_,j)=>'<option value="'+j+'"'+(j===sel?' selected':'')+'>'+XLSX.utils.encode_col(j)+(hd[j]?' — '+esc(hd[j].slice(0,40)):'')+'</option>').join('');
