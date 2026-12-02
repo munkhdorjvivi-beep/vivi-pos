@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.11">
+<meta name="vivi-ver" content="24.13">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -580,8 +580,8 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
 </div>
 <div data-isub="sp" hidden>
   <div class="card"><h2>💲 Шинэ үнэ (Excel) — дэлгүүрээр</h2>
-    <div class="small" style="margin-bottom:8px">Excel оруулаад аль багана код, аль багана <b>шинэ кассын үнэ</b> болохыг сонгоно; систем одоогийн үнэтэй тулгаж харуулна. Дэлгүүр, хугацааг сонгоно. Тэр хугацаанд сонгосон дэлгүүрийн касс энэ үнийг <b>кассын үнэ</b> болгож зарна — идэвхтэй урамшуулал (1+1, Black Friday −% г.м.) шинэ үнээс өөрөө тооцогдоно. Хугацаа дуусахад эсвэл «Зогсоох» дарахад хуучин үнэ буцна. Нэг бараа хэд хэдэн жагсаалтад байвал хамгийн сүүлд эхэлсэн нь хүчинтэй.</div>
-    <button class="btn pri" id="spNew">+ Шинэ үнийн жагсаалт</button><div id="spForm" style="margin-top:10px"></div>
+    <div class="small" style="margin-bottom:8px">Excel оруулаад аль багана код, аль багана <b>шинэ кассын үнэ</b> болохыг сонгоно; систем одоогийн үнэтэй тулгаж харуулна. Дэлгүүр, хугацааг сонгоно. Тэр хугацаанд сонгосон дэлгүүрийн касс энэ үнийг <b>кассын үнэ</b> болгож зарна — идэвхтэй урамшуулал (1+1, Black Friday −% г.м.) шинэ үнээс өөрөө тооцогдоно. Хугацаа дуусахад эсвэл «Зогсоох» дарахад хуучин үнэ буцна. Нэг бараа хэд хэдэн жагсаалтад байвал: <b>тогтмол үнэ</b> = хамгийн сүүлд эхэлсэн <b>дуусах огноогүй</b> жагсаалт (эсвэл барааны кассын үнэ); <b>хугацаатай</b> жагсаалт (урамшуулал) тогтмол үнээс хямд бол л хүчинтэй, дуусмагц тогтмол үнэ рүү буцна.</div>
+    <button class="btn pri" id="spNew">+ Шинэ үнийн жагсаалт</button> <button class="btn" id="spRule">🔎 Дүрмийн шалгалт (касс 9.10)</button> <span id="spRuleM" class="small"></span><div id="spForm" style="margin-top:10px"></div>
     <div class="scroll" id="spList" style="margin-top:12px;max-height:420px;overflow:auto"></div></div>
   <div class="card" style="margin-top:12px" id="spOldC"><h2>↩ Excel-ээр хийсэн хуучин (бүх дэлгүүрийн) үнийн өөрчлөлт</h2>
     <div class="small" style="margin-bottom:6px">«Бараа, үнэ» цэсээр Excel-ээр шууд өөрчилсөн кассын үнэ бүх дэлгүүрт хүчинтэй. Цуцалбал бараа бүр өмнөх үнэ рүүгээ (өмнө нь өөрчлөөгүй бол Smart-ын каталогийн үнэ рүү) буцна. Дараа нь дээрх жагсаалтаар зөвхөн хүссэн дэлгүүрт оруулна.</div><div id="spOld"></div></div>
@@ -2847,15 +2847,18 @@ async function spPut(p,prices){const sz=new TextEncoder().encode(JSON.stringify(
    rows: [{e, kas, base, n, m, s, b, sup}] — кассын үнэ (kas) ба үндсэн/каталогийн үнэ (base) Excel-ээс */
 function lppFind(e,BI){const r=itRow(e);if(r)return r;const c=BI.get(e);return c?itRow(c):null}
 function lppBcIdx(){const M=new Map();(PCAT||[]).forEach(r=>{if(r[1])M.set(String(r[1]),r[0])});Object.values(PITX).forEach(x=>{if(x.bc)M.set(String(x.bc),x.code)});return M}
-function lppCur(r){const sp=spFor(r,null);return sp?sp.v:Math.round(+(r.price!=null&&r.price!==''?r.price:r.base)||0)}
+function lppCur(r){const v=spPerm(r,null);return v!=null?v:Math.round(+r.base||0)}   // 24.13: тогтмол үнэ (хугацаатай урамшууллыг тооцохгүй)
 window.posLppPriceCheck=async rows=>{try{await loadPCat()}catch(e){}const BI=lppBcIdx(),ch=[],nw=[],bd=[];let same=0;
-  rows.forEach(x=>{if(!(+x.kas>0))return;const r=lppFind(x.e,BI);if(!r){nw.push(x);return}const cur=lppCur(r);if(cur!==Math.round(x.kas))ch.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:Math.round(x.kas)});else same++;
+  const sameL=[],tmp=[];rows.forEach(x=>{if(!(+x.kas>0))return;const r=lppFind(x.e,BI);if(!r){nw.push(x);return}const cur=lppCur(r);if(cur!==Math.round(x.kas))ch.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:Math.round(x.kas)});else{same++;sameL.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:cur})}
+    {const sp=spFor(r,null);if(sp&&sp.p.end)tmp.push({e:x.e,v:sp.v,end:sp.p.end,name:sp.p.name})}
     if(+x.base>0&&+r.base>0&&Math.round(+r.base)!==Math.round(x.base))bd.push({e:x.e,n:r.name||x.n,cur:Math.round(+r.base),base:Math.round(x.base)})});
-  return {ch,nw,bd,same,canFix:can('items')||can('promo'),canNew:can('items')||can('stock')||can('stock.in')}};
-window.posLppPriceApply=async({name,file,rows,fix,addNew})=>{const C=await window.posLppPriceCheck(rows),by=auth.currentUser.email||'',at=new Date().toISOString(),out={fixed:0,added:0,err:''};
-  try{if(fix&&C.ch.length){if(!C.canFix)throw new Error('кассын үнэ солих эрх алга («Бараа, үнэ» эсвэл «Урамшуулал»)');
+  // 24.12: бага нь хүчинтэй — хямдрах (dn) автоматаар, үнэ өсөх (up) зөвхөн тусдаа сонголтоор
+  return {ch,dn:ch.filter(x=>x.kas<x.cur),up:ch.filter(x=>x.kas>x.cur),sameL,tmp,nw,bd,same,canFix:can('items')||can('promo'),canNew:can('items')||can('stock')||can('stock.in')}};
+window.posLppPriceApply=async({name,file,rows,fix,fixUp,addNew})=>{const C=await window.posLppPriceCheck(rows),by=auth.currentUser.email||'',at=new Date().toISOString(),out={fixed:0,added:0,err:''};
+  C.ch=(fix?C.dn.concat(C.sameL||[]):[]).concat(fixUp?C.up:[]);out.dn=fix?C.dn.length:0;   // ижил үнэ ч трак жагсаалтад — бусад жагсаалт зогсоход трак үнэ хадгалагданаout.up=fixUp?C.up.length:0;out.keep=fixUp?0:C.up.length;
+  try{if(C.ch.length){if(!C.canFix)throw new Error('кассын үнэ солих эрх алга («Бараа, үнэ» эсвэл «Урамшуулал»)');
       const pr={};C.ch.forEach(x=>pr[x.e]=x.kas);const p={id:'sp'+Date.now(),name:'LPP: '+String(name||file||'трак').slice(0,80),all:true,stores:[],start:todayIso(),end:'',active:true,file:file||'',col:'Кассын үнэ (LPP трак)',n:C.ch.length,key:'bc',nsku:C.ch.length,by,at,src:'lpp'};
-      await spPut(p,pr);out.fixed=C.ch.length;out.list=p.name;await auditCfg('pricelist_lpp',{by,id:p.id,name:p.name,n:p.n,file:p.file,ex:C.ch.slice(0,20).map(x=>x.e+':'+x.cur+'→'+x.kas).join(' ')}).catch(()=>{})}
+      await spPut(p,pr);out.fixed=out.dn+(out.up||0);out.kept=(C.sameL||[]).length;out.list=p.name;await auditCfg('pricelist_lpp',{by,id:p.id,name:p.name,n:p.n,file:p.file,ex:C.ch.slice(0,20).map(x=>x.e+':'+x.cur+'→'+x.kas).join(' ')}).catch(()=>{})}
     if(addNew&&C.nw.length){if(!C.canNew)throw new Error('шинэ бараа бүртгэх эрх алга');
       for(let i=0;i<C.nw.length;i+=400){const b=db.batch();C.nw.slice(i,i+400).forEach(x=>{const base=Math.round(+x.base||+x.kas),price=Math.round(+x.kas);
           b.set(db.collection('pos_items').doc(x.e),{code:x.e,bc:x.e,name:String(x.n||x.e).slice(0,120),model:x.m||'',size:x.s||'',sup:x.sup||'',grp:x.b||'',base,price,active:true,isNew:true,created:at,updated:at,by,hist:[{at,by,base,price,note:'LPP: '+(name||file||'')}]})});
@@ -3124,11 +3127,40 @@ function spExpand(pr,key){const out=[];if(key==='m'||key==='mc'){const IX=new Ma
     Object.entries(pr||{}).forEach(([k,v])=>{const i=k.indexOf(':');if(i<0){out.push([k,v,k]);return}(IX.get(k.slice(i+1))||[]).forEach(c=>out.push([c,v,k.slice(i+1)]))})}
   else Object.entries(pr||{}).forEach(([k,v])=>out.push([k,v,k]));return out}
 const SPK={bc:'Баркод',m:'Загвар',mc:'Загвар+өнгө'};
-function spFor(l,st,day){const t=day||todayIso();let best=null;
-  for(const p of PLISTS){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(st&&(p.stores||[]).includes(st)))continue;
-    const v=spV(p,l);if(v==null)continue;
-    if(!best||(p.start||'')>(best.p.start||'')||((p.start||'')===(best.p.start||'')&&(p.at||'')>(best.p.at||'')))best={p,v:Math.round(v)}}
-  return best}
+// 24.13 (касс 9.10-тай ижил): тогтмол үнэ = сүүлд эхэлсэн дуусах огноогүй жагсаалт, эсвэл барааны кассын үнэ;
+//   хугацаатай жагсаалт (урамшуулал) — зөвхөн тогтмолоос хямд бол; дуусмагц тогтмол үнэ рүү (LPP: үндсэн үнэ рүү биш)
+const spNb=(p,b)=>!b||(p.start||'')>(b.p.start||'')||((p.start||'')===(b.p.start||'')&&(p.at||'')>(b.p.at||''));
+function spPick(l,st,day,L){const t=day||todayIso();let pm=null,tp=null;
+  for(const p of (L||PLISTS)){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(st&&(p.stores||[]).includes(st)))continue;
+    const v=spV(p,l);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(spNb(p,tp))tp=o}else if(spNb(p,pm))pm=o}
+  return {pm,tp}}
+const spCash=l=>l.price!=null&&l.price!==''&&+l.price>0?Math.round(+l.price):null;
+function spFor(l,st,day,L){const {pm,tp}=spPick(l,st,day,L),c=pm?pm.v:spCash(l);if(tp&&(c==null||tp.v<c))return tp;return pm}
+// тогтмол (урамшууллын бус) кассын үнэ
+function spPerm(l,st,day,L){const {pm}=spPick(l,st,day,L);return pm?pm.v:spCash(l)}
+// хуучин дүрэм (24.12 хүртэл, касс 9.9): хамгийн сүүлд эхэлсэн нь
+function spForOld(l,st,day){const t=day||todayIso();let best=null;for(const p of PLISTS){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(st&&(p.stores||[]).includes(st)))continue;const v=spV(p,l);if(v==null)continue;if(spNb(p,best))best={p,v:Math.round(v)}}return best}
+const spEff=(r,st,L)=>{const sp=spFor(r,st,null,L);return sp?sp.v:Math.round(+(r.price!=null&&r.price!==''?r.price:r.base)||0)};
+// жагсаалт өөрчлөхөд аль бараа ямар үнэ болох (дэлгүүр бүрээр); LPP бараа кассын үнэгүй болж үндсэн үнэ рүү унах бол тэмдэглэнэ
+async function spImpact(newL,ids){try{await loadPCat()}catch(e){}
+  for(const p of newL)if(p.active&&!p.prices)try{p.prices=await spPrices(p.id,p.at)}catch(e){}
+  const codes=new Set();for(const p of PLISTS.concat(newL))if(ids.includes(p.id)){const pr=p.prices||await spPrices(p.id,p.at).catch(()=>({}));spExpand(pr,p.key).forEach(([c])=>codes.add(c))}
+  const out=[],sts=Object.keys(STN);codes.forEach(c=>{const r=itRow(c);if(!r)return;for(const st of sts){const a=spEff(r,st,PLISTS),b=spEff(r,st,newL);if(a!==b){const lpp=isLppItem(c),toBase=lpp&&spCash(r)==null&&!spFor(r,st,null,newL);out.push({c,n:r.name||'',st,a,b,lpp,toBase});break}}});return out}
+function spImpactAsk(title,rows){return new Promise(res=>{const up=rows.filter(x=>x.b>x.a).length,dn=rows.length-up,tb=rows.filter(x=>x.toBase).length;
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px';
+  o.innerHTML='<div style="background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:16px"><b>'+esc(title)+'</b><div style="margin-top:8px">'+(rows.length?'Кассын үнэ өөрчлөгдөх бараа: <b>'+fmtN(rows.length)+'</b> — 🔺 үнэ өснө <b>'+fmtN(up)+'</b> · 🔻 буурна <b>'+fmtN(dn)+'</b>':'✓ Кассын үнэ өөрчлөгдөх бараа алга.')+'</div>'+
+    (tb?'<div class="hot" style="margin-top:6px">⚠ LPP <b>'+fmtN(tb)+'</b> бараанд кассын үнэ алга — <b>үндсэн (каталогийн) үнэ рүү</b> буцна. Эхлээд эдгээрийн кассын үнийг оруулна уу.</div>':'')+
+    (rows.length?'<table class="xt" style="margin-top:8px"><thead><tr><th>Код</th><th>Нэр</th><th>Дэлгүүр</th><th class="n">Одоо</th><th class="n">Дараа</th></tr></thead><tbody>'+rows.slice(0,12).map(x=>'<tr><td>'+esc(x.c)+'</td><td>'+esc(x.n.slice(0,40))+(x.toBase?' <span class="chip r">LPP → үндсэн</span>':'')+'</td><td>'+esc(STN[x.st]||x.st)+'</td><td class="n">'+fmtN(x.a)+'</td><td class="n"><b>'+fmtN(x.b)+'</b></td></tr>').join('')+'</tbody></table>'+(rows.length>12?'<div class="small">… '+fmtN(rows.length-12)+' мөр — Excel-ээр</div>':''):'')+
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+(rows.length?'<button class="btn" id="spiX">⬇ Excel</button>':'')+'<span style="flex:1"></span><button class="btn" id="spiN">Болих</button><button class="btn pri" id="spiY">Үргэлжлүүлэх</button></div></div>';
+  document.body.appendChild(o);const done=v=>{o.remove();res(v)};o.querySelector('#spiN').onclick=()=>done(false);o.querySelector('#spiY').onclick=()=>done(true);
+  const x=o.querySelector('#spiX');if(x)x.onclick=async()=>{await xlsx();const A=[['Код','Нэр','Дэлгүүр','Одоогийн кассын үнэ','Дараах кассын үнэ','LPP үндсэн үнэ рүү']].concat(rows.map(r=>[r.c,r.n,STN[r.st]||r.st,r.a,r.b,r.toBase?'тийм':'']));const ws=XLSX.utils.aoa_to_sheet(A),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Үнэ');XLSX.writeFile(wb,'une_oorchlolt.xlsx')}})}
+// шинэ дүрмээр (касс 9.10) аль бараа өнөөдөр өөр үнэтэй болох — касс шинэчлэхээс өмнө шалгах
+async function spRuleCheck(){const m=$('spRuleM');m.textContent='Тооцоолж байна…';try{await loadPCat()}catch(e){}
+  for(const p of PLISTS)if(p.active&&!p.prices)try{p.prices=await spPrices(p.id,p.at)}catch(e){}
+  const codes=new Set();PLISTS.filter(p=>spLive(p)).forEach(p=>spExpand(p.prices||{},p.key).forEach(([c])=>codes.add(c)));
+  const R=[],sts=Object.keys(STN);codes.forEach(c=>{const r=itRow(c);if(!r)return;const cash=Math.round(+(r.price!=null&&r.price!==''?r.price:r.base)||0);sts.forEach(st=>{const o=spForOld(r,st),n=spFor(r,st),a=o?o.v:cash,b=n?n.v:cash;if(a!==b)R.push([c,r.name||'',STN[st],a,b,o?o.p.name:'',n?n.p.name:''])})});
+  m.innerHTML=R.length?'<b>'+fmtN(R.length)+'</b> бараа×дэлгүүр шинэ дүрмээр өөр үнэтэй болно <button class="btn" id="spRuleX" style="min-height:26px">⬇ Excel</button>':'✓ Шинэ дүрмээр кассын үнэ өөрчлөгдөх бараа алга — кассыг (9.10) шинэчлэхэд аюулгүй.';
+  const x=$('spRuleX');if(x)x.onclick=async()=>{await xlsx();const ws=XLSX.utils.aoa_to_sheet([['Код','Нэр','Дэлгүүр','Одоо (хуучин дүрэм)','Шинэ дүрмээр','Одоогийн жагсаалт','Шинэ дүрмийн жагсаалт']].concat(R)),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Дүрэм');XLSX.writeFile(wb,'une_durem_shalgalt.xlsx')}}
 function itSub(k){document.querySelectorAll('section[data-panel="items"] [data-isub]').forEach(c=>c.hidden=c.dataset.isub!==k);try{localStorage.setItem('vivipanel_sub_items',k)}catch(e){}subMark('items',k);if(k==='sp')spDraw();if(k==='lbl')lbInit()}
 function spOldDraw(){const el=$('spOld');if(!el)return;const G=new Map();Object.values(PITX).forEach(x=>{const h=(x.hist||[]).slice(-1)[0];if(!h||!/^Excel: /.test(h.note||''))return;const k=h.note;const g=G.get(k)||G.set(k,{k,n:0,at:h.at,by:h.by,codes:[]}).get(k);g.n++;g.codes.push(x.code);if(h.at>g.at)g.at=h.at});
   const L=[...G.values()].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
@@ -3148,7 +3180,9 @@ function spDraw(){spOldDraw();if(!$('spList'))return;const L=PLISTS.slice().sort
     {cell:(r,c)=>c===9?'<button class="btn" data-spx="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">⬇ Excel</button> <button class="btn" data-spt="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">'+(r[5]==='зогсоосон'?'▶ Идэвхжүүлэх':'⏸ Зогсоох')+'</button> <button class="btn" data-spe="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">Засах</button>':c===5?'<span class="chip'+(r[5]==='идэвхтэй'?'':' r')+'">'+r[5]+'</span>':typeof r[c]==='number'?nfx(r[c]):esc(r[c]==null?'':r[c]),
      after:el=>{el.querySelectorAll('[data-spt]').forEach(b=>b.onclick=()=>spToggle(b.dataset.spt));el.querySelectorAll('[data-spe]').forEach(b=>b.onclick=()=>spForm(b.dataset.spe));el.querySelectorAll('[data-spx]').forEach(b=>b.onclick=()=>spXl(b.dataset.spx))}});
   if(!L.length)$('spList').innerHTML='<div class="small">Одоогоор үнийн жагсаалт алга. «+ Шинэ үнийн жагсаалт» дарна уу.</div>'}
-async function spToggle(id){const p=PLISTS.find(x=>x.id===id);if(!p)return;if(!confirm('«'+p.name+'» — '+(p.active?'зогсоох (касс хуучин үнээр зарна)':'дахин идэвхжүүлэх')+' үү?'))return;
+async function spToggle(id){const p=PLISTS.find(x=>x.id===id);if(!p)return;
+  {const nL=PLISTS.map(x=>x.id===id?{...x,active:!p.active}:x);busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(nL,[id])}finally{busy(false)}
+   if(!(await spImpactAsk('«'+p.name+'» — '+(p.active?'зогсоох':'дахин идэвхжүүлэх'),rows)))return}
   const a=!p.active;try{await db.collection('pos_pricelists').doc(id).update({active:a,live:spLive({...p,active:a})});await auditCfg('pricelist_toggle',{by:auth.currentUser.email,id,name:p.name,active:a})}catch(e){alert('Алдаа: '+(e.code||e.message||e))}}
 async function spXl(id){const p=PLISTS.find(x=>x.id===id);if(!p)return;await xlsx();if(p.key&&p.key!=='bc'&&!PCAT)await loadPCat();const pr=await spPrices(p.id,p.at);
   const A=[['Код','Нэр','Нийлүүлэгч','Загвар','Хэмжээ','Үндсэн үнэ','Кассын үнэ (каталог)','Шинэ үнэ','%','Түлхүүр']].concat(spExpand(pr,p.key).map(([c,v,k])=>{const r=itRow(c)||{},z=spZ(r),cur=+(r.price!=null&&r.price!==''?r.price:r.base)||0;return [c,r.name||'',r.sup||'',z.m,r.size||z.sz,+r.base||0,cur,v,cur?Math.round((v-cur)/cur*100):'',k]}));
@@ -3169,7 +3203,8 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
     try{if(!PCAT)await loadPCat();await xlsx();const wb=XLSX.read(await fileBuf(f),{type:'array'});$('sp_fm').textContent='';SPF.take=null;
       plMap(wb,f.name,{mode:'price',box:'sp_map',okLbl:n=>'✓ '+n+(/SKU/.test(n)?'':' бараа')+' — шинэ үнийг энэ жагсаалтад авах',onOk:(take,info)=>{SPF.take=take;SPF.info=info;$('sp_map').innerHTML='';$('sp_fm').innerHTML='✓ <b>'+(info.key&&info.key!=='bc'?fmtN(Object.keys(take).length)+'</b> загвар (<b>'+fmtN(info.nsku)+'</b> SKU)':fmtN(Object.keys(take).length)+'</b> бараа')+' сонгогдлоо ('+esc(info.fname)+', '+info.col+' багана, түлхүүр: '+SPK[info.key||'bc']+')'+(info.lbl?' · хадгалахад шошгонд нэмнэ':'')}})}
     catch(e){$('sp_fm').innerHTML='<span class="hot">Алдаа: '+esc(e.message||e)+'</span>'}};
-  if(ed)$('sp_del').onclick=async()=>{if(!confirm('«'+ed.name+'» үнийн жагсаалтыг устгах уу? Касс хуучин үнээр зарна.'))return;try{const b=db.batch();b.delete(db.collection('pos_pricelists').doc(ed.id));b.delete(db.collection('pos_pricelists_p').doc(ed.id));await b.commit();await auditCfg('pricelist_delete',{by:auth.currentUser.email,id:ed.id,name:ed.name});$('spForm').innerHTML=''}catch(e){$('sp_msg').textContent='Алдаа: '+(e.code||e.message||e)}};
+  if(ed)$('sp_del').onclick=async()=>{{busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(PLISTS.filter(x=>x.id!==ed.id),[ed.id])}finally{busy(false)}if(!(await spImpactAsk('«'+ed.name+'» — устгах',rows)))return}
+    if(!confirm('«'+ed.name+'» үнийн жагсаалтыг устгах уу?'))return;try{const b=db.batch();b.delete(db.collection('pos_pricelists').doc(ed.id));b.delete(db.collection('pos_pricelists_p').doc(ed.id));await b.commit();await auditCfg('pricelist_delete',{by:auth.currentUser.email,id:ed.id,name:ed.name});$('spForm').innerHTML=''}catch(e){$('sp_msg').textContent='Алдаа: '+(e.code||e.message||e)}};
   $('sp_ok').onclick=async()=>{const er=m=>$('sp_msg').textContent=m,stores=[...document.querySelectorAll('input[name=sp_st]:checked')].map(x=>x.value),all=$('sp_all').checked;
     const n={...SPF.p,name:$('sp_n').value.trim(),all,stores:all?[]:stores,start:$('sp_a').value,end:$('sp_ne').checked?'':$('sp_b').value};
     if(!n.name)return er('Нэр оруулна уу');if(!all&&!stores.length)return er('Дэлгүүр сонгоно уу («Бүх дэлгүүр» эсвэл нэг нэгээр)');if(!n.start)return er('Эхлэх огноо сонгоно уу');
@@ -3179,6 +3214,7 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
     if(!SPF.take&&$('pm_ok')){if($('pm_ok').disabled)return er('Excel-ийн доорх асуултад хариулна уу ('+($('pm_okm')?$('pm_okm').textContent:'')+')');$('pm_ok').click()}
     if(!SPF.take||!Object.keys(SPF.take).length)return er('Excel оруулаад баганаа шалгана уу');
     n.prices=SPF.take;n.file=SPF.info&&SPF.info.fname||'';n.col=SPF.info&&SPF.info.col||'';n.n=Object.keys(n.prices).length;n.key=SPF.info&&SPF.info.key||'bc';n.nsku=SPF.info&&SPF.info.nsku||n.n;n.by=auth.currentUser.email||'';n.at=new Date().toISOString();
+    if(ed){busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(PLISTS.map(x=>x.id===ed.id?{...n,prices:n.prices}:x),[ed.id])}finally{busy(false)}if(!(await spImpactAsk('«'+n.name+'» — засвар',rows)))return}
     if(!confirm('«'+n.name+'» — '+(n.key!=='bc'?fmtN(n.n)+' загвар ('+fmtN(n.nsku)+' SKU)':fmtN(n.n)+' бараа')+' · '+(all?'бүх дэлгүүр':stores.map(x=>STN[x]||x).join(', '))+' · '+n.start+' → '+(n.end||'дуусах огноогүй')+'\n\nТэр өдрөөс эдгээр дэлгүүрийн касс шинэ үнээр зарна. Идэвхтэй урамшуулал (1+1, −% г.м.) шинэ үнээс тооцогдоно. Хадгалах уу?'))return;
     try{er('Хадгалж байна…');const pr=n.prices,lbl=SPF.info&&SPF.info.lbl;delete n.prices;await spPut(n,pr);await auditCfg(ed?'pricelist_edit':'pricelist_create',{by:n.by,id:n.id,name:n.name,n:n.n,key:n.key,nsku:n.nsku,stores:n.all?'all':n.stores,start:n.start,end:n.end,file:n.file,col:n.col});
       if(lbl){let k=0;spExpand(pr,n.key).forEach(([c,v])=>{const x=itRow(c);if(x){lblAdd({...x,price:v},1);k++}});alert('✓ Хадгаллаа. Шошгоны дараалалд '+k+' SKU нэмлээ (шинэ үнээр).')}
@@ -5185,7 +5221,7 @@ $('itPr').onclick=async()=>{const codes=itSel('itck2'),m=$('itMsg');if(!codes.le
       await itSave(x,{price:'кассын үнэ '+val,pct:'үндсэн үнээс −'+val+'%',base:'үндсэн үнэ '+val,reset:'кассын үнэ = үндсэн'}[mode]);n++}
     await auditCfg('price_change',{by:auth.currentUser.email,codes,mode,val});m.innerHTML='<span class="chip">'+n+' барааны үнэ өөрчлөгдлөө</span> Кассууд автоматаар авна.';itSearch()}
   catch(e){m.innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}};
-$('spNew').onclick=()=>spForm(null);
+$('spRule').onclick=spRuleCheck;$('spNew').onclick=()=>spForm(null);
 $('itLbl').onclick=()=>{const q=Math.max(1,Math.round(num0($('itLq').value)||1));itSel('itck2').forEach(c=>{const x=itRow(c);if(x)lblAdd(x,q)})};
 $('itLbl2').onclick=()=>{const q=Math.max(1,Math.round(num0($('itLq2').value)||1));itSel('itck').forEach(c=>{const x=PITX[c];if(x)lblAdd(x,q)})};
 $('itOff').onclick=async()=>{const codes=itSel('itck');if(!codes.length||!confirm(codes.length+' бараа: үнийн өөрчлөлтийг цуцлах (шинэ бараа бол касс дээр идэвхгүй болно) уу?'))return;
