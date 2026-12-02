@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.14">
+<meta name="vivi-ver" content="24.15">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3179,7 +3179,7 @@ async function spOldUndo(g){if(!confirm('«'+g.k.replace(/^Excel: /,'')+'» — 
   catch(e){alert('Алдаа ('+n+' буцаасан): '+(e.code||e.message||e))}
   setTimeout(spOldDraw,800)}
 function spDraw(){spOldDraw();if(!$('spList'))return;const L=PLISTS.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||(b.at||'').localeCompare(a.at||''));
-  xtable('spList','plists',['Нэр','Дэлгүүр','Эхлэх','Дуусах','Бараа (SKU)','Төлөв','Файл','Хэн','Хадгалсан','','Түлхүүр'],L.map(p=>[p.name,p.all?'Бүх дэлгүүр':(p.stores||[]).map(x=>STN[x]||x).join(', '),p.start||'',p.end||'дуусах огноогүй',p.nsku||p.n||Object.keys(p.prices||{}).length,spState(p),(p.file||'')+(p.col?' ('+p.col+')':''),(p.by||'').split('@')[0],lt(p.at),p.id,SPK[p.key||'bc']+(p.key&&p.key!=='bc'?' · '+fmtN(p.n||0):'')]),
+  xtable('spList','plists',['Нэр','Дэлгүүр','Эхлэх','Дуусах','Бараа (SKU)','Төлөв','Файл','Хэн','Хадгалсан','','Түлхүүр','Кассын 5%'],L.map(p=>[p.name,p.all?'Бүх дэлгүүр':(p.stores||[]).map(x=>STN[x]||x).join(', '),p.start||'',p.end||'дуусах огноогүй',p.nsku||p.n||Object.keys(p.prices||{}).length,spState(p),(p.file||'')+(p.col?' ('+p.col+')':''),(p.by||'').split('@')[0],lt(p.at),p.id,SPK[p.key||'bc']+(p.key&&p.key!=='bc'?' · '+fmtN(p.n||0):''),p.no5?'🚫 орохгүй':'орно']),
     {cell:(r,c)=>c===9?'<button class="btn" data-spx="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">⬇ Excel</button> <button class="btn" data-spt="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">'+(r[5]==='зогсоосон'?'▶ Идэвхжүүлэх':'⏸ Зогсоох')+'</button> <button class="btn" data-spe="'+esc(r[9])+'" style="min-height:28px;padding:1px 10px">Засах</button>':c===5?'<span class="chip'+(r[5]==='идэвхтэй'?'':' r')+'">'+r[5]+'</span>':typeof r[c]==='number'?nfx(r[c]):esc(r[c]==null?'':r[c]),
      after:el=>{el.querySelectorAll('[data-spt]').forEach(b=>b.onclick=()=>spToggle(b.dataset.spt));el.querySelectorAll('[data-spe]').forEach(b=>b.onclick=()=>spForm(b.dataset.spe));el.querySelectorAll('[data-spx]').forEach(b=>b.onclick=()=>spXl(b.dataset.spx))}});
   if(!L.length)$('spList').innerHTML='<div class="small">Одоогоор үнийн жагсаалт алга. «+ Шинэ үнийн жагсаалт» дарна уу.</div>'}
@@ -3197,6 +3197,7 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px"><div><label class="f">Нэр *</label><input id="sp_n" class="inp" value="'+esc(p.name)+'" placeholder="ж: LPP том хүн 11.25"></div>'+
     '<div><label class="f">Эхлэх огноо *</label><input id="sp_a" class="inp" type="date" value="'+esc(p.start)+'"></div><div><label class="f">Дуусах огноо</label><input id="sp_b" class="inp" type="date" value="'+esc(p.end)+'"'+(nend?' disabled':'')+'><label class="inl small"><input type="checkbox" id="sp_ne"'+(nend?' checked':'')+'> дуусах огноогүй (зогсоох хүртэл)</label></div></div>'+
     '<label class="f" style="margin-top:8px">Дэлгүүр * <span class="small">(аль дэлгүүрийн кассад энэ үнэ хүчинтэй вэ)</span></label><div class="chk"><label><input type="checkbox" id="sp_all"'+(p.all?' checked':'')+'> <b>Бүх дэлгүүр</b></label>'+Object.entries(STN).map(([k,v])=>'<label><input type="checkbox" name="sp_st" value="'+esc(k)+'"'+((p.stores||[]).includes(k)?' checked':'')+(p.all?' disabled':'')+'> '+esc(v)+'</label>').join('')+'</div>'+
+    '<label class="inl" style="margin-top:10px;display:block;padding:8px 10px;border-radius:8px;background:#fff4e0;border:1px solid #f0c27a"><input type="checkbox" id="sp_no5"'+(p.no5?' checked':'')+'> 🚫 <b>Кассын 5% хөнгөлөлт энэ жагсаалтын бараанд ОРОХГҮЙ</b> <span class="small">(кассчин «Хөнгөлөлт 5%» дарахад бусад бараанд л орно)</span></label>'+
     '<label class="f" style="margin-top:8px">Excel *</label><input type="file" id="sp_f" accept=".xlsx,.xls,.csv"> <span class="small" id="sp_fm">'+(ed?'Одоогийн: '+fmtN(Object.keys(p.prices).length)+' '+(ed.key&&ed.key!=='bc'?'загвар, '+fmtN(ed.nsku||0)+' SKU':'бараа')+' ('+esc(ed.file||'')+') — шинэ файл сонговол солигдоно':'')+'</span><div id="sp_map"></div>'+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+(ed?'<button class="btn warn" id="sp_del">🗑 Устгах</button>':'')+'<span style="flex:1"></span><button class="btn" id="sp_c">Болих</button><button class="btn pri" id="sp_ok">Хадгалах</button></div><div id="sp_msg" class="small hot" style="margin-top:6px"></div></div>';
   $('sp_ne').onchange=()=>{$('sp_b').disabled=$('sp_ne').checked;if($('sp_ne').checked)$('sp_b').value=''};
@@ -3209,7 +3210,7 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
   if(ed)$('sp_del').onclick=async()=>{{busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(PLISTS.filter(x=>x.id!==ed.id),[ed.id])}finally{busy(false)}if(!(await spImpactAsk('«'+ed.name+'» — устгах',rows)))return}
     if(!confirm('«'+ed.name+'» үнийн жагсаалтыг устгах уу?'))return;try{const b=db.batch();b.delete(db.collection('pos_pricelists').doc(ed.id));b.delete(db.collection('pos_pricelists_p').doc(ed.id));await b.commit();await auditCfg('pricelist_delete',{by:auth.currentUser.email,id:ed.id,name:ed.name});$('spForm').innerHTML=''}catch(e){$('sp_msg').textContent='Алдаа: '+(e.code||e.message||e)}};
   $('sp_ok').onclick=async()=>{const er=m=>$('sp_msg').textContent=m,stores=[...document.querySelectorAll('input[name=sp_st]:checked')].map(x=>x.value),all=$('sp_all').checked;
-    const n={...SPF.p,name:$('sp_n').value.trim(),all,stores:all?[]:stores,start:$('sp_a').value,end:$('sp_ne').checked?'':$('sp_b').value};
+    const n={...SPF.p,no5:$('sp_no5').checked,name:$('sp_n').value.trim(),all,stores:all?[]:stores,start:$('sp_a').value,end:$('sp_ne').checked?'':$('sp_b').value};
     if(!n.name)return er('Нэр оруулна уу');if(!all&&!stores.length)return er('Дэлгүүр сонгоно уу («Бүх дэлгүүр» эсвэл нэг нэгээр)');if(!n.start)return er('Эхлэх огноо сонгоно уу');
     if(!$('sp_ne').checked&&!n.end)return er('Дуусах огноо сонгох эсвэл «дуусах огноогүй» тэмдэглэнэ үү');if(n.end&&n.end<n.start)return er('Дуусах огноо эхлэхээс өмнө байна');
     // баганаа шалгасан бол «Хадгалах» нь «✓ … авах»-ыг өөрөө дарна (асуулт хариулаагүй бол болохгүй)
@@ -3219,7 +3220,7 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
     n.prices=SPF.take;n.file=SPF.info&&SPF.info.fname||'';n.col=SPF.info&&SPF.info.col||'';n.n=Object.keys(n.prices).length;n.key=SPF.info&&SPF.info.key||'bc';n.nsku=SPF.info&&SPF.info.nsku||n.n;n.by=auth.currentUser.email||'';n.at=new Date().toISOString();
     if(ed){busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(PLISTS.map(x=>x.id===ed.id?{...n,prices:n.prices}:x),[ed.id])}finally{busy(false)}if(!(await spImpactAsk('«'+n.name+'» — засвар',rows)))return}
     if(!confirm('«'+n.name+'» — '+(n.key!=='bc'?fmtN(n.n)+' загвар ('+fmtN(n.nsku)+' SKU)':fmtN(n.n)+' бараа')+' · '+(all?'бүх дэлгүүр':stores.map(x=>STN[x]||x).join(', '))+' · '+n.start+' → '+(n.end||'дуусах огноогүй')+'\n\nТэр өдрөөс эдгээр дэлгүүрийн касс шинэ үнээр зарна. Идэвхтэй урамшуулал (1+1, −% г.м.) шинэ үнээс тооцогдоно. Хадгалах уу?'))return;
-    try{er('Хадгалж байна…');const pr=n.prices,lbl=SPF.info&&SPF.info.lbl;delete n.prices;await spPut(n,pr);await auditCfg(ed?'pricelist_edit':'pricelist_create',{by:n.by,id:n.id,name:n.name,n:n.n,key:n.key,nsku:n.nsku,stores:n.all?'all':n.stores,start:n.start,end:n.end,file:n.file,col:n.col});
+    try{er('Хадгалж байна…');const pr=n.prices,lbl=SPF.info&&SPF.info.lbl;delete n.prices;await spPut(n,pr);await auditCfg(ed?'pricelist_edit':'pricelist_create',{by:n.by,id:n.id,name:n.name,n:n.n,key:n.key,nsku:n.nsku,stores:n.all?'all':n.stores,start:n.start,end:n.end,file:n.file,col:n.col,no5:!!n.no5});
       if(lbl){let k=0;spExpand(pr,n.key).forEach(([c,v])=>{const x=itRow(c);if(x){lblAdd({...x,price:v},1);k++}});alert('✓ Хадгаллаа. Шошгоны дараалалд '+k+' SKU нэмлээ (шинэ үнээр).')}
       $('spForm').innerHTML='';SPF=null}
     catch(e){er('Алдаа: '+(e.code||e.message||e))}}}
