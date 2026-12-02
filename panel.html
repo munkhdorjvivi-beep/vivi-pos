@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.15">
+<meta name="vivi-ver" content="24.16">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -243,6 +243,16 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
         <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="shX"> цуцалсныг харуулах</label>
         <button class="btn" id="shXl">⬇ Excel (3 хуудас)</button></div>
       <div id="shT" class="scroll" style="max-height:50vh;overflow:auto;margin-top:6px"></div></div>
+  </div>
+  <div data-rsub="supcut" class="card" id="scCard" hidden><h2>✂ Бууруулсан тооцоо — нийлүүлэгчид төлөх дүнг бууруулсан / өмнөх өрөөс нэмсэн</h2>
+    <div class="small" style="margin:-4px 0 8px">«🤝 Нийлүүлэгчийн борлуулалт»-д тооцоог батлахдаа «✂ Дүн өөрчлөх» ашигласан бол энд хадгалагдана: бодит дүн, бууруулсан дүн, ямар бараанаас хэдэн ширхэг хассан. Хассан бараа нийлүүлэгчийн өмнө <b>өр</b> болж үлдэнэ (нийлүүлэгчийн Excel-д үлдэгдэлд харагдана); дараагийн тооцоонд хүссэн дүнгээрээ «↩ Өмнөх өрөөс нэмэх». Цуцлах — зөвхөн захирал («🤝 Нийлүүлэгчийн борлуулалт» → тооцоо → Цуцлах), цуцалбал өр автоматаар буцна.</div>
+    <div id="scK" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:8px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--soft);border-radius:10px">
+      <span>Үе (огноо)</span><input type="date" id="scA" class="inp" style="width:auto" required><span>→</span><input type="date" id="scB" class="inp" style="width:auto" required>
+      <select id="scS" class="inp" style="width:auto;min-width:200px"></select>
+      <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="scX"> цуцалсныг харуулах</label>
+      <button class="btn" id="scXl">⬇ Excel (жагсаалт + бараагаар)</button><span id="scM" class="small"></span></div>
+    <div id="scT" class="scroll" style="max-height:62vh;overflow:auto;margin-top:8px"></div>
   </div>
   <div data-rsub="new" class="card" id="nwCard" hidden><h2>🆕 Шинэ ачааны борлуулалт — шинээр ирсэн бараа хэр зарагдаж байна</h2>
     <div class="small" style="margin:-4px 0 8px">Сонгосон хугацаанд дэлгүүрт <b>хүлээн авсан орлого</b> (LPP илгээмж, бусад нийлүүлэгчийн орлого) — бараа бүр тухайн дэлгүүрт хүлээн авснаас хойш хэдэн ширхэг зарагдсан, зарагдалтын хувь, борлуулалт, ашиг, үлдсэн. Борлуулалтыг илгээмж агуулахаас гарснаас хойш тооцно; ижил код хэд хэдэн орлогоор ирсэн бол эртнийхээс нь эхлэн; буцаалт хасагдана. Мөр дээр дарж задлана: ачаа › эмэгтэй/эрэгтэй/хүүхэд › ангилал › загвар › бараа. «Өмнө нь бас байсан» — тэр код дэлгүүрт өмнө нь бас байсан (зарагдсан нь хуучин бараанаас байж болно).</div>
@@ -2135,7 +2145,7 @@ const TABK=[...document.querySelectorAll('#tabs [data-tab]')].map(b=>b.dataset.t
 /* ==== Дэд цэс: үндсэн цэс бүрийн доорх хуудсууд ==== */
 const SUBS={guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх'],['cust','👥 Харилцагч'],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('wh')||can('whedit')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>dfView()],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
   items:[['cat','📦 Бараа, үнэ'],['lbl','🏷 Шошго хэвлэх'],['sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)']],
-  rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')||can('rep.acc')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rcpt')||can('rep.sum')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.sum')||can('rep.acc')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('cost')],['hist','📥 Smart-ын түүх']],
+  rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')||can('rep.acc')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rcpt')||can('rep.sum')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.sum')||can('rep.acc')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('cost')],['supcut','✂ Бууруулсан тооцоо',()=>can('cost')],['hist','📥 Smart-ын түүх']],
   // 20.2: кассын хяналтын дэд цэсүүд «Касс, ажилтан» цэсэнд
   till:[['cfg','⚙ Касс, ажилтан',()=>can('till.cfg')||can('bonus')],['sh','💵 Ээлж, бэлэн мөнгө'],['dep','💰 Бэлэн мөнгө тушаалт',()=>dpCan()],['iss','🧾 Кассын асуудал, авлага',()=>isCan()],['z','🗒 Z тайлан'],['aud','👁 Кассчны үйлдэл'],['disc','🔍 Хөнгөлөлтийн хяналт'],['trip','🚐 Явуулын касс']]};
 let CURTAB='';
@@ -2153,7 +2163,7 @@ function drawSubtabs(t){const L=(SUBS[t]||[]).filter(x=>subOk(t,x)),el=$('subtab
   let cur=subGet(t);if(!L.some(x=>x[0]===cur))cur=L[0][0];el.innerHTML=L.map(([k,l])=>'<button data-st="'+k+'"'+(k===cur?' class="on"':'')+'>'+l+'<span class="sn hide" id="sn_'+t+'_'+k+'"></span></button>').join('');badgeDraw();
   if(t==='rep')rpSub(cur);else if(t==='stock')setTimeout(()=>stSub(cur),0);else if(t==='cash')csSub(cur);else if(t==='items')itSub(cur);else if(t==='till')tlSub(cur);else if(t==='ws')wsSub(cur);else if(t==='guide')gSub(cur)}
 function tlSub(k){document.querySelectorAll('section[data-panel="till"] [data-tsub]').forEach(c=>c.hidden=c.dataset.tsub!==k);if(k==='dep')setTimeout(depInit,0);if(k==='iss')setTimeout(isInit,0);if(k==='aud')setTimeout(audWatch,0);if(k==='z')setTimeout(zInit,0);try{localStorage.setItem('vivipanel_sub_till',k)}catch(e){}subMark('till',k)}
-function rpSub(k){document.querySelectorAll('section[data-panel="rep"] [data-rsub]').forEach(c=>c.hidden=c.dataset.rsub!==k);if(k==='aud')setTimeout(audWatch,0);if(k==='fc')setTimeout(fcShow,0);if(k==='z')setTimeout(zInit,0);if(k==='acc')setTimeout(slInit,0);if(k==='new')setTimeout(nwInit,0);if(k==='chk')setTimeout(ckInit,0);if(k==='pl')setTimeout(prInit,0);if(k==='sup')setTimeout(suInit,0);try{localStorage.setItem('vivipanel_sub_rep',k)}catch(e){}subMark('rep',k)}
+function rpSub(k){document.querySelectorAll('section[data-panel="rep"] [data-rsub]').forEach(c=>c.hidden=c.dataset.rsub!==k);if(k==='aud')setTimeout(audWatch,0);if(k==='fc')setTimeout(fcShow,0);if(k==='z')setTimeout(zInit,0);if(k==='acc')setTimeout(slInit,0);if(k==='new')setTimeout(nwInit,0);if(k==='chk')setTimeout(ckInit,0);if(k==='pl')setTimeout(prInit,0);if(k==='sup')setTimeout(suInit,0);if(k==='supcut')setTimeout(scInit,0);try{localStorage.setItem('vivipanel_sub_rep',k)}catch(e){}subMark('rep',k)}
 $('subtabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st;if(CURTAB==='stock')stSub(k);else if(CURTAB==='rep')rpSub(k);else if(CURTAB==='cash')csSub(k);else if(CURTAB==='items')itSub(k);else if(CURTAB==='till')tlSub(k);else if(CURTAB==='ws')wsSub(k);else if(CURTAB==='guide')gSub(k);window.scrollTo(0,0)};
 function csSub(k){document.querySelectorAll('section[data-panel="cash"] [data-csub]').forEach(c=>c.hidden=c.dataset.csub!==k);try{localStorage.setItem('vivipanel_sub_cash',k)}catch(e){}subMark('cash',k);if(k==='z')setTimeout(zInit,0)}
 /* ==== 💰 Бэлэн мөнгө тушаалт: pos_cashdep {id,store,created,by,byName,shifts:[…],expect,den,counted,diff,reason,status:'counted'|'banked',bank:{amount,date,note,by,at,img:{n,type,w,h,bytes}}} ==== */
@@ -2931,9 +2941,24 @@ function moneyInp(el){if(!el||el.dataset.mf)return;el.dataset.mf=1;el.value=grp3
 const sbPaid=b=>Math.round((b.pays||[]).reduce((a,p)=>a+(+p.amt||0),0))!==0||Math.round(+b.paid||0)!==0;
 const mpOn=()=>!!SUC.manualPay,canMP=()=>mpOn()&&can('cost')&&(isBoss()||can('sup.pay')),myEm=()=>((auth.currentUser&&auth.currentUser.email)||'').toLowerCase();
 const suBill=(n,A,B)=>SB.find(x=>x.sup===n&&x.A===A&&x.B===B&&x.status!=='cancel'),canSupOk=()=>can('cost')&&can('sup.ok');
+/* 24.16 ✂ бууруулах: bill.adj = [{c:код, d:dq, p:үнэ, q:бодит зарагдсан}] (Firestore-д массив дотор массив болохгүй) — dq<0 бууруулсан (өр болно), dq>0 өмнөх өрөөс нэмсэн.
+   bill.real = бодит дүн, bill.cut / bill.back = ₮, bill.amt = real − cut + back (Kontrola руу энэ дүн). Өр = цуцлаагүй тооцоонуудын −Σdq. */
+const sbAdj=b=>b&&Array.isArray(b.adj)?b.adj.map(x=>Array.isArray(x)?x:[x.c,+x.d||0,+x.p||0,x.q==null?null:+x.q]):[];
+function suPool(n,before){const m=new Map();SB.filter(b=>b.sup===n&&b.status!=='cancel'&&(!before||b.B<before)).sort((a,b)=>a.A<b.A?-1:1).forEach(b=>sbAdj(b).forEach(([c,d,p])=>{const o=m.get(c)||{c,q:0,p:0};o.q-=+d||0;if(+p>0)o.p=+p;m.set(c,o)}));
+  [...m].forEach(([c,o])=>{if(o.q<=0)m.delete(c)});return m}
+const suPoolV=m=>[...m.values()].reduce((a,o)=>a+o.q*(o.p||0),0),suPoolQ=m=>[...m.values()].reduce((a,o)=>a+o.q,0);
+// хуваарилалт: L=[{c,q,p}] (q = боломжит ширхэг) → target ₮-д ойр. Эхлээд пропорциональ (их зарагдсанаас их), дараа нь их ширхэгтэйгээс нэг нэгээр нөхнө.
+function suAlloc(L,target,keep1){const W=L.filter(x=>x.q>0&&x.p>0),m=new Map();let v=0;if(!W.length||target<=0)return {m,v};
+  const tot=W.reduce((a,x)=>a+x.q*x.p,0),r=Math.min(1,target/tot),S=W.slice().sort((a,b)=>b.q-a.q||b.p-a.p);
+  const pass=cap=>{W.forEach(x=>{if(v>=target)return;const k=Math.min(cap(x)-(m.get(x.c)||0),Math.floor(x.q*r)-(m.get(x.c)||0));if(k>0&&v+k*x.p<=target){m.set(x.c,(m.get(x.c)||0)+k);v+=k*x.p}});
+    for(let g=0;g<5000&&v<target;g++){let add=false;for(const x of S){if(v>=target)break;if((m.get(x.c)||0)<cap(x)&&x.p<=target-v){m.set(x.c,(m.get(x.c)||0)+1);v+=x.p;add=true}}if(!add)break}};
+  if(keep1)pass(x=>Math.max(0,x.q-1));pass(x=>x.q);
+  const rest=target-v;if(rest>0){const y=S.filter(x=>(m.get(x.c)||0)<x.q).sort((a,b)=>a.p-b.p)[0];if(y&&y.p-rest<rest){m.set(y.c,(m.get(y.c)||0)+1);v+=y.p}}
+  return {m,v}}
+const suNum=el=>Math.round(+String(el&&el.value||'').replace(/[^\d]/g,'')||0);
 function suDone(n,A,B){const b=suBill(n,A,B);return b?b.status==='paid':!!(SUC.paid||{})[suKey(n,A,B)]}
 function suStTxt(n,A,B){const b=suBill(n,A,B);if(b)return b.status==='partial'?'🟡 үлдэгдэл '+fmtN(Math.round(b.rest||0)):b.status==='paid'?'✓ төлсөн':'⏳ батлагдсан';return (SUC.paid||{})[suKey(n,A,B)]?'✓ хийсэн (хуучин)':'🔴 батлаагүй'}
-function watchSB(){if(SBW)return;SBW=true;db.collection('pos_supbill').onSnapshot(q=>{SB=q.docs.map(d=>({...d.data(),_id:d.id}));suRedraw();if(SUI&&$('shT'))shDraw()},e=>{SBW=false;console.warn('pos_supbill',e)})}
+function watchSB(){if(SBW)return;SBW=true;db.collection('pos_supbill').onSnapshot(q=>{SB=q.docs.map(d=>({...d.data(),_id:d.id}));suRedraw();try{scDraw()}catch(e){}if(SUI&&$('shT'))shDraw()},e=>{SBW=false;console.warn('pos_supbill',e)})}
 function watchSup(){watchSB();if(SUW)return;SUW=true;db.collection('pos_config').doc('supcons').onSnapshot(d=>{SUC=d.exists?{sups:{},paid:{},...d.data()}:{sups:{},paid:{}};badge('rep','sup',can('cost')?suDue().length:0);
   suRedraw()},e=>{SUW=false;console.warn('supcons',e);if($('suM'))$('suM').innerHTML='<b style="color:var(--red)">Нийлүүлэгчийн тохиргоо уншиж чадсангүй: '+esc(suErr(e))+'</b>'})}
 function suRedraw(){badge('rep','sup',can('cost')?suDue().length:0);if(SUI&&!$('suCard').hidden){suFill();suCfgDraw();if(SUR){suPayDraw();if(!SUR.name&&$('suT').innerHTML)suDraw()}shDraw()}}
@@ -3026,28 +3051,64 @@ function suDraw(){const R=SUR,f=v=>fmtN(Math.round(v));suCalc(R);const has=!!R.s
   const SS=[...R.st].sort(),KS=R.SS||[],rows=[...R.by.values()].filter(o=>o.q||o.in||o.ret||o.op||o.cl||o.nw).map(o=>{const r=itRow(o.c)||{},v=R.stk&&R.stk.get(o.c);
     return [o.c,r.name||'',o.p,o.op,o.opA,o.in||null,o.ret||null,o.q,o.amt,...SS.map(s=>o.st[s]||null),o.cl,o.clA,o.s,...KS.map((s,i)=>v&&v[i]?v[i]:null)]}).sort((a,b)=>(b[7]-a[7])||((b[4]||0)-(a[4]||0)));
   xtable('suT','sup',['Код','Нэр','Худалдан авах үнэ ₮','Эхний үлд. ш','Эхний үлд. ₮','Ирсэн ш','Буцаасан ш','Зарагдсан ш','Төлөх дүн ₮',...SS.map(s=>'Зар. '+(STN[s]||LOC[s]||s)),(R.clNow?'Одоо':'Эцсийн')+' үлд. ш',(R.clNow?'Одоо':'Эцсийн')+' үлд. ₮','Манай борлуулалт ₮',...KS.map(s=>'Одоо '+(LOC[s]||s))],rows,{noSum:[2]})}
-function suPayDraw(){const R=SUR;if(!R)return;const el=$('suPay'),t=todayIso(),one=suHalf(R.A),full=one[0]===R.A&&one[1]===R.B;
+async function suApprove(R,X,b){const cfg=(SUC.sups||{})[R.name]||{};if(suBill(R.name,R.A,R.B))return suPayDraw();
+  if(R.noP.size&&!confirm(R.noP.size+' бараанд худалдан авах үнэ алга — төлөх дүнд ороогүй. Үргэлжлүүлэх үү?'))return;
+  if(!cfg.acc&&!confirm('«⚙ Нийлүүлэгчид»-д дансны дугаар бичээгүй — Kontrola-д данс хоосон очно. Үргэлжлүүлэх үү?'))return;
+  const real=Math.round(R.amt),amt=X?Math.round(X.amt):real;
+  if(!confirm(R.name+'\n'+R.A+' → '+R.B+(X?'\nБодит дүн: '+money(real)+(X.cut?'\n✂ Бууруулсан: −'+money(X.cut):'')+(X.back?'\n↩ Өмнөх өрөөс нэмсэн: +'+money(X.back):''):'')+'\nТөлөх дүн: '+money(amt)+'\n\nБатлаад Kontrola руу илгээх үү? (дүн царцаана)'))return;
+  if(b)b.disabled=true;const at=new Date().toISOString(),em=(auth.currentUser&&auth.currentUser.email)||'',id=R.A.replace(/-/g,'')+'-'+Date.now().toString(36);
+  const doc={id,sup:R.name,A:R.A,B:R.B,amt,q:R.sq+(X?X.dq:0),sv:Math.round(R.sv||0),noP:R.noP.size,acc:cfg.acc||'',type:cfg.type||'',approvedBy:em,approvedByName:(ME&&ME.name)||em,approvedAt:at,status:'approved',open:true,paid:0,rest:amt,pays:[],hist:[{at,by:em,act:'approve',amt,note:X?'✂ бодит '+fmtN(real)+(X.cut?' · бууруулсан '+fmtN(X.cut):'')+(X.back?' · өрөөс нэмсэн '+fmtN(X.back):'')+(X.note?' · '+X.note:''):''}],fin:{sent:false}};
+  if(X)Object.assign(doc,{real,cut:Math.round(X.cut),back:Math.round(X.back),adj:X.adj,adjNote:X.note||'',realQ:R.sq});
+  try{await db.collection('pos_supbill').doc(id).set(doc);if(!SB.some(x=>x._id===id))SB.push({...doc,_id:id});await auditCfg('supbill_ok',{by:em,id,sup:R.name,A:R.A,B:R.B,amt,real,cut:X?X.cut:0,back:X?X.back:0}).catch(()=>{});SUCX=null;suRedraw()}
+  catch(e){if(b)b.disabled=false;alert('Хадгалж чадсангүй: '+suErr(e))}}
+// ✂ Дүн өөрчлөх: бууруулах дүн (эсвэл төлөх дүн) + өмнөх өрөөс нэмэх дүн → бараагаар хуваарилж харуулна → батлах
+let SUCX=null;
+function suCutOpen(R){suCalc(R);const P=suPool(R.name,R.A),pv=Math.round(suPoolV(P)),el=$('suCut');if(!el)return;
+  el.innerHTML='<div style="margin-top:8px;padding:10px 12px;border:1px solid #f0c27a;background:#fffaf0;border-radius:10px"><b>✂ Төлөх дүнг өөрчлөх</b> <span class="small">— бодит дүн <b>'+money(R.amt)+'</b> ('+fmtN(R.sq)+' ш). Бууруулсан дүнг их зарагдсан бараанаас пропорциональ (бүхэл ширхэгээр) хасна; хассан бараа өр болж үлдээд нийлүүлэгчийн Excel-д үлдэгдэлд харагдана.</span>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">'+
+    '<label class="small">✂ Бууруулах дүн (₮)<input id="scu_c" class="inp" inputmode="numeric" style="width:150px;text-align:right"></label>'+
+    '<label class="small">эсвэл төлөх дүн (₮)<input id="scu_p" class="inp" inputmode="numeric" style="width:150px;text-align:right"></label>'+
+    '<label class="small">↩ Өмнөх өрөөс нэмэх (₮)<input id="scu_b" class="inp" inputmode="numeric" style="width:150px;text-align:right"'+(pv?'':' disabled placeholder="өр алга"')+'></label>'+
+    '<span class="small">Өрийн үлдэгдэл: <b>'+money(pv)+'</b> ('+fmtN(suPoolQ(P))+' ш)</span>'+
+    '<label class="small" style="flex:1;min-width:180px">Тайлбар<input id="scu_n" class="inp" placeholder="ж: мөнгө хүрэлцээгүй"></label>'+
+    '<button class="btn" id="scu_go">Тооцоолох</button><button class="btn" id="scu_x">Болих</button></div><div id="scu_r" style="margin-top:8px"></div></div>';
+  ['scu_c','scu_p','scu_b'].forEach(i=>moneyInp($(i)));const real=Math.round(R.amt);
+  $('scu_c').oninput=()=>{const c=suNum($('scu_c'));$('scu_p').value=c?grp3(Math.max(0,real-c)):''};
+  $('scu_p').oninput=()=>{const p=suNum($('scu_p'));$('scu_c').value=$('scu_p').value&&p<real?grp3(real-p):''};
+  $('scu_x').onclick=()=>{SUCX=null;el.innerHTML=''};$('scu_go').onclick=()=>suCutCalc(R,P)}
+function suCutCalc(R,P){let cut=suNum($('scu_c')),back=suNum($('scu_b'));const real=Math.round(R.amt),out=$('scu_r'),pv=Math.round(suPoolV(P));
+  if(cut>=real)return out.innerHTML='<span class="hot">Бууруулах дүн бодит дүнгээс бага байх ёстой.</span>';if(back>pv)return out.innerHTML='<span class="hot">Өрөөс нэмэх дүн өрийн үлдэгдлээс ('+money(pv)+') их байна.</span>';
+  if(!cut&&!back)return out.innerHTML='<span class="hot">Бууруулах эсвэл өрөөс нэмэх дүн оруулна уу.</span>';
+  const pr=c=>{const p=R.I.price.get(c);return p!=null&&p>0?+p:((P.get(c)||{}).p||0)};
+  const C=suAlloc([...R.by.values()].filter(o=>o.q>0&&o.p>0).map(o=>({c:o.c,q:o.q,p:+o.p})),cut,true),
+    Bk=suAlloc([...P.values()].map(o=>({c:o.c,q:o.q,p:pr(o.c)})),back,false);
+  const codes=[...new Set([...C.m.keys(),...Bk.m.keys()])],adj=[],rows=[];let dq=0;
+  codes.forEach(c=>{const o=R.by.get(c)||{q:0},k=C.m.get(c)||0,bq=Bk.m.get(c)||0,d=bq-k,p=pr(c);if(!d&&!k&&!bq)return;dq+=d;
+    if(k)adj.push({c,d:-k,p,q:o.q});if(bq)adj.push({c,d:bq,p,q:o.q});const r=itRow(c)||{};rows.push([c,r.name||'',p,o.q,k||null,bq||null,o.q+d,Math.round(d*p)])});
+  rows.sort((a,b)=>(b[3]-a[3])||(a[7]-b[7]));const vc=Math.round(C.v),vb=Math.round(Bk.v),amt=real-vc+vb;
+  SUCX={amt,cut:vc,back:vb,adj,dq,note:$('scu_n').value.trim()};
+  out.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span>Бодит <b>'+money(real)+'</b></span>'+(vc?'<span>✂ −<b>'+money(vc)+'</b>'+(vc!==cut?' <span class="small">(оруулсан '+money(cut)+', зөрүү '+money(vc-cut)+' — бүхэл ширхэг)</span>':'')+'</span>':'')+
+    (vb?'<span>↩ +<b>'+money(vb)+'</b>'+(vb!==back?' <span class="small">(оруулсан '+money(back)+')</span>':'')+'</span>':'')+'<span style="font-size:18px">Төлөх: <b>'+money(amt)+'</b></span>'+
+    '<span style="flex:1"></span><button class="btn" id="scu_xl">⬇ Excel</button><button class="btn pri" id="scu_ok">✓ Батлах ('+money(amt)+') — Kontrola руу</button></div><div id="scu_t" class="scroll" style="max-height:46vh;overflow:auto"></div>';
+  xtable('scu_t','sucut',['Код','Нэр','Үнэ ₮','Бодит зарагдсан ш','✂ Хассан ш','↩ Өрөөс нэмсэн ш','Тайланд зарагдсан ш','Зөрүү ₮'],rows,{noSum:[2]});
+  $('scu_xl').onclick=()=>xtXlsx('sucut','buuruulsan_'+R.name.replace(/[^\wА-яӨөҮүЁё]+/g,'_')+'_'+R.A+'_'+R.B,'Бууруулалт');
+  $('scu_ok').onclick=()=>{if(!SUCX)return;SUCX.note=$('scu_n').value.trim();suApprove(R,SUCX,$('scu_ok'))}}
+function suPayDraw(){const R=SUR;if(R&&R.name&&$('suCut')&&$('suCut').innerHTML&&!suBill(R.name,R.A,R.B))return;if(!R)return;const el=$('suPay'),t=todayIso(),one=suHalf(R.A),full=one[0]===R.A&&one[1]===R.B;
   if(!R.name){const due=suDue();el.innerHTML=due.length?'<div class="small" style="color:var(--red)"><b>🔴 Тооцоо хүлээгдэж буй '+due.length+':</b> '+due.slice(0,12).map(([n,A,B])=>esc(n)+' ('+A.slice(5)+'→'+B.slice(5)+' '+esc(suStTxt(n,A,B))+')').join(' · ')+'</div>':'<div class="small">✓ Хүлээгдэж буй тооцоо алга.</div>';return}
   if(!full){el.innerHTML='<div class="small">Тооцооны төлөв зөвхөн бүтэн үед (1–15 эсвэл 16–сарын эцэс) тэмдэглэгдэнэ.</div>';return}
   const k=suKey(R.name,R.A,R.B),P=(SUC.paid||{})[k],Bl=suBill(R.name,R.A,R.B),box=(bg,h)=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:'+bg+';border-radius:10px">'+h+'</div>';
   if(R.B>=t){el.innerHTML='<div class="small">Үе явагдаж байна — '+addD(R.B,1)+'-нд тайлан бэлэн болно.</div>';return}
   if(Bl){const c={approved:'#fff4e5',partial:'#fff4e5',paid:'#e8f5ec'}[Bl.status]||'var(--soft)',fs=Bl.fin&&Bl.fin.sent;
     el.innerHTML=box(c,'<b>'+esc(SB_ST[Bl.status]||Bl.status)+'</b><span class="small">Батласан дүн <b>'+money(Bl.amt)+'</b> · төлсөн <b>'+money(Bl.paid||0)+'</b> · үлдэгдэл <b'+(Bl.rest>0?' class="hot"':'')+'>'+money(Bl.rest==null?Bl.amt:Bl.rest)+'</b> · баталсан: '+esc(Bl.approvedByName||Bl.approvedBy)+' · '+esc(lt(Bl.approvedAt))+' · Kontrola: '+(fs?'✓ илгээсэн':'⏳ илгээж байна')+'</span>'+
-      (Math.round(R.amt)!==Math.round(Bl.amt)?'<span class="small" style="color:var(--red)">⚠ одоогийн тооцоо '+money(R.amt)+' — баталснаас хойш өөрчлөгдсөн (батласан дүн хэвээр)</span>':'')+
+      (Bl.real!=null?'<span class="small" style="color:#b35c00">✂ бодит '+money(Bl.real)+(Bl.cut?' · бууруулсан −'+money(Bl.cut):'')+(Bl.back?' · өрөөс нэмсэн +'+money(Bl.back):'')+(Bl.adjNote?' · '+esc(Bl.adjNote):'')+'</span>':'')+(Math.round(R.amt)!==Math.round(Bl.real!=null?Bl.real:Bl.amt)?'<span class="small" style="color:var(--red)">⚠ одоогийн тооцоо '+money(R.amt)+' — баталснаас хойш өөрчлөгдсөн (батласан дүн хэвээр)</span>':'')+
       '<button class="btn" id="suHist">📜 Түүх</button>'+(canMP()&&Bl.status!=='paid'?'<button class="btn" id="suMPay">+ Төлбөр гараар</button>':'')+(isBoss()?(sbPaid(Bl)?'<span class="small" title="Төлбөрийг гараар оруулсан бол ✕-ээр залруулсны дараа цуцлах боломжтой; банкаар төлсөн бол Kontrola-д шийднэ">🔒 төлбөртэй тул цуцлах боломжгүй</span>':'<button class="btn" id="suCancel" style="color:var(--red)">Цуцлах</button>'):''))+
       ((Bl.pays||[]).length?'<div class="small" style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">Төлбөр: '+Bl.pays.map(p=>{const fx=p.src==='manual'&&!p.ref&&(isBoss()||(canMP()&&String(p.by||'').toLowerCase()===myEm()))&&!Bl.pays.some(q=>q.ref===p.id);return '<span>'+(p.src==='manual'?'✍ ':'')+esc(lt(p.at).slice(0,10))+' '+money(p.amt)+(p.bank?' ('+esc(p.bank)+')':'')+(p.note?' · '+esc(p.note):'')+(fx?' <button class="btn" data-mfix="'+esc(p.id)+'" title="Залруулах (сөрөг бичилт)" style="padding:0 6px;min-height:22px">✕</button>':'')+'</span>'}).join(' · ')+'</div>':'')+
       '<div id="suMP"></div>';
   }else if(P){el.innerHTML=box('#e8f5ec','<b style="color:#1a7f37">✓ Тооцоо хийсэн (хуучин тэмдэглэгээ)</b><span class="small">'+money(P.amt||0)+' · '+fmtN(P.q||0)+' ш · '+esc(String(P.by||'').split('@')[0])+' · '+lt(P.at)+'</span>'+(isBoss()?'<button class="btn" id="suUnpay">Буцаах</button>':''))}
-  else el.innerHTML=box('#fdecea','<b style="color:var(--red)">🔴 Батлаагүй</b><span class="small">'+esc(R.name)+' · '+R.A+' → '+R.B+' · төлөх '+money(R.amt)+'</span>'+(canSupOk()?'<button class="btn pri" id="suOk">✓ Батлах — Kontrola руу илгээх</button>':'<span class="small">(батлах эрхгүй)</span>')+'<button class="btn" id="suHist">📜 Түүх</button>');
+  else el.innerHTML=box('#fdecea','<b style="color:var(--red)">🔴 Батлаагүй</b><span class="small">'+esc(R.name)+' · '+R.A+' → '+R.B+' · төлөх '+money(R.amt)+'</span>'+(canSupOk()?'<button class="btn pri" id="suOk">✓ Батлах — Kontrola руу илгээх</button><button class="btn" id="suCutB" title="Мөнгө хүрэлцэхгүй үед: төлөх дүнг бууруулах эсвэл өмнөх өрөөс нэмэх">✂ Дүн өөрчлөх</button>':'<span class="small">(батлах эрхгүй)</span>')+'<button class="btn" id="suHist">📜 Түүх</button>'+
+      (()=>{const P=suPool(R.name,R.A),v=Math.round(suPoolV(P));return v?'<span class="small" style="color:#b35c00">⚠ Өмнөх тооцооноос үлдсэн өр: <b>'+money(v)+'</b> ('+fmtN(suPoolQ(P))+' ш) — «✂ Дүн өөрчлөх» → «↩ Өмнөх өрөөс нэмэх»</span>':''})())+'<div id="suCut"></div>';
   const h=$('suHist');if(h)h.onclick=()=>{$('shS').value=R.name;shDraw();$('suH').scrollIntoView({behavior:'smooth'})};
-  const b=$('suOk');if(b)b.onclick=async()=>{const cfg=(SUC.sups||{})[R.name]||{};if(suBill(R.name,R.A,R.B))return suPayDraw();
-    if(R.noP.size&&!confirm(R.noP.size+' бараанд худалдан авах үнэ алга — төлөх дүнд ороогүй. Үргэлжлүүлэх үү?'))return;
-    if(!cfg.acc&&!confirm('«⚙ Нийлүүлэгчид»-д дансны дугаар бичээгүй — Kontrola-д данс хоосон очно. Үргэлжлүүлэх үү?'))return;
-    if(!confirm(R.name+'\n'+R.A+' → '+R.B+'\nТөлөх дүн: '+money(R.amt)+'\n\nБатлаад Kontrola руу илгээх үү? (дүн царцаана)'))return;
-    b.disabled=true;const at=new Date().toISOString(),em=(auth.currentUser&&auth.currentUser.email)||'',id=R.A.replace(/-/g,'')+'-'+Date.now().toString(36),amt=Math.round(R.amt);
-    const doc={id,sup:R.name,A:R.A,B:R.B,amt,q:R.sq,sv:Math.round(R.sv||0),noP:R.noP.size,acc:cfg.acc||'',type:cfg.type||'',approvedBy:em,approvedByName:(ME&&ME.name)||em,approvedAt:at,status:'approved',open:true,paid:0,rest:amt,pays:[],hist:[{at,by:em,act:'approve',amt}],fin:{sent:false}};
-    try{await db.collection('pos_supbill').doc(id).set(doc);if(!SB.some(x=>x._id===id))SB.push({...doc,_id:id});await auditCfg('supbill_ok',{by:em,id,sup:R.name,A:R.A,B:R.B,amt}).catch(()=>{});suRedraw()}
-    catch(e){b.disabled=false;alert('Хадгалж чадсангүй: '+suErr(e))}};
+  const b=$('suOk');if(b)b.onclick=()=>suApprove(R,null,b);const bc=$('suCutB');if(bc)bc.onclick=()=>suCutOpen(R);
   // ✍ гараар төлбөр (зөвхөн захирал) — Kontrola-д ч очно (supBillW), банкны гүйлгээтэй давхардуулахгүй холбоно
   const mpSave=async(p,act,note)=>{const em=auth.currentUser.email||'',at=new Date().toISOString(),pays=(Bl.pays||[]).concat([{...p,by:em}]),paid=Math.round(pays.reduce((a,x)=>a+(+x.amt||0),0)),st=paid>=Bl.amt?'paid':paid>0?'partial':'approved';
     await db.collection('pos_supbill').doc(Bl._id).update({pays,paid,rest:Math.max(0,Math.round(Bl.amt-paid)),status:st,open:st!=='paid',hist:(Bl.hist||[]).concat([{at,by:em,act,amt:p.amt,note}])});await auditCfg('supbill_'+act,{by:em,id:Bl._id,amt:p.amt,note}).catch(()=>{})};
@@ -3083,8 +3144,12 @@ async function shXl(){await xlsx();const wb=XLSX.utils.book_new(),nm={bill:'То
 async function suDoc(){const R=SUR;if(!R||!R.name)return alert('Нэг нийлүүлэгч сонгоод «Харах» дарна уу.');const b=$('suDoc');b.disabled=true;
   try{if(!R.stk)await suStock(R);await xlsx();suCalc(R);
   const D=x=>x.replace(/-/g,'.'),B1=addD(R.B,1),cfg=(SUC.sups||{})[R.name]||{},num=c=>/^\d{1,15}$/.test(String(c))?+c:c,nm=c=>(itRow(c)||{}).name||'';
-  const L=[...R.by.values()].filter(o=>o.q||o.in||o.ret||o.op||o.cl).sort((a,b)=>String(a.c).localeCompare(String(b.c)));
-  const hasK=L.some(o=>o.in||o.ret),oth=o=>(o.cl||0)-((o.op||0)+(o.in||0)-(o.ret||0)-(o.q||0)),hasM=L.some(o=>oth(o));
+  // 24.16: ✂ бууруулсан тооцоо — нийлүүлэгчид илгээх тоо: эхний үлдэгдэл + өмнөх өр, зарагдсан + энэ үеийн бууруулалт/нэмэлт (эцсийн үлдэгдэл өөрөө тохирно)
+  const Bx=suBill(R.name,R.A,R.B),AJ=new Map(),PB=suPool(R.name,R.A);sbAdj(Bx).forEach(([c,d])=>AJ.set(c,(AJ.get(c)||0)+(+d||0)));
+  const BY=new Map(R.by);[...PB.keys(),...AJ.keys()].forEach(c=>{if(!BY.has(c)){const p=R.I.price.get(c);BY.set(c,{c,q:0,s:0,st:{},in:0,ret:0,op:0,cl:0,p:p!=null?p:((PB.get(c)||{}).p||null)})}});
+  const L=[...BY.values()].map(o=>{const ot=(o.cl||0)-((o.op||0)+(o.in||0)-(o.ret||0)-(o.q||0)),q=(o.q||0)+(AJ.get(o.c)||0);return {...o,ot,op:(o.op||0)+((PB.get(o.c)||{}).q||0),q,amt:o.p==null?null:Math.round(o.p*q)}})
+    .filter(o=>o.q||o.in||o.ret||o.op||o.cl).sort((a,b)=>String(a.c).localeCompare(String(b.c)));
+  const hasK=L.some(o=>o.in||o.ret),oth=o=>o.ot,hasM=L.some(o=>oth(o));
   // --- нэгтгэл
   const H=[[],['д/д','Барааны код','Барааны нэр','','Үлдэгдэл','','Борлуулалт','','Үлдэгдэл','',...(hasK?['Орлого','Буцаасан']:[]),...(hasM?['Тооллого, засвар']:[])],
     ['','','','',D(R.A),'',D(R.A)+'-'+D(R.B),'',D(B1),''],['','','','нэгж үнэ','ш','нийт дүн','','','ш','нийт дүн',...(hasK?['ш','ш']:[]),...(hasM?['ш']:[])]];
@@ -3098,8 +3163,8 @@ async function suDoc(){const R=SUR;if(!R||!R.name)return alert('Нэг нийл�
   ws['!merges']=[{s:{r:1,c:0},e:{r:3,c:0}},{s:{r:1,c:1},e:{r:3,c:1}},{s:{r:1,c:2},e:{r:3,c:2}},{s:{r:1,c:4},e:{r:1,c:5}},{s:{r:1,c:6},e:{r:1,c:7}},{s:{r:1,c:8},e:{r:1,c:9}},{s:{r:2,c:4},e:{r:2,c:5}},{s:{r:2,c:6},e:{r:2,c:7}},{s:{r:2,c:8},e:{r:2,c:9}}];
   ws['!cols']=[{wch:6},{wch:15},{wch:48},{wch:10},{wch:8},{wch:12},{wch:8},{wch:12},{wch:8},{wch:12},{wch:9},{wch:9},{wch:10}];
   // --- шилжүүлэх
-  const S=L.filter(o=>o.q),pv=suHalf(addD(R.A,-1)),pp=(SUC.paid||{})[suKey(R.name,pv[0],pv[1])],fm=v=>fmtN(Math.round(v||0)).replace(/\s/g,',');
-  const H2=[['Бэлтгэн нийлүүлэгч: '+R.name],['Барааны төрөл: '+(cfg.type||'')],['Өмнөх тооцооны огноо: '+D(pv[0])+'-'+D(pv[1])],['Өмнөх тооцооны мөнгөн дүн: '+(pp?fm(pp.amt):'')],['Хамрах хугацааа: '+D(R.A)+'-'+D(R.B)],['Дансны дугаар: '+(cfg.acc||'')],['Нийт шилжүүлэх дүн: '+fm(R.amt)],['','','','',D(R.A)],['Бар код','Барааны нэр','ширхэг','өртөг','нийт дүн']];
+  const S=L.filter(o=>o.q),pv=suHalf(addD(R.A,-1)),pbl=suBill(R.name,pv[0],pv[1]),pp=pbl?{amt:pbl.amt}:(SUC.paid||{})[suKey(R.name,pv[0],pv[1])],fm=v=>fmtN(Math.round(v||0)).replace(/\s/g,','),TOT=S.reduce((a,o)=>a+(o.amt||0),0);
+  const H2=[['Бэлтгэн нийлүүлэгч: '+R.name],['Барааны төрөл: '+(cfg.type||'')],['Өмнөх тооцооны огноо: '+D(pv[0])+'-'+D(pv[1])],['Өмнөх тооцооны мөнгөн дүн: '+(pp?fm(pp.amt):'')],['Хамрах хугацааа: '+D(R.A)+'-'+D(R.B)],['Дансны дугаар: '+(cfg.acc||'')],['Нийт шилжүүлэх дүн: '+fm(TOT)],['','','','',D(R.A)],['Бар код','Барааны нэр','ширхэг','өртөг','нийт дүн']];
   const w2=XLSX.utils.aoa_to_sheet(H2),p2=(a,v,f,z)=>{if(v==null&&!f)return;const c={};if(f)c.f=f;if(v!=null)c.v=v;c.t=typeof v==='number'||f?'n':'s';if(z)c.z=z;w2[a]=c};
   S.forEach((o,i)=>{const r=10+i;p2('A'+r,num(o.c),null,'0');p2('B'+r,nm(o.c));p2('C'+r,o.q);p2('D'+r,o.p==null?null:o.p,null,Z);p2('E'+r,o.amt==null?null:o.amt,null,Z)});
   const T2=10+S.length;p2('C'+T2,S.reduce((a,o)=>a+o.q,0));p2('E'+T2,S.reduce((a,o)=>a+(o.amt||0),0),null,Z);if(R.noP.size)p2('B'+(T2+2),'Анхааруулга: '+R.noP.size+' бараанд нэгж үнэ тодорхойгүй — дүнд ороогүй');
@@ -3114,6 +3179,36 @@ async function suDoc(){const R=SUR;if(!R||!R.name)return alert('Нэг нийл�
     w3['!cols']=[{wch:12},{wch:11},{wch:12},{wch:14},{wch:15},{wch:50},{wch:8},{wch:10},{wch:11},{wch:9},{wch:13},{wch:16},{wch:13},{wch:13}];XLSX.utils.book_append_sheet(wb,w3,'борлуулалт')}
   XLSX.writeFile(wb,R.name.replace(/[^\wА-яӨөҮүЁё]+/g,'_')+'_'+D(R.A)+'-'+D(R.B)+'.xlsx');suMsg(R)}
   catch(e){$('suM').textContent='Алдаа: '+(e.code||e.message||e)}finally{b.disabled=false}}
+// ✂ Бууруулсан тооцоо — архив
+function scInit(){watchSup();if(!$('scA').dataset.on){$('scA').dataset.on=1;const t=todayIso();$('scB').value=t;$('scA').value=addD(t,-180);
+  $('scA').onchange=()=>{const [f,x]=rangeFix($('scA').value,$('scB').value,'f');$('scA').value=f;$('scB').value=x;scDraw()};$('scB').onchange=()=>{const [f,x]=rangeFix($('scA').value,$('scB').value,'t');$('scA').value=f;$('scB').value=x;scDraw()};
+  $('scS').onchange=$('scX').onchange=scDraw;$('scXl').onclick=scXl;$('scT').addEventListener('click',e=>{const b=e.target.closest('[data-scx]');if(b)scBillXl(b.dataset.scx);const p=e.target.closest('[data-scp]');if(p)scPoolXl(p.dataset.scp)})}
+  loadPCat().catch(()=>{}).then(scDraw);scDraw()}
+const scBills=()=>{const A=$('scA').value,B=$('scB').value,n=$('scS').value,x=$('scX').checked;return SB.filter(b=>sbAdj(b).length&&(!n||b.sup===n)&&(x||b.status!=='cancel')&&b.B>=A&&b.A<=B).sort((a,b)=>a.A<b.A?1:a.A>b.A?-1:a.sup.localeCompare(b.sup))};
+function scDebtAfter(b){const m=new Map();SB.filter(x=>x.sup===b.sup&&x.status!=='cancel'&&x.B<=b.B).forEach(x=>sbAdj(x).forEach(([c,d,p])=>{const o=m.get(c)||{q:0,p:0};o.q-=+d||0;if(+p>0)o.p=+p;m.set(c,o)}));return [...m.values()].reduce((a,o)=>a+(o.q>0?o.q*o.p:0),0)}
+const SC_HEAD=['Нийлүүлэгч','Үе','Бодит дүн ₮','✂ Бууруулсан ₮','✂ ш','↩ Өрөөс нэмсэн ₮','↩ ш','Батласан (төлөх) ₮','Өрийн үлдэгдэл (энэ тооцооны дараа) ₮','Тайлбар','Баталсан','Батласан огноо','Төлөв','id'];
+function scRows(){return scBills().map(b=>{const A=sbAdj(b),cq=A.filter(x=>x[1]<0).reduce((a,x)=>a-x[1],0),bq=A.filter(x=>x[1]>0).reduce((a,x)=>a+x[1],0);
+  return [b.sup,b.A+' → '+b.B,b.real!=null?b.real:b.amt,b.cut||0,cq,b.back||0,bq,b.amt,b.status==='cancel'?null:Math.round(scDebtAfter(b)),b.adjNote||'',b.approvedByName||b.approvedBy||'',lt(b.approvedAt),SB_ST[b.status]||b.status,b._id]})}
+function scDraw(){if(!$('scT')||$('scCard').hidden)return;const cur=$('scS').value,N=[...new Set(SB.filter(b=>sbAdj(b).length).map(b=>b.sup))].sort((a,b)=>a.localeCompare(b));
+  $('scS').innerHTML='<option value="">Бүх нийлүүлэгч</option>'+N.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('');
+  $('scK').innerHTML=N.map(n=>{const P=suPool(n),v=Math.round(suPoolV(P));return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px'+(v?';background:#fffaf0':'')+'"><div class="small">'+esc(n)+' — өрийн үлдэгдэл</div><div style="font-size:20px;font-weight:700">'+money(v)+'</div><div class="small">'+fmtN(suPoolQ(P))+' ш'+(v?' · <a href="#" data-scp="'+esc(n)+'">⬇ бараагаар</a>':'')+'</div></div>'}).join('')||'<div class="small">Бууруулсан тооцоо алга.</div>';
+  $('scK').querySelectorAll('[data-scp]').forEach(a=>a.onclick=e=>{e.preventDefault();scPoolXl(a.dataset.scp)});
+  xtable('scT','supcut',SC_HEAD.slice(0,13).concat(['']),scRows().map(r=>r.slice(0,13).concat([r[13]])),{noSum:[8,13],cell:(r,c)=>c===13?'<button class="btn" data-scx="'+esc(r[13])+'" style="min-height:28px;padding:1px 10px">⬇ Бараагаар</button>':typeof r[c]==='number'?nfx(r[c]):esc(r[c]==null?'':r[c])});
+  $('scM').textContent=fmtN(scBills().length)+' тооцоо'}
+function scLines(b){return sbAdj(b).map(([c,d,p,q0])=>{const r=itRow(c)||{};return [c,r.name||'',+p||0,q0==null?null:+q0,d<0?-d:null,d>0?d:null,Math.round(d*(+p||0))]})}
+const SC_LH=['Код','Нэр','Үнэ ₮','Бодит зарагдсан ш','✂ Хассан ш','↩ Өрөөс нэмсэн ш','Дүн ₮ (−хассан / +нэмсэн)'];
+async function scBillXl(id){const b=SB.find(x=>x._id===id);if(!b)return;await loadPCat().catch(()=>{});await xlsx();const wb=XLSX.utils.book_new();
+  const head=[[b.sup+' · '+b.A+' → '+b.B],['Бодит дүн',b.real!=null?b.real:b.amt],['✂ Бууруулсан',b.cut||0],['↩ Өрөөс нэмсэн',b.back||0],['Батласан (төлөх)',b.amt],['Тайлбар',b.adjNote||''],['Баталсан',(b.approvedByName||b.approvedBy||'')+' · '+lt(b.approvedAt)],[]];
+  const ws=XLSX.utils.aoa_to_sheet(head.concat([SC_LH]).concat(scLines(b)));ws['!cols']=[{wch:16},{wch:46},{wch:10},{wch:12},{wch:10},{wch:12},{wch:16}];XLSX.utils.book_append_sheet(wb,ws,'Бараагаар');
+  XLSX.writeFile(wb,'buuruulsan_'+b.sup.replace(/[^\wА-яӨөҮүЁё]+/g,'_')+'_'+b.A+'_'+b.B+'.xlsx')}
+async function scPoolXl(n){await loadPCat().catch(()=>{});await xlsx();const P=suPool(n),L=[...P.values()].sort((a,b)=>b.q*b.p-a.q*a.p).map(o=>{const r=itRow(o.c)||{};return [o.c,r.name||'',o.p,o.q,Math.round(o.q*o.p)]});
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[n+' — өрийн үлдэгдэл бараагаар ('+todayIso()+')'],[],['Код','Нэр','Үнэ ₮','Ширхэг','Дүн ₮']].concat(L).concat([['','Нийт','',suPoolQ(P),Math.round(suPoolV(P))]]));
+  ws['!cols']=[{wch:16},{wch:46},{wch:10},{wch:9},{wch:13}];XLSX.utils.book_append_sheet(wb,ws,'Өр');XLSX.writeFile(wb,'or_'+n.replace(/[^\wА-яӨөҮүЁё]+/g,'_')+'_'+todayIso()+'.xlsx')}
+async function scXl(){await loadPCat().catch(()=>{});await xlsx();const wb=XLSX.utils.book_new(),L=xtData('supcut').L,ids=new Set(L.map(r=>r[13]));
+  const w1=XLSX.utils.aoa_to_sheet([SC_HEAD.slice(0,13)].concat(L.map(r=>r.slice(0,13))));w1['!cols']=SC_HEAD.map(()=>({wch:16}));XLSX.utils.book_append_sheet(wb,w1,'Тооцоо');
+  const D=[];SB.filter(b=>ids.has(b._id)).forEach(b=>scLines(b).forEach(x=>D.push([b.sup,b.A+' → '+b.B].concat(x))));
+  const w2=XLSX.utils.aoa_to_sheet([['Нийлүүлэгч','Үе'].concat(SC_LH)].concat(D));w2['!cols']=[{wch:22},{wch:24},{wch:16},{wch:46},{wch:10},{wch:12},{wch:10},{wch:12},{wch:16}];XLSX.utils.book_append_sheet(wb,w2,'Бараагаар');
+  XLSX.writeFile(wb,'buuruulsan_tootsoo_'+$('scA').value+'_'+$('scB').value+'.xlsx')}
 const spState=p=>{const t=todayIso();return !p.active?'зогсоосон':p.start&&t<p.start?'хүлээгдэж буй':p.end&&t>p.end?'дууссан':'идэвхтэй'};
 /* Загвар: LPP нэрнээс (агуулахын хуваарилалттай ижил: «Sinsay 001DG Комбинзон нярай Цэнхэр 62» → 001DG, «001DG-Цэнхэр», 62). Нэр нь LPP биш бол Smart «Барааны ангилал». Түлхүүр (m, mc) том үсгээр, «-» = зай. */
 function spZ(x){const nm=String(x.name||'').trim(),mf=String(x.model==null?'':x.model).trim().replace(/\s*-\s*|\s+/g,' ').toUpperCase(),f=mf.split(' ')[0];
