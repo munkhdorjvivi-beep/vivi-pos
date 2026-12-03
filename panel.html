@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.18">
+<meta name="vivi-ver" content="24.19">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -4727,7 +4727,7 @@ $('stBan').onclick=()=>{showTab('stock',true);stSub('bal');const st=gSt&&LOC[STO
 /* ---- 🔒 Сарын үлдэгдэл хаах: pos_stock_open/{байршил} ← хаах мөчийн үлдэгдэл; хуучныг pos_stock_open_hist-д ---- */
 async function clDraw(){if(!$('clSt'))return;if(!$('clSt').options.length)$('clSt').innerHTML='<option value="ALL">Бүх байршил</option>'+Object.keys(LOC).map(k=>'<option value="'+k+'">'+esc(LOC[k])+'</option>').join('');
   if(!$('clD').value){const d=new Date();d.setDate(0);$('clD').value=iso(d)}
-  const pend=(typeof DEVS!=='undefined'?DEVS:[]).filter(d=>d.pending>0);$('clChk').innerHTML=pend.length?'<span class="hot">⚠ Илгээгээгүй баримттай касс: '+esc(pend.map(d=>(LOC[d.store]||d.store)+' '+(d.name||d.reg||'')+' ('+d.pending+')').join(', '))+' — эхлээд холбогдож илгээгээрэй.</span>':'<span class="chip">Бүх касс илгээсэн</span>';
+  const pend=clPend(new Date($('clD').value+'T23:59:59.999').toISOString());$('clChk').innerHTML=pend.length?'<span class="hot">⚠ Илгээгээгүй бичлэгтэй байж болох касс: '+esc(clPendTxt(pend))+' — эхлээд холбогдож илгээгээрэй (хаагдсан касс бол идэвхгүй болгоно).</span>':'<span class="chip">Бүх касс илгээсэн</span>';
   try{const h=await db.collection('pos_stock_open_hist').get();const L=h.docs.map(d=>d.data()).sort((a,b)=>(b.closedAt||'')<(a.closedAt||'')?-1:1).slice(0,12);
     $('clHist').innerHTML=L.length?'Архив: '+L.map(x=>esc((LOC[x.loc]||x.loc)+' '+lt(x.asOf)+' → '+lt(x.closedTo)+' ('+(x.closedBy||'').split('@')[0]+')')).join(' · '):''}catch(e){}}
 $('clGo').onclick=async()=>{const d=$('clD').value,m=$('clMsg');if(!d)return m.textContent='Огноо сонгоно уу';const cut=new Date(d+'T23:59:59.999').toISOString();
@@ -4753,11 +4753,14 @@ async function clDo(cut,locs,by,auto){const at=new Date().toISOString(),done=[];
 /* Автомат сарын хаалт: сарын 3-наас хойш агуулахын бүрэн эрхтэй хүн самбар нээхэд өмнөх сарыг (сүүлийн өдөр 23:59) хаана.
    Хүлээх нөхцөл: касс дээр илгээгээгүй баримт, тэр сард эхэлсэн хаагаагүй POS тооллого байвал хаахгүй — анхааруулна. */
 const CL_DAY=3;
+// 24.19: хаах мөч (cut) хүртэлх бичлэг илгээгдээгүй байж болох касс — pending>0 БӨГӨӨД сүүлд «бүгд илгээгдсэн» мөч (syncedAt) cut-ээс өмнө. Идэвхгүй касс тооцохгүй.
+function clPend(cut){return (typeof DEVS!=='undefined'?DEVS:[]).filter(d=>d.active!==false&&(+d.pending||0)>0&&!(d.syncedAt&&d.syncedAt>cut))}
+const clPendTxt=L=>L.map(d=>(LOC[d.store]||d.store)+' касс '+(d.reg||'')+(d.name?' «'+d.name+'»':'')+' ('+d.pending+', сүүлд '+(d.lastSeen?lt(d.lastSeen).slice(0,10):'—')+')').join(', ');
 async function autoClose(){try{if(!(can('stock')||(ME&&ME.admin)))return;const n=new Date();if(n.getDate()<CL_DAY)return;
   const pm=new Date(n.getFullYear(),n.getMonth(),0),mk=iso(pm).slice(0,7),cut=new Date(iso(pm)+'T23:59:59.999').toISOString();
   const todo=[];for(const k of Object.keys(LOC)){const d=await openGet(k);if(d.exists&&d.data().asOf<cut)todo.push(k)}if(!todo.length)return;
   await new Promise(r=>setTimeout(r,8000));const why=[];
-  const pend=(typeof DEVS!=='undefined'?DEVS:[]).filter(d=>d.pending>0);if(pend.length)why.push(pend.length+' касс дээр илгээгээгүй баримт байна');
+  const pend=clPend(cut);if(pend.length)why.push(pend.length+' касс дээр илгээгээгүй бичлэг байж магадгүй: '+clPendTxt(pend)+' — касс(ууд)ыг асааж интернетэд холбоно уу; хаагдсан / ашиглахгүй касс бол «Касс, ажилтан → ⚙ Касс, ажилтан»-д «идэвхгүй» болгоно');
   try{const q=await db.collection('wh_inv').get();const op=q.docs.map(d=>d.data()).filter(x=>x.src==='pos'&&x.status!=='closed'&&(x.posAt||x.createdAt)<=cut);if(op.length)why.push(op.length+' хаагаагүй тооллого ('+op.map(x=>x.name).join(', ')+')')}catch(e){}
   if(why.length)return clBanner('⚠ '+mk+' сарын үлдэгдлийг автоматаар хааж чадсангүй: '+why.join('; ')+'. Шийдээд самбараа дахин нээнэ үү.',1);
   const done=await clDo(cut,todo,auth.currentUser.email||'',true);clBanner('🔒 '+mk+' сарын үлдэгдэл автоматаар хаагдлаа: '+done.join(' · '));if(typeof showOpen==='function')showOpen()}
