@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.17">
+<meta name="vivi-ver" content="24.18">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -184,7 +184,7 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
   </div></div>
 </section>
 <section class="pnl" data-panel="rep" hidden>
-  <div data-rsub="sum" class="grid">
+  <div data-rsub="sum" class="grid" hidden>
     <div class="card"><h2>Дэлгүүрээр</h2><div class="scroll" id="cStore"></div></div>
     <div class="card"><h2>Төлбөрийн хэлбэрээр</h2><div class="scroll" id="cPay"></div></div>
     <div class="card"><h2>Кассчнаар</h2><div class="scroll" id="cCash"></div></div>
@@ -981,7 +981,9 @@ function arcLocs(){if(can('stock.arc'))return null;const S=new Set();Object.entr
 let ME=null;const BOSS=[PANEL_EMAIL,'munkhdorj.vivi@gmail.com'],isBoss=()=>!!(ME&&ME.boss);
 const can=p=>!!ME&&(ME.admin||ME.perms.includes(p)||(!!PERM_PARENT[p]&&ME.perms.includes(PERM_PARENT[p])));
 const canSome=m=>can(m)||(PERM_SUB[m]||[]).some(x=>can(x[0]));
-const canTab=t=>t==='users'?!!(ME&&ME.admin):t==='guide'?!!ME:t==='till'?canSome('till')||['cash','cash.dep','cash.iss','rep.disc','rep.trip'].some(can):canSome(t);
+// 24.18: дэд цэстэй цэс — зөвшөөрөгдсөн дэд цэс нэг ч байхгүй бол цэс огт харагдахгүй (эрхгүй хуудас нээгдэхээс сэргийлнэ)
+const subAny=t=>{const L=typeof SUBS!=='undefined'&&SUBS[t];return !L||!L.length||L.some(x=>{try{return subOk(t,x)}catch(e){return false}})};
+const canTab=t=>t==='users'?!!(ME&&ME.admin):t==='guide'?!!ME:(t==='till'?canSome('till')||['cash','cash.dep','cash.iss','rep.disc','rep.trip'].some(can):canSome(t))&&subAny(t);
 function applyPerms(){try{if($('pfCard'))$('pfCard').hidden=!(ME&&ME.admin);perfUi()}catch(e){}if($('lppCard'))$('lppCard').style.display=can('stock')?'':'none';if($('tillMain'))$('tillMain').style.display=can('till.cfg')?'contents':'none';if($('bnWrap'))$('bnWrap').hidden=!can('bonus');document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.hidden=!canTab(b.dataset.tab));document.body.classList.toggle('nocost',!can('cost'));showTab(location.hash.slice(1)||'home')}
 /* ---- Хүсэлтүүд: буцаалт (зөвшөөрөл), солилт (хийгдсэн — нягтлан баталгаажуулна), төлбөрийн хэлбэр засах (батлахад баримт өөрчлөгдөнө) ---- */
 const RQK={return:'Буцаалт',exchange:'Солилт',paychange:'Төлбөр засах',overpay:'Илүү төлбөр буцаах'};
@@ -2180,7 +2182,7 @@ function badgeDraw(){Object.keys(BADGE).filter(k=>k.endsWith(':_')).forEach(k=>{
   Object.keys(SUBS).forEach(t=>{const vis=(SUBS[t]||[]).filter(x=>{try{return subOk(t,x)}catch(e){return false}}).map(x=>x[0]);let sum=0;
   vis.forEach(k=>{const n=BADGE[t+':'+k]||0;sum+=n;const e=$('sn_'+t+'_'+k);if(e){e.textContent=n||'';e.classList.toggle('hide',!n)}});
   const b=document.querySelector('#tabs [data-tab="'+t+'"]');if(!b)return;let tn=b.querySelector('.tn');if(!tn){tn=document.createElement('span');tn.className='tn hide';b.appendChild(tn)}tn.textContent=sum||'';tn.classList.toggle('hide',!sum)})}
-function drawSubtabs(t){const L=(SUBS[t]||[]).filter(x=>subOk(t,x)),el=$('subtabs');el.classList.toggle('hide',!L.length);if(!L.length){el.innerHTML='';return}
+function drawSubtabs(t){const L=(SUBS[t]||[]).filter(x=>subOk(t,x)),el=$('subtabs');el.classList.toggle('hide',!L.length);if(!L.length){el.innerHTML='';if((SUBS[t]||[]).length){const p=document.querySelector('section[data-panel="'+t+'"]');if(p)p.hidden=true}return}
   let cur=subGet(t);if(!L.some(x=>x[0]===cur))cur=L[0][0];el.innerHTML=L.map(([k,l])=>'<button data-st="'+k+'"'+(k===cur?' class="on"':'')+'>'+l+'<span class="sn hide" id="sn_'+t+'_'+k+'"></span></button>').join('');badgeDraw();
   if(t==='rep')rpSub(cur);else if(t==='stock')setTimeout(()=>stSub(cur),0);else if(t==='cash')csSub(cur);else if(t==='items')itSub(cur);else if(t==='till')tlSub(cur);else if(t==='ws')wsSub(cur);else if(t==='guide')gSub(cur)}
 function tlSub(k){document.querySelectorAll('section[data-panel="till"] [data-tsub]').forEach(c=>c.hidden=c.dataset.tsub!==k);if(k==='dep')setTimeout(depInit,0);if(k==='iss')setTimeout(isInit,0);if(k==='aud')setTimeout(audWatch,0);if(k==='z')setTimeout(zInit,0);try{localStorage.setItem('vivipanel_sub_till',k)}catch(e){}subMark('till',k)}
@@ -3317,21 +3319,30 @@ async function cfXl(f){if(!f)return;$('cfM').textContent='Уншиж байна�
   const SH=wb.SheetNames.map(n=>({n,a:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}));let si=SH.reduce((b,x,i)=>x.a.length>SH[b].a.length?i:b,0);
   const RC=[/^(код|барааны код|баркод|бар код|баар код|ean|barcode|code|kod|sku)$/i,/баркод|barcode|ean|код|sku/i],RV=[/шинэ\s*өртөг|шинэ.*авах үнэ|new cost|nowa cena/i,/^(өртөг|нэгж өртөг|худалдан авах үнэ|авах үнэ|cost|unit cost|cena zakupu|purchase price)$/i,/^(?!.*(хуучин|old|stara|одоогийн)).*(өртөг|худалдан авах|авах үнэ|cost|zakup)/i];
   const find=(hd,L,not)=>L.reduce((r,re)=>r>=0?r:hd.findIndex((h,j)=>h&&!(not||[]).includes(j)&&re.test(String(h).replace(/[▾₮*]/g,'').trim())),-1);
-  const draw=k=>{const a=SH[si].a;let hr=k&&k.hr!=null?k.hr:-1;if(hr<0){for(let i=0;i<Math.min(25,a.length);i++){const hd=(a[i]||[]).map(v=>v==null?'':String(v));if(find(hd,RC)>=0&&find(hd,RV)>=0){hr=i;break}}if(hr<0)hr=0}
-    const hd=(a[hr]||[]).map(v=>v==null?'':String(v)),nc=Math.max(hd.length,...a.slice(0,40).map(r=>(r||[]).length));let cc=k&&k.cc!=null?k.cc:find(hd,RC),vc=k&&k.vc!=null?k.vc:find(hd,RV,[cc]);
+  const RM=[/^(загвар|модел|модель|model|style)$/i,/^(барааны )?ангилал$/i,/загвар|модел|model/i],RMC=[/^загвар\s*\+\s*өнгө$/i,/^(барааны )?ангилал$/i,/загвар|модел|model/i];
+  const draw=k=>{const a=SH[si].a,key=k&&k.key||'bc',KM=key!=='bc',RK=key==='m'?RM:key==='mc'?RMC:RC;let hr=k&&k.hr!=null?k.hr:-1;
+    if(hr<0){for(let i=0;i<Math.min(25,a.length);i++){const hd=(a[i]||[]).map(v=>v==null?'':String(v));if(find(hd,RK)>=0&&find(hd,RV)>=0){hr=i;break}}if(hr<0)hr=0}
+    const hd=(a[hr]||[]).map(v=>v==null?'':String(v)),nc=Math.max(hd.length,...a.slice(0,40).map(r=>(r||[]).length));let cc=k&&k.cc!=null?k.cc:find(hd,RK),vc=k&&k.vc!=null?k.vc:find(hd,RV,[cc]);
     const opt=sel=>'<option value="-1">— сонгох —</option>'+Array.from({length:nc},(_,j)=>'<option value="'+j+'"'+(j===sel?' selected':'')+'>'+XLSX.utils.encode_col(j)+(hd[j]?' — '+esc(hd[j].slice(0,40)):'')+'</option>').join('');
-    $('cfMap').innerHTML='<div style="margin-top:8px;padding:10px;border:1px solid var(--blue);border-radius:10px;background:#f5f9ff"><b>'+esc(f.name)+'</b> — баганаа шалгана уу<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">'+
+    $('cfMap').innerHTML='<div style="margin-top:8px;padding:10px;border:1px solid var(--blue);border-radius:10px;background:#f5f9ff"><b>'+esc(f.name)+'</b> — баганаа шалгана уу'+
+      '<div style="margin-top:6px"><span class="small"><b>Юугаар тааруулах *</b></span> '+[['bc','Баркод / код (SKU тус бүр)'],['m','Загвар — бүх өнгө, хэмжээ (ж: 2217L)'],['mc','Загвар+өнгө (ж: 2217L 99X)']].map(o=>'<label class="inl" style="margin-right:10px"><input type="radio" name="cfm_key" value="'+o[0]+'"'+(key===o[0]?' checked':'')+'> '+o[1]+'</label>').join('')+'</div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">'+
       '<label class="small">Хуудас <select id="cfm_s">'+SH.map((x,i)=>'<option value="'+i+'"'+(i===si?' selected':'')+'>'+esc(x.n)+' ('+x.a.length+')</option>').join('')+'</select></label>'+
       '<label class="small">Гарчгийн мөр <input id="cfm_h" type="number" min="1" value="'+(hr+1)+'" style="width:70px"></label>'+
-      '<label class="small"><b>Код / баркод</b> <select id="cfm_c">'+opt(cc)+'</select></label><label class="small"><b>Шинэ өртөг</b> <select id="cfm_v">'+opt(vc)+'</select></label>'+
+      '<label class="small"><b>'+(KM?'Загварын багана':'Код / баркод')+'</b> <select id="cfm_c">'+opt(cc)+'</select></label><label class="small"><b>Шинэ өртөг</b> <select id="cfm_v">'+opt(vc)+'</select></label>'+
       '<button class="btn pri" id="cfm_ok"'+(cc<0||vc<0?' disabled':'')+'>✓ Багана зөв — жагсаалтад авах</button><button class="btn" id="cfm_x">Болих</button></div><div id="cfm_r" class="small" style="margin-top:6px"></div></div>';
-    const st=()=>({hr:Math.max(0,(+$('cfm_h').value||1)-1),cc:+$('cfm_c').value,vc:+$('cfm_v').value});
-    $('cfm_s').onchange=()=>{si=+$('cfm_s').value;draw()};['cfm_h','cfm_c','cfm_v'].forEach(id=>$(id).onchange=()=>draw(st()));$('cfm_x').onclick=()=>{$('cfMap').innerHTML='';$('cfF').value=''};
-    if(cc<0||vc<0)return $('cfm_r').innerHTML='<span class="hot">Код болон өртгийн баганыг сонгоно уу.</span>';
-    const M=new Map();let bad=0,miss=0,same=0,emp=0;const bcIx=new Map();(PCAT||[]).forEach(r=>{if(r[1])bcIx.set(String(r[1]),r[0])});
-    a.slice(hr+1).forEach(r=>{if(!r)return;let c=r[cc];if(c==null||c==='')return;c=typeof c==='number'?String(Math.round(c)):String(c).trim();const v=cfNum(r[vc]);if(v==null){emp++;return}if(v<=0){bad++;return}
-      if(!itRow(c)&&bcIx.has(c))c=bcIx.get(c);if(!itRow(c)){miss++;return}if(v===cfCur(c)){same++;return}M.set(c,v)});
-    $('cfm_r').innerHTML='Өөрчлөгдөх: <b>'+fmtN(M.size)+'</b> бараа · ижил өртөг: '+fmtN(same)+' · өртөг хоосон: '+fmtN(emp)+(bad?' · <span class="hot">0/сөрөг: '+bad+'</span>':'')+(miss?' · <span class="hot">каталогт алга (авахгүй): '+miss+'</span>':'');
+    const st=()=>({hr:Math.max(0,(+$('cfm_h').value||1)-1),cc:+$('cfm_c').value,vc:+$('cfm_v').value,key:(document.querySelector('input[name=cfm_key]:checked')||{}).value||'bc'});
+    $('cfm_s').onchange=()=>{si=+$('cfm_s').value;draw({key:st().key})};['cfm_h','cfm_c','cfm_v'].forEach(id=>$(id).onchange=()=>draw(st()));
+    document.querySelectorAll('input[name=cfm_key]').forEach(x=>x.onchange=()=>draw({key:st().key}));$('cfm_x').onclick=()=>{$('cfMap').innerHTML='';$('cfF').value=''};
+    if(cc<0||vc<0)return $('cfm_r').innerHTML='<span class="hot">'+(KM?'Загварын':'Код')+' болон өртгийн баганыг сонгоно уу.</span>';
+    const M=new Map();let bad=0,miss=0,same=0,emp=0,rows=0;
+    if(!KM){const bcIx=new Map();(PCAT||[]).forEach(r=>{if(r[1])bcIx.set(String(r[1]),r[0])});
+      a.slice(hr+1).forEach(r=>{if(!r)return;let c=r[cc];if(c==null||c==='')return;c=typeof c==='number'?String(Math.round(c)):String(c).trim();const v=cfNum(r[vc]);if(v==null){emp++;return}if(v<=0){bad++;return}rows++;
+        if(!itRow(c)&&bcIx.has(c))c=bcIx.get(c);if(!itRow(c)){miss++;return}if(v===cfCur(c)){same++;return}M.set(c,v)})}
+    else{const IX=new Map();(PCAT||[]).forEach(r=>{const z=spZ({model:r[7],name:r[2]}),kk=key==='m'?z.m:z.mc;if(kk)(IX.get(kk)||IX.set(kk,[]).get(kk)).push(r[0])});
+      a.slice(hr+1).forEach(r=>{if(!r)return;const c=r[cc];if(c==null||c==='')return;const v=cfNum(r[vc]);if(v==null){emp++;return}if(v<=0){bad++;return}rows++;
+        const z=spZ({model:String(c)}),kk=key==='m'?z.m:z.mc,L=kk&&IX.get(kk);if(!L){miss++;return}L.forEach(code=>{if(v===cfCur(code))same++;else M.set(code,v)})})}
+    $('cfm_r').innerHTML=(KM?fmtN(rows)+' загвар → ':'')+'Өөрчлөгдөх: <b>'+fmtN(M.size)+'</b> бараа (SKU) · ижил өртөг: '+fmtN(same)+' · өртөг хоосон: '+fmtN(emp)+(bad?' · <span class="hot">0/сөрөг: '+bad+'</span>':'')+(miss?' · <span class="hot">'+(KM?'загвар ':'')+'каталогт алга (авахгүй): '+miss+'</span>':'');
     $('cfm_ok').onclick=()=>{CF.ed=M;CF.src='excel';$('cfQ').value='';$('cfMap').innerHTML='';$('cfM').innerHTML='<span class="chip">'+esc(f.name)+'</span> '+fmtN(M.size)+' бараа — шалгаад «Хадгалах»';cfDraw()}};
   $('cfM').textContent='';draw()}catch(e){$('cfM').innerHTML='<span class="hot">Алдаа: '+esc(e.message||e)+'</span>'}}
 async function cfSaveUI(){const n=$('cfN').value.trim();if(!CF.ed.size||n.length<3)return;const L=[...CF.ed].map(([c,v])=>({c,nw:v,old:cfCur(c),name:(itRow(c)||{}).name||''}));
