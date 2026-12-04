@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.12">
+<meta name="vivi-ver" content="9.13">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -593,8 +593,8 @@ function computePromo(cart,ps){
   });
   Object.values(byPair).forEach(({p,units})=>{
     units.sort((a,b)=>b.price-a.price);const left=[];
-    // 9.12 «ижил үнэтэй ч хос»: үнээр буурахаар эрэмбэлээд үнэтэй тал нь төлнө, хямд тал нь (тэнцүү үнэ ч) үнэгүй — кассчин сонгохгүй
-    if(p.peq){const nf=Math.floor(units.length/2);for(let i=units.length-nf;i<units.length;i++)cart[units[i].li].free++;return}
+    // 9.13 «ижил үнэтэй ч хос»: үнээр буурахаар эрэмбэлээд дарааллаар хос (1+2, 3+4…), хос бүрийн хямд нь (тэнцүү бол нэг нь) үнэгүй; сондгой бол сүүлчийн нь төлнө — тусдаа баримт хуваахтай ижил дүн, кассчин сонгохгүй
+    if(p.peq){for(let i=1;i<units.length;i+=2)cart[units[i].li].free++;return}
     for(let i=0;i<units.length;i++){
       const u=units[i];if(u.used)continue;u.used=true;
       let j=-1;for(let k=i+1;k<units.length;k++)if(!units[k].used&&units[k].price<u.price){j=k;break}
