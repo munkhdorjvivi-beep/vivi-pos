@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.22">
+<meta name="vivi-ver" content="24.23">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -311,7 +311,7 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
     <h3 style="margin:12px 0 4px;font-size:14px">Кассчнаар</h3><div class="scroll" id="pcCash"></div></div>
 </section>
 <section class="pnl" data-panel="rcpt" hidden>
-  <div class="card"><h2>Баримтууд (сонгосон хугацаанд)</h2><div class="scroll" id="cRec" style="max-height:560px;overflow:auto"></div></div>
+  <div class="card"><h2>Баримтууд (сонгосон хугацаанд)</h2><div id="cDup"></div><div class="scroll" id="cRec" style="max-height:560px;overflow:auto"></div></div>
   <div class="card"><h2>Устгасан баримтууд (архив)</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="small">Устгасан огноо:</span><input type="date" id="a1" class="inp" style="width:auto"><span>→</span><input type="date" id="a2" class="inp" style="width:auto"><button id="aXl" class="btn" style="background:var(--ink);color:#fff;border-color:var(--ink)">Excel татах</button><span id="aMsg" class="small"></span></div>
     <div class="scroll" id="cDel" style="max-height:420px;overflow:auto"></div></div>
@@ -793,7 +793,7 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
   <div class="grid">
   <div class="card"><h2>Ажилтнууд, ПИН (бүх кассад)</h2><div class="scroll" id="cUsers"></div><div style="margin-top:10px"><button id="uNew" class="btn pri">+ Шинэ ажилтан</button></div></div>
   <div class="card"><h2>Буцаалтын тохиргоо</h2>
-    <div class="frm"><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Буцаалт, солилт хийх хугацаа (хоног)</label><input type="number" id="r_days" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Хүсэлт шаардах дүнгийн босго (₮)</label><input type="number" id="r_lim" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Төлбөрийн хэлбэр засах хугацаа (цаг)</label><input type="number" id="r_pfh" class="inp" min="0" max="720" title="Кассчин баримтын төлбөрийн хэлбэрийг засах хүсэлтийг баримтаас хойш хэдэн цагийн дотор илгээж болох вэ. 0 = хязгааргүй"><div class="small" style="color:var(--mut)">0 = хязгааргүй</div></div></div>
+    <div class="frm"><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Буцаалт, солилт хийх хугацаа (хоног)</label><input type="number" id="r_days" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Хүсэлт шаардах дүнгийн босго (₮)</label><input type="number" id="r_lim" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Давхар баримт хайх хугацаа (минут)</label><input type="number" id="r_dup" class="inp" min="1" max="240" title="«Баримтууд»-д ижил кассын ижил бараатай 2 баримт энэ хугацаанд байвал «давхар байж магадгүй» гэж харуулна"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Төлбөрийн хэлбэр засах хугацаа (цаг)</label><input type="number" id="r_pfh" class="inp" min="0" max="720" title="Кассчин баримтын төлбөрийн хэлбэрийг засах хүсэлтийг баримтаас хойш хэдэн цагийн дотор илгээж болох вэ. 0 = хязгааргүй"><div class="small" style="color:var(--mut)">0 = хязгааргүй</div></div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="r_all"> <b>Бүх буцаалтыг эхлээд самбар зөвшөөрнө</b> <span class="small" style="color:var(--mut)">— касс хугацаа, дүнгээс үл хамааран хүсэлт илгээнэ; интернэтгүй үед буцаалт хийхгүй. Солилт өмнөх шигээ (хийгээд дараа нь баталгаажуулна).</span></label>
     <label class="inl" style="margin-top:10px"><input type="checkbox" id="r_pin"> Энгийн буцаалтад ч менежерийн ПИН шаардах</label>
     <div class="small" style="margin-top:6px">Хугацаандаа, босгоос бага буцаалтыг кассчин өөрөө хийнэ. Бусад нь энэ самбарт хүсэлтээр ирнэ.</div>
@@ -968,12 +968,12 @@ $('lp').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};
 $('lgG').onclick=()=>{$('lm').textContent='Google-ээр нэвтэрч байна…';const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
   auth.signInWithPopup(pv).catch(e=>{$('lm').textContent='Нэвтэрсэнгүй: '+(e.code==='auth/operation-not-allowed'?'Firebase-д Google нэвтрэлт идэвхжээгүй байна':e.code==='auth/unauthorized-domain'?'Энэ хаягийг Firebase «Authorized domains»-д нэмээгүй байна':(e.code||e))})};
 /* ==== Самбарын эрх: panel@ (захирал) бүх эрхтэй; бусад нь pos_panel_users/{имэйл} {name, perms:[цэс…,'cost'], admin, active} ==== */
-const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, нийлүүлэгч'],['req','Хүсэлт','буцаалт, солилт, төлбөр засах зөвшөөрөх; буцаалтын маягт шалгах'],['chat','Чат','кассуудтай чатлах'],['rep','Борлуулалтын тайлан','тайлан, Excel, SaleMany'],['ws','🏬 Бөөний борлуулалт','бөөний борлуулалт, харилцагч, үнийн бодлого, нэхэмжлэх'],['rcpt','Баримтууд','баримт харах, устгах, сэргээх'],['cash','Ээлж, бэлэн мөнгө','ээлж, кассчны үйлдэл'],['stock','Агуулах, хөдөлгөөн','үлдэгдэл, орлого, шилжүүлэг, зарлага'],['items','Бараа, үнэ, шошго','бараа бүртгэх, үнэ, каталог оруулах'],['promo','Урамшуулал','урамшуулал үүсгэх, засах'],['vch','Ваучер','ваучер бүртгэх, үлдэгдэл засах'],['till','Касс, ажилтан','кассчин, ПИН, касс, аян, буцаалтын тохиргоо'],['bonus','💰 Кассын урамшуулал','«Касс, ажилтан» цэс дотор: кассчны баримтын урамшуулал тооцох, дүн тохируулах'],['guide','📣 Маркетинг','удирдамж бичих, төлөвлөгөө, ваучер хүсэлт — удирдамж унших, танилцахыг бүх хэрэглэгч хийнэ'],['set','Тохиргоо','харилцагч, нөөц хуулбар']];
+const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, нийлүүлэгч'],['req','Хүсэлт','буцаалт, солилт, төлбөр засах зөвшөөрөх; буцаалтын маягт шалгах'],['chat','Чат','кассуудтай чатлах'],['rep','Борлуулалтын тайлан','тайлан, Excel, SaleMany'],['ws','🏬 Бөөний борлуулалт','бөөний борлуулалт, харилцагч, үнийн бодлого, нэхэмжлэх'],['rcpt','Баримтууд','баримт харах; цуцлах — «✕ Баримт цуцлах» эрхээр'],['cash','Ээлж, бэлэн мөнгө','ээлж, кассчны үйлдэл'],['stock','Агуулах, хөдөлгөөн','үлдэгдэл, орлого, шилжүүлэг, зарлага'],['items','Бараа, үнэ, шошго','бараа бүртгэх, үнэ, каталог оруулах'],['promo','Урамшуулал','урамшуулал үүсгэх, засах'],['vch','Ваучер','ваучер бүртгэх, үлдэгдэл засах'],['till','Касс, ажилтан','кассчин, ПИН, касс, аян, буцаалтын тохиргоо'],['bonus','💰 Кассын урамшуулал','«Касс, ажилтан» цэс дотор: кассчны баримтын урамшуулал тооцох, дүн тохируулах'],['guide','📣 Маркетинг','удирдамж бичих, төлөвлөгөө, ваучер хүсэлт — удирдамж унших, танилцахыг бүх хэрэглэгч хийнэ'],['set','Тохиргоо','харилцагч, нөөц хуулбар']];
 /* Дэд цэсийн эрх: үндсэн цэсийг сонговол бүх дэд цэс; эсвэл зөвхөн сонгосон дэд цэс */
 const PERM_SUB={
   guide:[['mk.gd','📜 Удирдамж бичих, батлуулахаар илгээх'],['mk.plan','📅 Маркетингийн төлөвлөгөө засах'],['mk.vreq','🎫 Ваучер хүсэлт гаргах']],
   ws:[['ws.sale','🛒 Бөөний борлуулалт хийх, төлбөр бүртгэх'],['ws.hist','📜 Бөөний түүх, нэхэмжлэх'],['ws.cust','👥 Бөөний харилцагч бүртгэх, засах'],['ws.price','💲 Бөөний үнийн бодлого, нэхэмжлэхийн тохиргоо']],
-  rep:[['rep.sum','📊 Тойм'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах, устгах, сэргээх'],['cash','💵 Ээлж, бэлэн мөнгө'],['till.z','🗒 Z тайлан'],['till.aud','👁 Кассчны үйлдэл'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.chk','✅ Баримт шалгах'],['rep.pl','💲 Шинэ үнийн үр дүн'],['rep.sup','🤝 Нийлүүлэгчийн борлуулалт, тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.supcut','✂ Бууруулсан тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
+  rep:[['rep.sum','📊 Тойм'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах'],['rcpt.del','✕ Баримт цуцлах (устгах, сэргээх) — давхар/алдаатай баримт'],['cash','💵 Ээлж, бэлэн мөнгө'],['till.z','🗒 Z тайлан'],['till.aud','👁 Кассчны үйлдэл'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.chk','✅ Баримт шалгах'],['rep.pl','💲 Шинэ үнийн үр дүн'],['rep.sup','🤝 Нийлүүлэгчийн борлуулалт, тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.supcut','✂ Бууруулсан тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
   stock:[['stock.bal','📦 Үлдэгдэл, хасах үлдэгдэл'],['stock.age','⏳ Насжилт'],['stock.in','⬇ Орлого'],['stock.move','⇄ Шилжүүлэг'],['stock.out','⬆ Зарлага'],['stock.cnt','✓ Тооллого (кассаар)'],
     ['wh','🚚 Агуулах (LPP) — скан, илгээмж, хүргэлт, шошго, бүтээмж'],['whedit','🚚 Агуулах (LPP) — илгээмж засах, цуцлах, хүргэлт устгах'],
     ['rcv_view','📥 Хүлээн авалт — бүх дэлгүүрийг харах (агуулахын ажилтан)'],['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
@@ -1851,11 +1851,12 @@ function draw(){
   drawRep();drawSup();try{drawAcct();stkBan()}catch(e){}try{drawPchk()}catch(e){console.warn(e)}
   if(!sumRawNote('cRec')){ const PF=s=>(s.payments||[]).map(p=>p.form+(p.bank?' · '+p.bank:'')+(p.partner?' · '+p.partner:'')).join(', ');
     const R=sales.slice().sort((a,b)=>a.iso<b.iso?1:-1).map(s=>[s.id,s.date+' '+(s.time||'').slice(0,5),s.storeName,s.cashier,s.type==='return'?(s.exch?'Солилт (буцаалт)':'Буцаалт'):s.exch?'Солилт':'Борлуулалт',PF(s),s.total,s.uid]);
+    try{dupDraw()}catch(e){console.warn('dupDraw',e)}
     xtable('cRec','rec',['Баримт','Огноо','Дэлгүүр','Кассчин','Төрөл','Төлбөр','Дүн',''],R,{limit:300,cell:(x,c)=>{const s=sales.find(y=>y.uid===x[7]);
       if(c===0)return '<details><summary>'+esc(x[0])+'</summary>'+(s.lines||[]).map(l=>'<div class="small">'+l.qty+' × '+esc(l.name)+' — '+money(l.sum)+(l.pname?' ('+esc(l.pname)+')':'')+'</div>').join('')+'</details>';
       if(c===4)return x[4]==='Борлуулалт'?'<span class="small">Борлуулалт</span>':'<span class="chip '+(x[4].startsWith('Солилт')?'b':'r')+'">'+esc(x[4])+'</span>';
       if(c===5)return '<span class="small">'+esc(x[5])+'</span>'+(s&&s.payFix&&s.payFix.before?'<div><span class="chip b" title="'+esc((s.payFix.before||[]).map(p=>p.form+(p.bank?' · '+p.bank:'')+' '+p.amount).join(', '))+'">төлбөр засварласан</span> <span class="small">өмнө: '+esc((s.payFix.before||[]).map(p=>p.form+(p.bank?' · '+p.bank:'')).join(', '))+'</span></div>':'');if(c===6)return '<b>'+money(x[6])+'</b>';
-      if(c===7)return '<button class="btn warn" data-del="'+esc(x[7])+'" style="min-height:32px;padding:3px 10px">Устгах</button>';return esc(x[c])}}) }
+      if(c===7)return can('rcpt.del')?'<button class="btn warn" data-del="'+esc(x[7])+'" style="min-height:32px;padding:3px 10px">✕ Цуцлах</button>':'';return esc(x[c])}}) }
 }
 // төлбөрийн хэлбэр бүр тусдаа багана: Бэлнээр · банк бүр (кассын товчны дарааллаар) · Зээлээр · Ваучер · Солилт · Бусад; «Зөрүү» = Нийт дүн − хэлбэрүүдийн нийлбэр (0 байх ёстой)
 const REP_BANKS=['ХААН банк ПОС','Голомт банк','Social Pay','QPay','Store pay','Pocket','Хаан шилжүүлэг'];
@@ -3615,7 +3616,7 @@ function editUser(i){
     catch(e){$('u_ok').disabled=false;err('Хадгалсангүй: '+(e.code||e))}
   };
 }
-function watchCfg(){db.collection('pos_config').doc('settings').onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().list)&&d.data().list[0])rcfg=Object.assign(rcfg,d.data().list[0]);$('r_days').value=rcfg.returnDays;$('r_lim').value=rcfg.returnLimit;$('r_pfh').value=rcfg.payFixHours==null?24:rcfg.payFixHours;$('r_pin').checked=!!rcfg.returnPin;if($('r_all'))$('r_all').checked=!!rcfg.returnAllReq;dlDraw()},()=>{})}
+function watchCfg(){db.collection('pos_config').doc('settings').onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().list)&&d.data().list[0])rcfg=Object.assign(rcfg,d.data().list[0]);$('r_days').value=rcfg.returnDays;$('r_lim').value=rcfg.returnLimit;$('r_pfh').value=rcfg.payFixHours==null?24:rcfg.payFixHours;if($('r_dup'))$('r_dup').value=rcfg.dupMin||15;$('r_pin').checked=!!rcfg.returnPin;if($('r_all'))$('r_all').checked=!!rcfg.returnAllReq;dlDraw()},()=>{})}
 /* ---- Хүргэлтийн бүс, үнэ: pos_config/settings.list[0].delivery=[{n,p}], dlvStores=['ON',…] ---- */
 const DLV_DEF=[{n:'А бүс',p:8000},{n:'Б бүс',p:10000},{n:'Алслагдсан бүс',p:12000}];
 function dlDraw(rows){const Z=rows||(Array.isArray(rcfg.delivery)&&rcfg.delivery.length?rcfg.delivery:DLV_DEF),S=Array.isArray(rcfg.dlvStores)?rcfg.dlvStores:['ON'];
@@ -3631,13 +3632,13 @@ $('dlOk').onclick=async()=>{const m=$('dlMsg'),Z=dlRead().filter(z=>z.n||z.p),st
 $('r_ok').onclick=async()=>{const d=Number($('r_days').value),l=Number($('r_lim').value),ph=$('r_pfh').value===''?24:Number($('r_pfh').value),m=$('r_msg');
   if(!(ph>=0&&ph<=720))return m.innerHTML='<span class="hot">Төлбөр засах хугацаа 0–720 цаг байна</span>';
   if(!(d>=0&&d<=365))return m.innerHTML='<span class="hot">Хоног 0–365 байна</span>';if(!(l>=0))return m.innerHTML='<span class="hot">Босго 0-ээс бага байж болохгүй</span>';
-  const before={...rcfg},after={...rcfg,returnDays:Math.floor(d),returnLimit:Math.round(l),returnPin:$('r_pin').checked,payFixHours:Math.floor(ph),returnAllReq:!!($('r_all')&&$('r_all').checked)};
+  const before={...rcfg},after={...rcfg,returnDays:Math.floor(d),returnLimit:Math.round(l),returnPin:$('r_pin').checked,payFixHours:Math.floor(ph),returnAllReq:!!($('r_all')&&$('r_all').checked),dupMin:Math.max(1,Math.min(240,Math.round(+$('r_dup').value||15)))};
   try{await db.collection('pos_config').doc('settings').set({list:[after],updated:new Date().toISOString(),by:auth.currentUser.email||''});await auditCfg('settings_save',{by:auth.currentUser.email,before,after});m.innerHTML='<span class="chip">Хадгаллаа</span>'}
   catch(e){m.innerHTML='<span class="hot">Хадгалсангүй: '+esc(e.code||e)+'</span>'}};
 /* ---- баримт устгах: эхлээд pos_sales_deleted архивт, дараа нь pos_sales-аас (дүрэм энэ дарааллыг шаардана) ---- */
 let delList=[],delUnsub=null;
 $('cRec').onclick=e=>{const b=e.target.closest('button[data-del]');if(!b)return;e.preventDefault();const s=sales.find(x=>x.uid===b.dataset.del);if(s)askDelete(s)};
-async function askDelete(s){
+async function askDelete(s,why0){
   // буцаалтыг эх баримтын uid-ээр; хуучинд — ижил дугаар, ижил дэлгүүр, баримтаас хойш хийгдсэн (давхар дугаартай баримтаас ялгана)
   let rets=allSales.filter(x=>x.type==='return'&&x.ref===s.id&&(x.refUid?x.refUid===s.uid:(!x.store||x.store===s.store)&&(x.iso||'')>=(s.iso||'')));
   try{const q=await db.collection('pos_sales').where('ref','==',s.id).get();q.docs.map(d=>d.data()).filter(x=>x.type==='return'&&(x.refUid?x.refUid===s.uid:x.store===s.store&&(x.iso||'')>=(s.iso||''))&&!rets.some(y=>y.uid===x.uid)).forEach(x=>rets.push(x))}catch(e){}
@@ -3648,7 +3649,7 @@ async function askDelete(s){
   '<label class="f">Устгах шалтгаан</label><input type="text" id="d_why"><label class="f">Админы ПИН</label><input type="password" inputmode="numeric" id="d_pin" autocomplete="off">'+
   '<div class="small" style="margin-top:6px">Устгасан баримт тайлангаас хасагдаж, «Устгасан баримтууд (архив)»-т хадгалагдана. Алдаатай устгасан бол архиваас «Сэргээх» товчоор буцаана.</div>'+
   '<div id="d_msg" class="small hot" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="d_c">Болих</button><button class="btn pri" id="d_ok">Устгах</button></div>');
-  $('pm').classList.remove('hide');$('d_c').onclick=pClose;if(rets.length)return;
+  $('pm').classList.remove('hide');$('d_c').onclick=pClose;if(rets.length)return;if(why0&&$('d_why'))$('d_why').value=why0;
   $('d_ok').onclick=async()=>{
     const why=$('d_why').value.trim(),pin=$('d_pin').value.trim(),err=m=>{$('d_msg').textContent=m};
     if(!why)return err('Шалтгаан оруулна уу');
@@ -3661,12 +3662,31 @@ async function askDelete(s){
     }catch(e){$('d_ok').disabled=false;err('Устгасангүй: '+(e.code||e))}
   };
 }
+/* 24.23 давхар баримт: ижил дэлгүүр, ижил касс, dupMin минутын дотор 2 борлуулалт; бага баримтын барааны ≥50% нь нөгөөд байвал. Эхнийх нь (буцаалтгүй бол) цуцлах санал. */
+let DUP=[];
+function dupFind(){const X=(rcfg.dupMin||15)*60000,G=new Map(),rt=new Set(sales.filter(x=>x.type==='return').map(x=>x.refUid||x.ref));
+  sales.filter(x=>x.type==='sale'&&x.store!=='WS').forEach(x=>{const k=x.store+'|'+(x.reg||String(x.id||'').split('-').slice(0,2).join('-'));(G.get(k)||G.set(k,[]).get(k)).push(x)});
+  const Q=x=>{const m=new Map();(x.lines||[]).forEach(l=>{if(l.code)m.set(l.code,(m.get(l.code)||0)+(+l.qty||0))});return m},out=[];
+  G.forEach(L=>{L.sort((a,b)=>a.iso<b.iso?-1:1);const used=new Set();
+    for(let i=0;i<L.length;i++){const a=L[i];if(used.has(a.uid)||rt.has(a.uid)||rt.has(a.id))continue;const qa=Q(a),na=[...qa.values()].reduce((s2,v)=>s2+v,0);if(!na)continue;
+      for(let j=i+1;j<L.length;j++){const b=L[j],dt=new Date(b.iso)-new Date(a.iso);if(dt>X)break;if(used.has(b.uid))continue;const qb=Q(b),nb=[...qb.values()].reduce((s2,v)=>s2+v,0);
+        let com=0;qa.forEach((v,c)=>{com+=Math.min(v,qb.get(c)||0)});if(com>=1&&com/Math.min(na,nb)>=0.5){used.add(a.uid);used.add(b.uid);
+          const only=(m1,m2)=>[...m1].filter(([c,v])=>v>(m2.get(c)||0)).map(([c,v])=>{const l=(a.lines.concat(b.lines)).find(l=>l.code===c)||{};return (v-(m2.get(c)||0))+'×'+(l.name||c)}).join(', ');
+          out.push({a,b,min:Math.round(dt/60000),com,oa:only(qa,qb),ob:only(qb,qa)});break}}}});
+  return out.sort((x,y)=>x.a.iso<y.a.iso?1:-1)}
+function dupDraw(){const el=$('cDup');if(!el)return;DUP=dupFind();if(!DUP.length){el.innerHTML='';return}
+  const PF=s=>(s.payments||[]).map(p=>p.form+(p.bank?' · '+p.bank:'')).join(', '),cd=can('rcpt.del');
+  el.innerHTML='<details open style="margin-bottom:10px;border:1px solid #f0c27a;background:#fffaf0;border-radius:10px;padding:8px 10px"><summary style="cursor:pointer"><b>🔁 Давхар байж магадгүй баримт: '+DUP.length+'</b> <span class="small">— ижил касс, '+(rcfg.dupMin||15)+' минутын дотор, ижил бараатай 2 баримт (кассчин эхнийхийг буцаалгүй дахин бичсэн байж болно). Шалгаад эхнийхийг «✕ Цуцлах» — бараа үлдэгдэлд буцаж, дүн хасагдана; архивт үлдэнэ. Хугацааг «Тохиргоо → Буцаалтын тохиргоо»-д өөрчилнө.</span></summary><div id="cDupT" class="scroll" style="max-height:380px;overflow:auto;margin-top:6px"></div></details>';
+  xtable('cDupT','dup',['Дэлгүүр · касс','1-р баримт','Цаг','Дүн','Төлбөр','2-р баримт','Цаг','Дүн','Төлбөр','Хооронд (мин)','Ижил бараа (ш)','Зөвхөн 1-рт','Зөвхөн 2-рт',''],
+    DUP.map((d,i)=>[(d.a.storeName||d.a.store)+' · '+(d.a.reg||''),d.a.id,d.a.date+' '+String(d.a.time||'').slice(0,5),d.a.total,PF(d.a),d.b.id,String(d.b.time||'').slice(0,5),d.b.total,PF(d.b),d.min,d.com,d.oa,d.ob,i]),
+    {noSum:[9,13],cell:(r,c)=>c===13?(cd?'<button class="btn warn" data-dupx="'+r[13]+'" style="min-height:30px;padding:2px 10px" title="1-р баримтыг цуцлах">✕ 1-рийг цуцлах</button>':''):(c===3||c===7)?'<b>'+money(r[c])+'</b>':esc(r[c]==null?'':String(r[c]))});
+  $('cDupT').onclick=e=>{const b=e.target.closest('[data-dupx]');if(!b)return;const d=DUP[+b.dataset.dupx];if(d)askDelete(d.a,'Давхар бичигдсэн → '+d.b.id+' ('+String(d.b.time||'').slice(0,5)+')')}}
 function watchDel(){
   if(delUnsub)delUnsub();const a=$('a1').value,b=$('a2').value>=$('a1').value?$('a2').value:$('a1').value;
   delUnsub=db.collection('pos_sales_deleted').where('deletedAt','>=',new Date(a+'T00:00:00').toISOString()).where('deletedAt','<=',new Date(b+'T23:59:59.999').toISOString()).onSnapshot(s=>{delList=s.docs.map(d=>d.data()).sort((x,y)=>x.deletedAt<y.deletedAt?1:-1);drawDel()},e=>{$('cDel').innerHTML='<span class="hot">Алдаа: '+esc(e.code||e)+'</span>'});
 }
 const lt=iso=>{const d=new Date(iso);return d.toLocaleString('sv-SE').slice(0,16)};
-function drawDel(){$('cDel').innerHTML=tbl(['Баримт','Устгасан','Шалтгаан','Дүн',''],delList.map(s=>'<tr><td><details><summary>'+esc(s.id)+(s.type==='return'?' <span class="chip r">буцаалт</span>':'')+'<div class="small">'+esc(s.date+' '+(s.time||'').slice(0,5))+' · '+esc(s.storeName)+' · '+esc(s.cashier)+'</div></summary>'+(s.lines||[]).map(l=>'<div class="small">'+l.qty+' × '+esc(l.name)+' — '+money(l.sum)+'</div>').join('')+'</details></td><td class="n small">'+esc(lt(s.deletedAt))+'<br>'+esc(s.deletedAdmin||'')+' · '+esc(s.deletedBy||'')+'</td><td class="n small">'+esc(s.deleteReason||'')+'</td><td class="n"><b>'+money(s.total)+'</b></td><td><button class="btn" data-rst="'+esc(s.uid)+'">Сэргээх</button></td></tr>'))+(delList.length?'<div class="small" style="margin-top:6px">Нийт '+delList.length+' баримт · '+money(delList.reduce((a,s)=>a+s.total,0))+'</div>':'')}
+function drawDel(){$('cDel').innerHTML=tbl(['Баримт','Устгасан','Шалтгаан','Дүн',''],delList.map(s=>'<tr><td><details><summary>'+esc(s.id)+(s.type==='return'?' <span class="chip r">буцаалт</span>':'')+'<div class="small">'+esc(s.date+' '+(s.time||'').slice(0,5))+' · '+esc(s.storeName)+' · '+esc(s.cashier)+'</div></summary>'+(s.lines||[]).map(l=>'<div class="small">'+l.qty+' × '+esc(l.name)+' — '+money(l.sum)+'</div>').join('')+'</details></td><td class="n small">'+esc(lt(s.deletedAt))+'<br>'+esc(s.deletedAdmin||'')+' · '+esc(s.deletedBy||'')+'</td><td class="n small">'+esc(s.deleteReason||'')+'</td><td class="n"><b>'+money(s.total)+'</b></td><td>'+(can('rcpt.del')?'<button class="btn" data-rst="'+esc(s.uid)+'">Сэргээх</button>':'')+'</td></tr>'))+(delList.length?'<div class="small" style="margin-top:6px">Нийт '+delList.length+' баримт · '+money(delList.reduce((a,s)=>a+s.total,0))+'</div>':'')}
 $('a1').onchange=$('a2').onchange=()=>{if(db&&auth.currentUser)watchDel()};
 /* ---- устгасан баримтыг сэргээх: архиваас pos_sales руу буцаана (ижил uid, ижил дугаар) ---- */
 $('cDel').addEventListener('click',e=>{const b=e.target.closest('[data-rst]');if(!b)return;const s=delList.find(x=>x.uid===b.dataset.rst);if(s)askRestore(s)});
