@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.24">
+<meta name="vivi-ver" content="24.25">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1106,7 +1106,7 @@ async function slEnsure(){if(!PCAT)await loadPCat();slOpts()}
 function slInit(){if(!$('slMoreB').dataset.on){$('slMoreB').dataset.on=1;let more=false;try{more=localStorage.getItem('vivi-sl-more')==='1'}catch(e){}const setM=m=>{$('slCard').querySelector('.slf').classList.toggle('less',!m);$('slMoreB').textContent=m?'➖ Бусад шүүлтүүр нуух':'➕ Бусад шүүлтүүр'};setM(more);
     $('slMoreB').onclick=()=>{more=!more;setM(more);try{localStorage.setItem('vivi-sl-more',more?'1':'0')}catch(e){}};
     try{$('slGrp').checked=localStorage.getItem('vivi-sl-grp')!=='0'}catch(e){}$('slGrp').onchange=()=>{try{localStorage.setItem('vivi-sl-grp',$('slGrp').checked?'1':'0')}catch(e){}SLG.n=200;slDraw()};
-    $('slExp').onclick=()=>{SLG.allOpen=!SLG.allOpen;SLG.open=new Set();slDraw()};
+    $('slExp').onclick=()=>{SLG.allOpen=!SLG.allOpen;SLG.open=new Set();slDraw()};$('slClr').addEventListener('click',()=>{SLG.f={};SLG.sort='d';SLG.dir=-1});
     $('slTbl').addEventListener('click',slTblClick)}
   if(!$('slA').value){$('slA').value=$('slB').value=iso(new Date());
   $('slSt').innerHTML='<option value="">Бүгд</option>'+['FC','DR','NS','ON','YV'].map(k=>'<option value="'+k+'">'+esc(slStN(k))+'</option>').join('');slPend();
@@ -1120,14 +1120,14 @@ async function slLoad(){const A=$('slA').value,B=$('slB').value>=$('slA').value?
     const out=[];L.forEach(sx=>{const pays=[...new Set((sx.payments||[]).map(p=>p.bank||p.form).filter(Boolean))].join(', '),part=[...new Set((sx.payments||[]).map(p=>p.partner).filter(Boolean))].join(', '),ret=sx.type==='return';
       (sx.lines||[]).forEach(l=>{const it=itRow(l.code)||{},name=l.code==='DELIVERY'?'Хүргэлт':(l.name||it.name||''),sup=l.sup||it.sup||'',grp=l.grp||it.grp||'',q=+l.qty||0,uc=costMap.has(l.code)?costMap.get(l.code):null;
         out.push({s:sx,code:l.code,name,sup,grp,brand:slBrand(name),cat:catOf(name).typ,st:sx.store,stN:sx.storeName||slStN(sx.store),ks:(sx.storeName||slStN(sx.store))+' · касс '+(sx.reg||'')+' · '+(sx.cashier||''),cashier:sx.cashier||'',part,pays,
-          base:+l.base||0,unit:q?Math.round((+l.sum||0)/q):0,qty:ret?0:q,ret:ret?-q:0,sum:+l.sum||0,sq:ret?-Math.abs(q):Math.abs(q),disc:Math.round((+l.base||0)*(ret?-Math.abs(q):Math.abs(q))-(ret?-Math.abs(+l.sum||0):Math.abs(+l.sum||0))),cost:uc==null?null:uc*q,dept:slDeptName({code:l.code,sup,grp,name},sx.store)})})});
+          base:+l.base||0,unit:q?Math.round((+l.sum||0)/q):0,qty:ret?0:q,ret:ret?-q:0,sum:+l.sum||0,pr:l.promo||'',pn:l.pname||(l.promo==='free'||l.promo==='gift'?'Бэлэг':''),sq:ret?-Math.abs(q):Math.abs(q),disc:Math.round((+l.base||0)*(ret?-Math.abs(q):Math.abs(q))-(ret?-Math.abs(+l.sum||0):Math.abs(+l.sum||0))),cost:uc==null?null:uc*q,dept:slDeptName({code:l.code,sup,grp,name},sx.store)})})});
     SL={key:A+'|'+B,lines:out,src:SC.last};slOpts();slDraw();slPend()})}
 function slFilt(){const v=id=>$(id).value.trim().toLowerCase(),st=$('slSt').value,ks=v('slKs'),pt=v('slPt'),it=v('slIt'),gr=v('slGr'),su=v('slSu'),ca=$('slCa').value,br=v('slBr');
   const has=(a,b)=>!b||String(a||'').toLowerCase().includes(b);
   return SL.lines.filter(x=>(!st||x.st===st)&&has(x.cashier,ks)&&has(x.part,pt)&&(!it||String(x.code).toLowerCase()===it||has(x.name,it))&&has(x.grp,gr)&&has(x.sup,su)&&(!ca||x.cat===ca)&&has(x.brand,br))}
 function slDraw(){if(!SL.key){$('slMsg').textContent='Хугацаагаа сонгоод «Харах» дарна уу';return}
   const it=$('slIt').value.trim(),f=SL.lines.find(x=>x.code===it);$('slItN').textContent=f?f.name:'';const su=$('slSu').value.trim();$('slSuN').textContent=su?SL.lines.filter(x=>x.sup&&x.sup.toLowerCase().includes(su.toLowerCase())).length+' мөр':'';
-  const F=slFilt();SL.rows=F;const cc=can('cost'),rc=new Set(F.map(x=>x.s.uid||x.s.id)).size,T=k=>F.reduce((a,x)=>a+(+x[k]||0),0);
+  const F=slgF(slFilt());SL.rows=F;const cc=can('cost'),rc=new Set(F.map(x=>x.s.uid||x.s.id)).size,T=k=>F.reduce((a,x)=>a+(+x[k]||0),0);
   $('slKpi').innerHTML=[['Баримт',rc.toLocaleString('en-US')],['Мөр',F.length.toLocaleString('en-US')],['Тоо хэмжээ',T('qty').toLocaleString('en-US')+(T('ret')?' <span class="small">буцаалт '+T('ret')+'</span>':'')],['Нийт дүн',money(T('sum'))],...(cc?[['Өртөг',money(T('cost'))]]:[])]
     .map(k=>'<div class="k"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
   if($('slGrp').checked){slGroupDraw(F,cc);$('slMsg').textContent=SL.key.replace('|',' — ')+' · '+F.length+' / '+SL.lines.length+' мөр'+(SL.src?' · баримт: кэшээс '+fmtN(SL.src.cached)+', сангаас '+fmtN(SL.src.fresh):'');return}
@@ -1135,32 +1135,46 @@ function slDraw(){if(!SL.key){$('slMsg').textContent='Хугацаагаа со�
     F.map((x,i)=>[i+1,x.s.id||'',dIso(x.s.date),x.stN,x.part,x.brand,x.sup,x.code,x.grp,x.name,x.base,x.unit,x.qty||null,x.ret||null,x.dept,x.cashier,x.sum,x.sum,x.pays,...(cc?[x.cost==null?null:Math.round(x.cost*100)/100]:[])]),{noSum:[0,10,11],limit:500});
   $('slMsg').textContent=SL.key.replace('|',' — ')+' · '+F.length+' / '+SL.lines.length+' мөр'+(SL.src?' · баримт: кэшээс '+fmtN(SL.src.cached)+', сангаас '+fmtN(SL.src.fresh):'')}
 /* 24.24 баримтаар бүлэглэсэн хүснэгт */
-const SLG={n:200,open:new Set(),allOpen:true,sort:'d',dir:-1};
+const SLG={n:200,open:new Set(),allOpen:true,sort:'d',dir:-1,f:{}};
+// багана: [нэр, утга (шүүх/эрэмбэлэх), тоон эсэх]
+const SLC=[['Огноо',x=>dIso(x.s.date)],['Байршил',x=>x.stN],['Барааны код',x=>x.code],['Барааны бүлэг',x=>x.grp],['Бэлтгэн нийлүүлэгч',x=>x.sup],['Брэнд',x=>x.brand],['Ангилал',x=>x.cat||''],['Барааны нэр',x=>x.name],['Урамшуулал',x=>x.pn],
+  ['Кассчин',x=>x.cashier],['Үндсэн үнэ',x=>x.base,1],['Хөнгөлөлт',x=>x.disc,1],['Тоо',x=>x.sq,1],['Цэвэр борлуулалт',x=>x.sum,1],['Өртөг',x=>x.cost==null?null:Math.round(x.cost),1,1]];
+const slgOn=()=>$('slGrp').checked;
+function slgF(F,skip){if(!slgOn())return F;const E=Object.entries(SLG.f).filter(([c,v])=>v&&+c!==skip);return E.length?F.filter(x=>E.every(([c,set])=>set.has(xfKey(SLC[c][1](x))))):F}
+function slgHead(th){const c=+th.dataset.slc,col=SLC[c],cnt=new Map();slgF(slFilt(),c).forEach(x=>{const k=xfKey(col[1](x));cnt.set(k,(cnt.get(k)||0)+1)});
+  xfPopup(th,col[0],[...cnt.keys()],cnt,SLG.f[c],{sort:d=>{SLG.sort=c===0?'d':c;SLG.dir=d;slDraw()},set:v=>{if(v)SLG.f[c]=v;else delete SLG.f[c];SLG.n=200;slDraw()}})}
 function slGroupDraw(F,cc){const G=new Map();F.forEach(x=>{const k=x.s.uid||x.s.id;let g=G.get(k);if(!g)G.set(k,g={s:x.s,L:[]});g.L.push(x)});
-  const sum=(L,k)=>L.reduce((a,x)=>a+(+x[k]||0),0),gs=[...G.values()].map(g=>({...g,q:sum(g.L,'sq'),t:sum(g.L,'sum'),d:sum(g.L,'disc'),c:g.L.some(x=>x.cost!=null)?sum(g.L,'cost'):null}));
-  const S={d:g=>g.s.iso||'',st:g=>g.s.storeName||'',no:g=>g.s.id||'',t:g=>g.t,q:g=>g.q};gs.sort((a,b)=>{const x=S[SLG.sort](a),y=S[SLG.sort](b);return (x<y?-1:x>y?1:0)*SLG.dir});
-  const H=[['','',''],['Огноо','d',''],['Байршил','st',''],['Барааны код','',''],['Барааны бүлэг','',''],['Бэлтгэн нийлүүлэгч','',''],['Брэнд','',''],['Ангилал','',''],['Барааны нэр','',''],['Үндсэн үнэ','','n'],['Хөнгөлөлт','','n'],['Тоо','q','n'],['Цэвэр борлуулалт','t','n'],...(cc?[['Өртөг','','n']]:[])],nc=H.length;
-  const ar=k=>SLG.sort===k?(SLG.dir>0?' ▲':' ▼'):'';
-  let h='<table class="slg" data-xe="1"><thead><tr>'+H.map(x=>'<th class="'+x[2]+'"'+(x[1]?' data-slsort="'+x[1]+'"':'')+'>'+x[0]+(x[1]?ar(x[1]):'')+'</th>').join('')+'</tr></thead><tbody>';
+  const sum=(L,k)=>L.reduce((a,x)=>a+(+x[k]||0),0),C=SLC.map((c,i)=>[c[0],c[1],!!c[2],!!c[3],i]).filter(c=>cc||!c[3]);
+  if(typeof SLG.sort==='number'){const col=SLC[SLG.sort],d=SLG.dir;G.forEach(g=>g.L.sort((a,b)=>xfCmp(col[1](a),col[1](b))*d))}
+  const gs=[...G.values()].map(g=>({...g,q:sum(g.L,'sq'),t:sum(g.L,'sum'),d:sum(g.L,'disc'),c:g.L.some(x=>x.cost!=null)?sum(g.L,'cost'):null}));
+  if(SLG.sort==='d')gs.sort((a,b)=>(a.s.iso<b.s.iso?-1:a.s.iso>b.s.iso?1:0)*SLG.dir);
+  else{const col=SLC[SLG.sort],num=col[2],k=col[0]==='Тоо'?'q':col[0]==='Цэвэр борлуулалт'?'t':col[0]==='Хөнгөлөлт'?'d':col[0]==='Өртөг'?'c':null;
+    gs.sort((a,b)=>(num&&k?(+a[k]||0)-(+b[k]||0):xfCmp(col[1](a.L[0]),col[1](b.L[0])))*SLG.dir)}
+  const nc=C.length+1,nTxt=C.filter(c=>!c[2]).length,act=Object.keys(SLG.f).length;
+  const ar=i=>(SLG.sort===i||(i===0&&SLG.sort==='d'))?(SLG.dir>0?' ▲':' ▼'):'';
+  let h=(act?'<div class="xinfo"><span class="chip r">'+act+' багана шүүсэн</span><button class="btn" data-slfx="1" style="min-height:28px;padding:1px 10px">Шүүлтүүр арилгах</button></div>':'')+'<table class="slg" data-xe="1"><thead><tr><th></th>'+C.map(c=>'<th class="'+(c[2]?'n':'')+'" style="padding:0"><button class="xfb'+(SLG.f[c[4]]?' on':'')+(ar(c[4])?' srt':'')+'" data-slc="'+c[4]+'">'+esc(c[0])+' <span>'+(ar(c[4])||'▾')+'</span></button></th>').join('')+'</tr></thead><tbody>';
   gs.slice(0,SLG.n).forEach((g,i)=>{const s=g.s,k=s.uid||s.id,op=SLG.allOpen?!SLG.open.has(k):SLG.open.has(k),ret=s.type==='return',pays=[...new Set((s.payments||[]).map(p=>p.bank||p.form).filter(Boolean))].join(', ');
-    h+='<tr class="gh'+(ret?' ret':'')+'" data-slg="'+esc(k)+'"><td colspan="'+(nc-(cc?4:3))+'">'+(op?'▾':'▸')+' Баримт: '+(i+1)+' · <span class="rno" data-rcp="'+esc(k)+'">'+esc(s.id||'')+'</span>'+(ret?' <span class="chip r">буцаалт</span>':'')+(s.exch?' <span class="chip b">солилт</span>':'')+
+    h+='<tr class="gh'+(ret?' ret':'')+'" data-slg="'+esc(k)+'"><td colspan="'+(nTxt+2)+'">'+(op?'▾':'▸')+' Баримт: '+(i+1)+' · <span class="rno" data-rcp="'+esc(k)+'">'+esc(s.id||'')+'</span>'+(ret?' <span class="chip r">буцаалт</span>':'')+(s.exch?' <span class="chip b">солилт</span>':'')+
       ' <span class="small" style="font-weight:500">· '+esc(s.storeName||slStN(s.store))+' · касс '+esc(s.reg||'')+' · '+esc(dIso(s.date))+' '+esc(String(s.time||'').slice(0,5))+' · '+esc(s.cashier||'')+(pays?' · '+esc(pays):'')+'</span></td>'+
       '<td class="n">'+fmtN(g.d)+'</td><td class="n">'+fmtN(g.q)+'</td><td class="n">'+money(g.t)+'</td>'+(cc?'<td class="n">'+(g.c==null?'':fmtN(Math.round(g.c)))+'</td>':'')+'</tr>';
-    if(op)g.L.forEach(x=>{h+='<tr><td></td><td class="small">'+esc(String(s.time||'').slice(0,5))+'</td><td>'+esc(x.stN)+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.grp)+'</td><td>'+esc(x.sup)+'</td><td>'+esc(x.brand)+'</td><td>'+esc(x.cat||'')+'</td><td>'+esc(x.name)+'</td>'+
-      '<td class="n">'+fmtN(x.base)+'</td><td class="n">'+(x.disc?fmtN(x.disc):'')+'</td><td class="n">'+fmtN(x.sq)+'</td><td class="n">'+fmtN(x.sum)+'</td>'+(cc?'<td class="n">'+(x.cost==null?'':fmtN(Math.round(x.cost)))+'</td>':'')+'</tr>'})});
+    if(op)g.L.forEach(x=>{const gift=x.pr==='free'||x.pr==='gift'||(!x.sum&&x.base>0);
+      h+='<tr><td></td>'+C.map(c=>{const v=c[1](x);if(c[0]==='Огноо')return '<td class="small">'+esc(String(s.time||'').slice(0,5))+'</td>';
+        if(c[0]==='Барааны код')return '<td class="mono">'+esc(v)+'</td>';
+        if(c[0]==='Урамшуулал')return '<td>'+(gift?'<span class="chip b">🎁 '+esc(x.pn||'бэлэг')+'</span>':esc(v||''))+'</td>';
+        if(c[2])return '<td class="n">'+(v==null||(c[0]==='Хөнгөлөлт'&&!v)?'':fmtN(v))+'</td>';return '<td>'+esc(v==null?'':v)+'</td>'}).join('')+'</tr>'})});
   const tq=sum(F,'sq'),tb=F.reduce((a,x)=>a+(+x.base||0)*x.sq,0);
-  h+='</tbody><tfoot><tr><td colspan="9">'+fmtN(gs.length)+' баримт · '+fmtN(F.length)+' мөр'+(gs.length>SLG.n?' (харуулсан '+fmtN(SLG.n)+')':'')+'</td><td class="n">'+fmtN(Math.round(tb))+'</td><td class="n">'+fmtN(sum(F,'disc'))+'</td><td class="n">'+fmtN(tq)+'</td><td class="n">'+money(sum(F,'sum'))+'</td>'+(cc?'<td class="n">'+fmtN(Math.round(sum(F.filter(x=>x.cost!=null),'cost')))+'</td>':'')+'</tr></tfoot></table>'+
+  h+='</tbody><tfoot><tr><td colspan="'+(nTxt+1)+'">'+fmtN(gs.length)+' баримт · '+fmtN(F.length)+' мөр'+(gs.length>SLG.n?' (харуулсан '+fmtN(SLG.n)+')':'')+'</td><td class="n">'+fmtN(Math.round(tb))+'</td><td class="n">'+fmtN(sum(F,'disc'))+'</td><td class="n">'+fmtN(tq)+'</td><td class="n">'+money(sum(F,'sum'))+'</td>'+(cc?'<td class="n">'+fmtN(Math.round(sum(F.filter(x=>x.cost!=null),'cost')))+'</td>':'')+'</tr></tfoot></table>'+
     (gs.length>SLG.n?'<div style="text-align:center;margin:8px"><button class="btn" data-slmore="1">Цааш (+200) — '+fmtN(gs.length-SLG.n)+' баримт үлдсэн</button></div>':'');
   $('slTbl').innerHTML=h}
 function slTblClick(e){if(!$('slGrp').checked)return;const r=e.target.closest('[data-rcp]');if(r){e.stopPropagation();return rcpWin(r.dataset.rcp)}
-  const so=e.target.closest('[data-slsort]');if(so){const k=so.dataset.slsort;SLG.dir=SLG.sort===k?-SLG.dir:(k==='d'?-1:1);SLG.sort=k;return slDraw()}
+  const th=e.target.closest('[data-slc]');if(th){e.stopPropagation();return slgHead(th)}if(e.target.closest('[data-slfx]')){SLG.f={};return slDraw()}
   if(e.target.closest('[data-slmore]')){SLG.n+=200;return slDraw()}
   const g=e.target.closest('[data-slg]');if(g){const k=g.dataset.slg;SLG.open.has(k)?SLG.open.delete(k):SLG.open.add(k);slDraw()}}
 // Баримтын цонх (Smart «Барааны мэдээлэл» шиг): мөр, үндсэн үнэ, үнэ, тоо, үндсэн дүн, хөнгөлөлт, НӨАТ-гүй дүн, НӨАТ, нийт дүн + төлбөр, холбоотой буцаалт
 function rcpWin(k){const x0=SL.lines.find(x=>(x.s.uid||x.s.id)===k),s=x0?x0.s:(typeof sales!=='undefined'?sales.find(y=>y.uid===k):null);if(!s)return;
   const ret=s.type==='return',sg=ret?-1:1,L=(s.lines||[]),rel=SL.lines.filter(x=>x.s!==s&&(x.s.refUid===s.uid||x.s.ref===s.id||s.refUid===x.s.uid)).map(x=>x.s).filter((v,i,a)=>a.indexOf(v)===i);
   let tb=0,tt=0,tq=0;const rows=L.map(l=>{const it=itRow(l.code)||{},q=Math.abs(+l.qty||0),b=(+l.base||0)*q,t=Math.abs(+l.sum||0),nv=t/1.1;tb+=b;tt+=t;tq+=q;
-    return '<tr><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.code==='DELIVERY'?'Хүргэлт':(l.name||it.name||''))+(l.pname?'<div class="small">'+esc(l.pname)+'</div>':'')+(l.promo==='gift'?' <span class="chip b">бэлэг</span>':'')+'</td><td class="n">'+fmtN(+l.base||0)+'</td><td class="n">'+fmtN(q?Math.round(t/q):0)+'</td><td class="n">'+fmtN(q)+'</td><td class="n">'+fmtN(b)+'</td><td class="n">'+(b-t?fmtN(Math.round(b-t)):'')+'</td><td class="n">'+fmtN(Math.round(nv*100)/100)+'</td><td class="n">'+fmtN(Math.round((t-nv)*100)/100)+'</td><td class="n"><b>'+fmtN(t)+'</b></td></tr>'}).join('');
+    return '<tr><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.code==='DELIVERY'?'Хүргэлт':(l.name||it.name||''))+(l.pname?'<div class="small">'+esc(l.pname)+'</div>':'')+(l.promo==='gift'||l.promo==='free'||(!+l.sum&&+l.base>0)?' <span class="chip b">🎁 бэлэг</span>':'')+'</td><td class="n">'+fmtN(+l.base||0)+'</td><td class="n">'+fmtN(q?Math.round(t/q):0)+'</td><td class="n">'+fmtN(q)+'</td><td class="n">'+fmtN(b)+'</td><td class="n">'+(b-t?fmtN(Math.round(b-t)):'')+'</td><td class="n">'+fmtN(Math.round(nv*100)/100)+'</td><td class="n">'+fmtN(Math.round((t-nv)*100)/100)+'</td><td class="n"><b>'+fmtN(t)+'</b></td></tr>'}).join('');
   const pays=(s.payments||[]).map(p=>'<div>'+esc(p.form||'')+(p.bank?' · '+esc(p.bank):'')+(p.partner?' · '+esc(p.partner):'')+(p.voucher?' · '+esc(p.voucher):'')+': <b>'+money(p.amount)+'</b></div>').join('');
   $('pbox').innerHTML='<div class="rcw"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">🧾 '+esc(s.id||'')+(ret?' <span class="chip r">буцаалт</span>':'')+(s.exch?' <span class="chip b">солилт</span>':'')+'</h3><span style="flex:1"></span><button class="btn" id="rcwX">✕ Хаах</button></div>'+
     '<div class="small" style="margin:6px 0 10px">'+esc(s.storeName||slStN(s.store))+' · касс '+esc(s.reg||'')+' · '+esc(dIso(s.date))+' '+esc(String(s.time||'').slice(0,8))+' · кассчин: <b>'+esc(s.cashier||'')+'</b>'+(s.ref?' · эх баримт: '+esc(s.ref):'')+(s.reason?' · шалтгаан: '+esc(s.reason):'')+(s.ebarimt?' · <span class="chip">И-баримт</span>':'')+'</div>'+
