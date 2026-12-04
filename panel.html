@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.19">
+<meta name="vivi-ver" content="24.20">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -5264,6 +5264,8 @@ const CATM=new Map();function catOf(name){name=String(name||'');let c=CATM.get(n
 const kassP=l=>l.price!=null?l.price:l.base,isFree=l=>l.promo==='free'||l.promo==='gift';
 const promoLbl=l=>l.promo==='free'?'1+1 үнэгүй':l.promo==='gift'?'Бэлэг':l.promo==='same'?'1+1 ижил үнэ −'+(l.samePct||'')+'%':l.promo==='pct'?(l.pname||'Хувийн хямдрал'):l.prog?l.prog+' (төлсөн)':(l.pname||'');$('fQ').oninput=drawSup;
 function drawSup(){
+  // 24.20: нийлүүлэгч, нэр, бүлэг барааны жагсаалтаас — утсан дээр эхлэхэд ачаалагддаггүй тул эхлээд ачаална
+  if(!PCAT&&!drawSup.no){$('fTbl').innerHTML='<div class="small" style="padding:10px">Барааны жагсаалт ачаалж байна…</div>';$('fKpi').innerHTML='';if(!drawSup.ld){drawSup.ld=1;loadPCat().catch(()=>{}).then(()=>{drawSup.ld=0;if(!PCAT)drawSup.no=1;drawSup()})}return}
   const st=$('fSt').value,q=$('fQ').value.trim().toLowerCase(),mode=$('fMode').value;
   const all=[];if(!sumRawOk()){// олон өдөр: өдрийн нэгтгэлийн бараа бүрээс «мөр» үүсгэнэ (баримтын тоо — баримтаас л)
     sumDays().filter(D=>(!gSt||D.store===gSt)&&(!st||D.store===st)).forEach(D=>Object.entries(D.item||{}).forEach(([code,it])=>{const r=itRow(code)||{},q=+it[0]||0,g=+it[3]||0,nq=q-g,b={code,name:r.name||code,sup:r.sup||'',grp:r.grp||''};
