@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.21">
+<meta name="vivi-ver" content="24.22">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -921,6 +921,15 @@ async function perfShow(){if(!PERF.on)return alert('Эхлээд «Асаах» 
     const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vivi_hurd_'+iso(new Date())+'.csv';a.click()}}
 function perfUi(){if(!$('pfOn'))return;$('pfOn').textContent=PERF.on?'⏹ Унтраах':'▶ Асаах';$('pfMsg').textContent=PERF.on?'Асаалттай — '+PERF.L.length+' уншилт бүртгэсэн':'';
   $('pfOn').onclick=()=>{try{localStorage.setItem('vivi_perf',PERF.on?'0':'1')}catch(e){}location.reload()};$('pfShow').onclick=perfShow}
+// 24.22: дэд цэс бүр өөрийн эрхтэй болсон — хуучин харагдаж байсныг хэрэглэгч бүрт НЭГ удаа нэмнэ (админ нэвтрэхэд). Хасахгүй, зөвхөн нэмнэ.
+const PERM_MIG=[['rep.acc',['rep.new','rep.pl']],['rep.sum',['rep.chk','rep.pl']],['rcpt',['rep.chk']],['cost',['rep.sup','rep.supcut']],['stock.bal',['stock.age','stock.diffv']],['cash',['till.z','till.aud','cash.dep','cash.iss']],['wh',['rcv_view','stock.diffv']],['whedit',['rcv_view','stock.diffv']],
+  ['ws.sale',['ws.hist','ws.cust']],['ws.cust',['ws.hist','ws.cust']],['ws.price',['ws.hist','ws.cust']]];
+async function permMig(){if(!(ME&&ME.admin)||!db)return;try{const ref=db.collection('pos_config').doc('permmig'),d=await ref.get();if(d.exists&&(d.data().v||0)>=1)return;
+  const q=await db.collection('pos_panel_users').get(),log=[];
+  for(const doc of q.docs){const u=doc.data(),P=new Set(u.perms||[]),add=[];if(u.admin)continue;
+    PERM_MIG.forEach(([k,L])=>{if(P.has(k))L.forEach(x=>{if(!P.has(x)&&!(PERM_PARENT[x]&&P.has(PERM_PARENT[x]))){P.add(x);add.push(x)}})});
+    if(add.length){await db.collection('pos_panel_users').doc(doc.id).update({perms:[...P]});log.push(doc.id+': '+[...new Set(add)].join(', '))}}
+  await ref.set({v:1,at:new Date().toISOString(),by:(auth.currentUser&&auth.currentUser.email)||'',log});if(log.length)await auditCfg('perm_mig',{n:log.length,log}).catch(()=>{});console.log('permMig',log)}catch(e){console.warn('permMig',e)}}
 async function init(){try{crumbShow()}catch(e){}
   try{
     if(!window.firebase)for(const m of ['app','auth','firestore'])await loadScript('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-'+m+'-compat.js');
@@ -936,7 +945,7 @@ async function init(){try{crumbShow()}catch(e){}
       else{try{const d=await db.collection('pos_panel_users').doc(em).get(),x=d.exists?d.data():null;if(x&&x.active!==false)P={admin:!!x.admin,perms:x.admin?PERM_ALL:(x.perms||[]),name:x.name||''}}catch(e){}}
       if(!P){$('lm').innerHTML='<b>'+esc(u.email||'')+'</b> — хяналтын самбарт орох эрхгүй. Захиралд хандаж, «👤 Хэрэглэгч» цэсэнд имэйлээ нэмүүлнэ үү.';$('lp').value='';auth.signOut();return}
       P.boss=BOSS.includes(em);ME=P;if(!P.owner)db.collection('pos_panel_users').doc(em).update({lastLogin:new Date().toISOString()}).catch(()=>{});
-      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();$('login').classList.add('hide');$('app').classList.remove('hide');listen();if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>imgLoad(),9000);if(!MOB)setTimeout(autoClose,6000)});
+      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();$('login').classList.add('hide');$('app').classList.remove('hide');listen();setTimeout(permMig,4000);if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>imgLoad(),9000);if(!MOB)setTimeout(autoClose,6000)});
   }catch(e){$('lm').textContent=e.message||String(e)}
 }
 const APP_VER=document.querySelector('meta[name=vivi-ver]').content;document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER);document.title='VIVI POS хяналт '+APP_VER;
@@ -963,18 +972,18 @@ const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, 
 /* Дэд цэсийн эрх: үндсэн цэсийг сонговол бүх дэд цэс; эсвэл зөвхөн сонгосон дэд цэс */
 const PERM_SUB={
   guide:[['mk.gd','📜 Удирдамж бичих, батлуулахаар илгээх'],['mk.plan','📅 Маркетингийн төлөвлөгөө засах'],['mk.vreq','🎫 Ваучер хүсэлт гаргах']],
-  ws:[['ws.sale','🛒 Бөөний борлуулалт хийх, төлбөр бүртгэх'],['ws.cust','👥 Бөөний харилцагч бүртгэх, засах'],['ws.price','💲 Бөөний үнийн бодлого, нэхэмжлэхийн тохиргоо']],
-  rep:[['rep.sum','📊 Тойм'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах, устгах, сэргээх'],['cash','💵 Ээлж, бэлэн мөнгө, Z тайлан, кассчны үйлдэл'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
-  stock:[['stock.bal','📦 Үлдэгдэл, хасах үлдэгдэл, ⏳ насжилт'],['stock.in','⬇ Орлого'],['stock.move','⇄ Шилжүүлэг'],['stock.out','⬆ Зарлага'],['stock.cnt','✓ Тооллого (кассаар)'],
+  ws:[['ws.sale','🛒 Бөөний борлуулалт хийх, төлбөр бүртгэх'],['ws.hist','📜 Бөөний түүх, нэхэмжлэх'],['ws.cust','👥 Бөөний харилцагч бүртгэх, засах'],['ws.price','💲 Бөөний үнийн бодлого, нэхэмжлэхийн тохиргоо']],
+  rep:[['rep.sum','📊 Тойм'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах, устгах, сэргээх'],['cash','💵 Ээлж, бэлэн мөнгө'],['till.z','🗒 Z тайлан'],['till.aud','👁 Кассчны үйлдэл'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.chk','✅ Баримт шалгах'],['rep.pl','💲 Шинэ үнийн үр дүн'],['rep.sup','🤝 Нийлүүлэгчийн борлуулалт, тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.supcut','✂ Бууруулсан тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
+  stock:[['stock.bal','📦 Үлдэгдэл, хасах үлдэгдэл'],['stock.age','⏳ Насжилт'],['stock.in','⬇ Орлого'],['stock.move','⇄ Шилжүүлэг'],['stock.out','⬆ Зарлага'],['stock.cnt','✓ Тооллого (кассаар)'],
     ['wh','🚚 Агуулах (LPP) — скан, илгээмж, хүргэлт, шошго, бүтээмж'],['whedit','🚚 Агуулах (LPP) — илгээмж засах, цуцлах, хүргэлт устгах'],
-    ['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
-    ['inv','🗂 Тооллого (бүсээр) — тоолох'],['invadm','🗂 Тооллого (бүсээр) — үүсгэх, тайлан, Smart файл'],['stock.diff','⚠ Хүлээн авалтын зөрүү шийдвэрлэх, хохирол батлах'],['stock.arc','🗂 Архив — бүх дэлгүүр'],['arc.FC','🗂 Архив — Food city (агуулахтай)'],['arc.DR','🗂 Архив — Драгон'],['arc.NS','🗂 Архив — Нийслэл'],['arc.ON','🗂 Архив — Онлайн'],['arc.YV','🗂 Архив — Явуулын касс'],['arc.AG','🗂 Архив — Агуулах (гэмтэлтэйтэй)'],['stock.open','⚙ Эхний үлдэгдэл, сарын хаалт']],
-  items:[['items.lbl','🏷 Шошго хэвлэх (зөвхөн хэвлэх — үнэ өөрчлөхгүй)'],['items.cost','💰 Өртөг (худалдан авах үнэ) засах — «Өртөг, ашиг» эрхтэй хамт']],
+    ['rcv_view','📥 Хүлээн авалт — бүх дэлгүүрийг харах (агуулахын ажилтан)'],['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
+    ['inv','🗂 Тооллого (бүсээр) — тоолох'],['invadm','🗂 Тооллого (бүсээр) — үүсгэх, тайлан, Smart файл'],['stock.diffv','⚠ Зөрүү — зөвхөн харах'],['stock.diff','⚠ Зөрүү — хүлээн авалтын зөрүү шийдвэрлэх, хохирол батлах'],['stock.arc','🗂 Архив — бүх дэлгүүр'],['arc.FC','🗂 Архив — Food city (агуулахтай)'],['arc.DR','🗂 Архив — Драгон'],['arc.NS','🗂 Архив — Нийслэл'],['arc.ON','🗂 Архив — Онлайн'],['arc.YV','🗂 Архив — Явуулын касс'],['arc.AG','🗂 Архив — Агуулах (гэмтэлтэйтэй)'],['stock.open','⚙ Эхний үлдэгдэл, сарын хаалт']],
+  items:[['items.cat','📦 Бараа, үнэ — жагсаалт, барааны үнэ засах'],['items.lbl','🏷 Шошго хэвлэх (зөвхөн хэвлэх — үнэ өөрчлөхгүй)'],['items.sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)'],['items.cost','💰 Өртөг засах (харах, засах) — «Өртөг, ашиг» эрхтэй хамт']],
   till:[['till.cfg','Кассчин, ПИН, касс, аян, буцаалт, хүргэлтийн тохиргоо'],['bonus','💰 Кассын урамшуулал']]};
 const PERM_HIDE=new Set(['bonus','rcpt','cash']);const PERM_PARENT={};Object.entries(PERM_SUB).forEach(([m,L])=>L.forEach(x=>PERM_PARENT[x[0]]=m));
 const PERM_ALL=PERM_TABS.map(x=>x[0]).filter(k=>!PERM_HIDE.has(k)).concat(['cost']);
 const WH_P=['wh','whedit','rcv_fc','rcv_dr','rcv_ns','rcv_ht','inv','invadm'],whAnyP=()=>WH_P.some(k=>can(k)),rcvAnyP=()=>['rcv_fc','rcv_dr','rcv_ns','rcv_ht'].some(k=>can(k)),
-  stPosP=()=>['stock.bal','stock.in','stock.move','stock.out','stock.cnt','stock.arc','stock.open','arc.FC','arc.DR','arc.NS','arc.ON','arc.YV','arc.AG'].some(k=>can(k));
+  stPosP=()=>['stock.bal','stock.age','stock.in','stock.move','stock.out','stock.cnt','stock.arc','stock.open','arc.FC','arc.DR','arc.NS','arc.ON','arc.YV','arc.AG'].some(k=>can(k));
 // 24.14: архивыг дэлгүүрээр — null = бүгд (stock.arc), эсвэл зөвшөөрсөн байршлууд
 const ARC_LOC={FC:['FC','FW'],DR:['DR'],NS:['NS'],ON:['ON'],YV:['YV'],AG:['AG','DF']};
 function arcLocs(){if(can('stock.arc'))return null;const S=new Set();Object.entries(ARC_LOC).forEach(([k,L])=>{if(ME&&ME.perms.includes('arc.'+k))L.forEach(x=>S.add(x))});return S}
@@ -983,7 +992,7 @@ const can=p=>!!ME&&(ME.admin||ME.perms.includes(p)||(!!PERM_PARENT[p]&&ME.perms.
 const canSome=m=>can(m)||(PERM_SUB[m]||[]).some(x=>can(x[0]));
 // 24.18: дэд цэстэй цэс — зөвшөөрөгдсөн дэд цэс нэг ч байхгүй бол цэс огт харагдахгүй (эрхгүй хуудас нээгдэхээс сэргийлнэ)
 const subAny=t=>{const L=typeof SUBS!=='undefined'&&SUBS[t];return !L||!L.length||L.some(x=>{try{return subOk(t,x)}catch(e){return false}})};
-const canTab=t=>t==='users'?!!(ME&&ME.admin):t==='guide'?!!ME:(t==='till'?canSome('till')||['cash','cash.dep','cash.iss','rep.disc','rep.trip'].some(can):canSome(t))&&subAny(t);
+const canTab=t=>t==='users'?!!(ME&&ME.admin):t==='guide'?!!ME:(t==='till'?canSome('till')||PU_TILLX.some(can):canSome(t))&&subAny(t);
 function applyPerms(){try{if($('pfCard'))$('pfCard').hidden=!(ME&&ME.admin);perfUi()}catch(e){}if($('lppCard'))$('lppCard').style.display=can('stock')?'':'none';if($('tillMain'))$('tillMain').style.display=can('till.cfg')?'contents':'none';if($('bnWrap'))$('bnWrap').hidden=!can('bonus');document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.hidden=!canTab(b.dataset.tab));document.body.classList.toggle('nocost',!can('cost'));showTab(location.hash.slice(1)||'home')}
 /* ---- Хүсэлтүүд: буцаалт (зөвшөөрөл), солилт (хийгдсэн — нягтлан баталгаажуулна), төлбөрийн хэлбэр засах (батлахад баримт өөрчлөгдөнө) ---- */
 const RQK={return:'Буцаалт',exchange:'Солилт',paychange:'Төлбөр засах',overpay:'Илүү төлбөр буцаах'};
@@ -1144,7 +1153,7 @@ $('slClr').onclick=()=>{['slSt','slCa'].forEach(id=>$(id).value='');['slPt','slK
 const DF_FIN=['pair','wh','loss','accept','ret','sender','recounted','dbl','same'],DF_RESP={wh:'Агуулах',tr:'Тээвэр / жолооч',st:'Дэлгүүр'};
 const DF_ACT={pair:'Өөр дэлгүүрийнхтэй тааруулж шилжүүлсэн',recount:'Дахин тоолуулж байна',recounted:'Тооллогоор шийдсэн',wh:'Агуулахад үлдсэн → дахин илгээх',loss:'Хохирол',accept:'Агуулахаас ирсэн — хүлээн авсан',ret:'Буцаасан',sender:'Илгээгчийн үлдэгдлийг зассан',qr:'QR-ээр уншуулсныг баркодоор зассан',dbl:'Давхар тоолсон — илүүг хассан',same:'Нэг дэлгүүрийн өөр илгээмжтэй тэнцүүлсэн',resent:'Агуулахаас дахин илгээж ирсэн',waiting:'Агуулахаас дахин илгээсэн — замд'};
 let DF={U:{},from:'2026-11-18',ships:[],res:{},tasks:{},on:false,view:'open',st:'',ty:'',a:'',b:'',sel:'',ck:{},lf:'open',lim:150,lossA:'',lossB:''};
-const dfCan=()=>can('stock.diff')||!!(ME&&ME.admin),dfWh=()=>can('wh')||can('whedit'),dfView=()=>dfCan()||dfWh()||can('stock.bal');
+const dfCan=()=>can('stock.diff')||!!(ME&&ME.admin),dfWh=()=>can('wh')||can('whedit'),dfView=()=>dfCan()||dfWh()||can('stock.diffv');
 /* эхний үлдэгдэл (pos_stock_open, 80–560 КБ) — нэг сессэд 3 минут санах ойд; хадгалах бүрт цэвэрлэнэ (өмнө нь нэг баримтыг 2–3 удаа татдаг байсан) */
 const OPC=new Map();function openGet(loc){const c=OPC.get(loc);if(c&&Date.now()-c.t<180000)return c.p;const p=db.collection('pos_stock_open').doc(loc).get();p.catch(()=>OPC.delete(loc));OPC.set(loc,{t:Date.now(),p});return p}
 function watchDiff(){if(DF.on||!dfView())return;DF.on=true;db.collection('wh_users').get().then(q=>{DF.U={};q.docs.forEach(d=>{const x=d.data();DF.U[d.id]=x.name||x.email||d.id});dfSoon()}).catch(()=>{});lppFrom().then(f=>{DF.from=f||DF.from;dfSoon()});
@@ -2166,15 +2175,15 @@ function drawTrips(){if(SUMM&&!SUMM.rawAll){const m=new Map();sumDays().filter(D
 const TAB_RED={rcpt:['rep','rcpt'],cash:['till','sh'],dep:['till','dep'],iss:['till','iss']};
 const TABK=[...document.querySelectorAll('#tabs [data-tab]')].map(b=>b.dataset.tab);
 /* ==== Дэд цэс: үндсэн цэс бүрийн доорх хуудсууд ==== */
-const SUBS={guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх'],['cust','👥 Харилцагч'],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('wh')||can('whedit')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>dfView()],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
-  items:[['cat','📦 Бараа, үнэ'],['lbl','🏷 Шошго хэвлэх'],['sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)'],['cfix','💰 Өртөг засах',()=>can('cost')]],
-  rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')||can('rep.acc')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rcpt')||can('rep.sum')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.sum')||can('rep.acc')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('cost')],['supcut','✂ Бууруулсан тооцоо',()=>can('cost')],['hist','📥 Smart-ын түүх']],
+const SUBS={guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх',()=>can('ws.hist')],['cust','👥 Харилцагч',()=>can('ws.cust')],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('rcv_view')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>can('stock.diff')||can('stock.diffv')],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
+  items:[['cat','📦 Бараа, үнэ'],['lbl','🏷 Шошго хэвлэх'],['sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)'],['cfix','💰 Өртөг засах',()=>can('items.cost')&&can('cost')]],
+  rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rep.chk')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.pl')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('rep.sup')&&can('cost')],['supcut','✂ Бууруулсан тооцоо',()=>can('rep.supcut')&&can('cost')],['hist','📥 Smart-ын түүх']],
   // 20.2: кассын хяналтын дэд цэсүүд «Касс, ажилтан» цэсэнд
-  till:[['cfg','⚙ Касс, ажилтан',()=>can('till.cfg')||can('bonus')],['sh','💵 Ээлж, бэлэн мөнгө'],['dep','💰 Бэлэн мөнгө тушаалт',()=>dpCan()],['iss','🧾 Кассын асуудал, авлага',()=>isCan()],['z','🗒 Z тайлан'],['aud','👁 Кассчны үйлдэл'],['disc','🔍 Хөнгөлөлтийн хяналт'],['trip','🚐 Явуулын касс']]};
+  till:[['cfg','⚙ Касс, ажилтан',()=>can('till.cfg')||can('bonus')],['sh','💵 Ээлж, бэлэн мөнгө'],['dep','💰 Бэлэн мөнгө тушаалт',()=>can('cash.dep')],['iss','🧾 Кассын асуудал, авлага',()=>can('cash.iss')],['z','🗒 Z тайлан'],['aud','👁 Кассчны үйлдэл'],['disc','🔍 Хөнгөлөлтийн хяналт'],['trip','🚐 Явуулын касс']]};
 let CURTAB='';
 const subGet=t=>{try{return localStorage.getItem(t==='stock'?'vivipanel_stsub':'vivipanel_sub_'+t)}catch(e){return ''}};
 function subMark(t,k){if(CURTAB!==t)return;document.querySelectorAll('#subtabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===k||(t==='stock'&&k==='mov'&&false)))}
-const SUBK={till:{sh:'cash',z:'cash',aud:'cash',disc:'rep.disc',trip:'rep.trip'},items:{cat:'items',sp:'items',lbl:'items.lbl'},stock:{bal:'stock.bal',age:'stock.bal',in:'stock.in',move:'stock.move',out:'stock.out',cnt:'stock.cnt',arc:'stock.arc',open:'stock.open'},rep:{sum:'rep.sum',rcpt:'rcpt',sh:'cash',z:'cash',aud:'cash',fc:'rep.fc',hour:'rep.hour',acc:'rep.acc',disc:'rep.disc',hist:'rep.hist',trip:'rep.trip'}};
+const SUBK={till:{sh:'cash',z:'till.z',aud:'till.aud',disc:'rep.disc',trip:'rep.trip'},items:{cat:'items.cat',sp:'items.sp',lbl:'items.lbl'},stock:{bal:'stock.bal',age:'stock.age',in:'stock.in',move:'stock.move',out:'stock.out',cnt:'stock.cnt',arc:'stock.arc',open:'stock.open'},rep:{sum:'rep.sum',rcpt:'rcpt',sh:'cash',z:'cash',aud:'cash',fc:'rep.fc',hour:'rep.hour',acc:'rep.acc',disc:'rep.disc',hist:'rep.hist',trip:'rep.trip'}};
 const subOk=(t,x)=>x[2]?x[2]():(SUBK[t]&&SUBK[t][x[0]]?can(SUBK[t][x[0]]):true);
 /* Анхааруулгын тоо: дэд цэс бүр өөрийн тоотой, үндсэн цэс = харагдах дэд цэсүүдийн нийлбэр. badge('stock','diff',12) */
 const BADGE={};function badge(t,s,n){n=Math.max(0,+n||0);if(BADGE[t+':'+s]===n)return;BADGE[t+':'+s]=n;clearTimeout(badge.t);badge.t=setTimeout(badgeDraw,30)}
@@ -2889,7 +2898,7 @@ window.posLppPriceCheck=async rows=>{try{await loadPCat()}catch(e){}const BI=lpp
     {const sp=spFor(r,null);if(sp&&sp.p.end)tmp.push({e:x.e,v:sp.v,end:sp.p.end,name:sp.p.name})}
     if(+x.base>0&&+r.base>0&&Math.round(+r.base)!==Math.round(x.base))bd.push({e:x.e,n:r.name||x.n,cur:Math.round(+r.base),base:Math.round(x.base)})});
   // 24.12: бага нь хүчинтэй — хямдрах (dn) автоматаар, үнэ өсөх (up) зөвхөн тусдаа сонголтоор
-  return {ch,dn:ch.filter(x=>x.kas<x.cur),up:ch.filter(x=>x.kas>x.cur),sameL,tmp,nw,bd,same,canFix:can('items')||can('promo'),canNew:can('items')||can('stock')||can('stock.in')}};
+  return {ch,dn:ch.filter(x=>x.kas<x.cur),up:ch.filter(x=>x.kas>x.cur),sameL,tmp,nw,bd,same,canFix:can('items')||can('items.sp')||can('promo'),canNew:can('items')||can('items.cat')||can('stock')||can('stock.in')}};
 window.posLppPriceApply=async({name,file,rows,fix,fixUp,addNew})=>{const C=await window.posLppPriceCheck(rows),by=auth.currentUser.email||'',at=new Date().toISOString(),out={fixed:0,added:0,err:''};
   C.ch=(fix?C.dn.concat(C.sameL||[]):[]).concat(fixUp?C.up:[]);out.dn=fix?C.dn.length:0;   // ижил үнэ ч трак жагсаалтад — бусад жагсаалт зогсоход трак үнэ хадгалагданаout.up=fixUp?C.up.length:0;out.keep=fixUp?0:C.up.length;
   try{if(C.ch.length){if(!C.canFix)throw new Error('кассын үнэ солих эрх алга («Бараа, үнэ» эсвэл «Урамшуулал»)');
@@ -2982,9 +2991,9 @@ const suNum=el=>Math.round(+String(el&&el.value||'').replace(/[^\d]/g,'')||0);
 function suDone(n,A,B){const b=suBill(n,A,B);return b?b.status==='paid':!!(SUC.paid||{})[suKey(n,A,B)]}
 function suStTxt(n,A,B){const b=suBill(n,A,B);if(b)return b.status==='partial'?'🟡 үлдэгдэл '+fmtN(Math.round(b.rest||0)):b.status==='paid'?'✓ төлсөн':'⏳ батлагдсан';return (SUC.paid||{})[suKey(n,A,B)]?'✓ хийсэн (хуучин)':'🔴 батлаагүй'}
 function watchSB(){if(SBW)return;SBW=true;db.collection('pos_supbill').onSnapshot(q=>{SB=q.docs.map(d=>({...d.data(),_id:d.id}));suRedraw();try{scDraw()}catch(e){}if(SUI&&$('shT'))shDraw()},e=>{SBW=false;console.warn('pos_supbill',e)})}
-function watchSup(){watchSB();if(SUW)return;SUW=true;db.collection('pos_config').doc('supcons').onSnapshot(d=>{SUC=d.exists?{sups:{},paid:{},...d.data()}:{sups:{},paid:{}};badge('rep','sup',can('cost')?suDue().length:0);
+function watchSup(){watchSB();if(SUW)return;SUW=true;db.collection('pos_config').doc('supcons').onSnapshot(d=>{SUC=d.exists?{sups:{},paid:{},...d.data()}:{sups:{},paid:{}};badge('rep','sup',can('rep.sup')&&can('cost')?suDue().length:0);
   suRedraw()},e=>{SUW=false;console.warn('supcons',e);if($('suM'))$('suM').innerHTML='<b style="color:var(--red)">Нийлүүлэгчийн тохиргоо уншиж чадсангүй: '+esc(suErr(e))+'</b>'})}
-function suRedraw(){badge('rep','sup',can('cost')?suDue().length:0);if(SUI&&!$('suCard').hidden){suFill();suCfgDraw();if(SUR){suPayDraw();if(!SUR.name&&$('suT').innerHTML)suDraw()}shDraw()}}
+function suRedraw(){badge('rep','sup',can('rep.sup')&&can('cost')?suDue().length:0);if(SUI&&!$('suCard').hidden){suFill();suCfgDraw();if(SUR){suPayDraw();if(!SUR.name&&$('suT').innerHTML)suDraw()}shDraw()}}
 setInterval(()=>{if(can&&ME&&can('cost'))badge('rep','sup',suDue().length)},10*60000);
 async function suSave(patch,local){const at=new Date().toISOString(),by=(auth.currentUser&&auth.currentUser.email)||'';
   const p=db.collection('pos_config').doc('supcons').set({...patch,at,by},{merge:true});local(SUC);suRedraw();
@@ -3815,7 +3824,7 @@ $('mList').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if
    Бүртгэхэд: шинэ бараа → pos_items (isNew), өөрчилсөн кассын үнэ → pos_items, өртөг → жигнэсэн дундаж (pos_cost), pos_stock_docs (type 'in') → үлдэгдэл нэмэгдэнэ.
    Устгах: ноорог — устгана; бүртгэсэн — цуцлах (үлдэгдлээс хасагдана, өртөг буцна), шалтгаантай, аудитад үлдэнэ. Хуучин (энэ цэсээс өмнөх) орлогыг ч цуцалж болно. */
 let RC=null,RCD=[],RCON=false;
-const rcCan=()=>can('stock')||can('stock.in')||!!(ME&&ME.admin),rcCost=()=>can('cost'),rcPrice=()=>can('items');
+const rcCan=()=>can('stock')||can('stock.in')||!!(ME&&ME.admin),rcCost=()=>can('cost'),rcPrice=()=>can('items')||can('items.cat');
 const rcNum=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[\s,₮]/g,''));return isFinite(n)?n:null};
 const rcCodeS=v=>v==null?'':typeof v==='number'?String(Math.round(v)):String(v).trim();
 function rcInit(){if(!$('rcA').value){const t=new Date();$('rcB').value=iso(t);$('rcA').value=iso(new Date(Date.now()-30*864e5))}
@@ -5811,9 +5820,9 @@ function drawPU(){const L=Object.values(PU).sort((a,b)=>(a.name||a.email).locale
     [['Захирал',PANEL_EMAIL,'бүх эрх (өөрчлөхгүй)','идэвхтэй','','','']].concat(L.map(x=>[x.name||'',x.email,puPerms(x),x.active===false?'хаасан':'идэвхтэй',x.lastLogin?lt(x.lastLogin):'—',(x.created?lt(x.created):'')+(x.createdBy?' · '+x.createdBy.split('@')[0]:''),x.email])),
     {cell:(r,c)=>c===6?(r[6]?'<button class="btn" data-pu="'+esc(r[6])+'" style="min-height:28px;padding:1px 10px">Засах</button>':''):c===3?'<span class="chip'+(r[3]==='хаасан'?' r':'')+'">'+r[3]+'</span>':esc(r[c]==null?'':r[c])})}
 // «Касс, ажилтан» цэсэнд байгаа ч эрх нь rep бүлэгт (хуучин хэрэглэгчдийн эрх өөрчлөгдөхгүй)
-const PU_TILLX=['cash.dep','cash','cash.iss','rep.disc','rep.trip'];
+const PU_TILLX=['cash','till.z','till.aud','cash.dep','cash.iss','rep.disc','rep.trip'];
 const PU_TILLD={'cash.dep':'Ээлжийн мөнгийг дахин тоолох, банкны баримтын зураг, данс хавсаргах, банкинд тушаахаас өмнө цуцлах. Устгах — зөвхөн захирал.',
-  'cash':'Ээлжүүд, Z тайлан, кассчны үйлдэл (бүх дэлгүүр).','cash.iss':'Кассын бичилтийн алдааг касс руу илгээх, акт, авлага.','rep.disc':'Хөнгөлөлтийн хяналт.','rep.trip':'Явуулын касс (поп-ап) тооцоо.'};
+  'cash':'Ээлжүүд, бэлэн мөнгө (бүх дэлгүүр).','till.z':'Кассын Z тайлан.','till.aud':'Кассчны үйлдлийн бүртгэл.','cash.iss':'Кассын бичилтийн алдааг касс руу илгээх, акт, авлага.','rep.disc':'Хөнгөлөлтийн хяналт.','rep.trip':'Явуулын касс (поп-ап) тооцоо.'};
 function puEdit(em){const x=em?PU[em]:{email:'',name:'',perms:['home','rep'],admin:false,active:true},isNew=!em,P=new Set(x.perms||[]);
   $('pbox').innerHTML='<h2 style="margin:0 0 6px">'+(isNew?'Хэрэглэгч нэмэх':'Хэрэглэгч засах')+'</h2><div class="frm"><div><label class="f">Gmail хаяг *</label><input id="pu_e" class="inp" type="email" placeholder="нэр@gmail.com" value="'+esc(x.email)+'" '+(isNew?'':'disabled')+'></div><div><label class="f">Нэр, албан тушаал *</label><input id="pu_n" class="inp" placeholder="ж: Оюун — нягтлан" value="'+esc(x.name||'')+'"></div></div>'+
     '<div style="margin-top:10px;font-weight:650">Харах цэс</div><div class="small" style="margin-bottom:4px">Сонгосон цэс л харагдана; тэр цэсэн дэх өөрчлөлт (хадгалах, устгах) хийх эрх ч мөн адил.</div>'+
