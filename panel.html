@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.23">
+<meta name="vivi-ver" content="24.24">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -118,6 +118,13 @@ main textarea{max-width:100%}
 @media(max-width:520px){section[data-panel=ws] label.small{min-width:0!important;flex:1 1 100%}#wsScan{min-width:0;font-size:16px!important}#wsTT{font-size:30px}}
 section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
 .getk{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-top:4px}@media(max-width:600px){.getk{grid-template-columns:1fr 1fr auto}.getk>[data-tw]{grid-column:1/-1}}
+/* 24.24 борлуулалтын жагсаалт — баримтаар бүлэглэсэн */
+.slf.less .slMore{display:none}
+table.slg{border-collapse:collapse;width:100%;font-size:13px}table.slg th{position:sticky;top:0;background:var(--soft);z-index:1;text-align:left;font-size:11.5px;color:var(--mut);padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+table.slg td{padding:5px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}table.slg td.n,table.slg th.n{text-align:right;white-space:nowrap}
+table.slg tr.gh td{background:#f3f5f8;font-weight:650;cursor:pointer;border-top:1px solid var(--line)}table.slg tr.gh.ret td{background:#fdf0f0}
+table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:pointer}table.slg tfoot td{position:sticky;bottom:0;background:var(--ink);color:#fff;font-weight:700;padding:7px 8px}
+.rcw table{width:100%;border-collapse:collapse;font-size:13px}.rcw th{background:var(--soft);font-size:11.5px;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.rcw td{padding:6px 8px;border-bottom:1px solid #eef0f3}.rcw td.n,.rcw th.n{text-align:right;white-space:nowrap}.rcw tfoot td{font-weight:700;background:var(--soft)}
 </style>
 </head>
 <body>
@@ -268,16 +275,18 @@ section[data-panel="guide"] [data-gsub]{min-width:0;max-width:100%}
     <div class="small" style="margin:-4px 0 8px">Огноогоо сонгоод <b>Харах</b> — сонгосон хугацааны баримтуудыг сангаас уншина. Бусад талбарын ▾ сумыг дарж жагсаалтаас сонгоно (эсвэл бичиж хайна) — шууд үйлчилнэ. <b>Excel</b> нь Smart-ын «Борлуулалтын жагсаалт» маягтаар (баримтаар бүлэглэсэн) зөвхөн шүүсэн мөрүүдийг татна.</div>
     <div class="slf">
       <div><label class="f">Огноо</label><div class="two"><input type="date" id="slA" class="inp"><span>—</span><input type="date" id="slB" class="inp"></div></div>
-      <div><label class="f">Байршил</label><select id="slSt" class="inp"><option value="">Бүгд</option></select></div>
-      <div><label class="f">Касс</label><input id="slKs" class="inp" placeholder="Бүгд — кассчин…"></div>
-      <div><label class="f">Харилцагч</label><input id="slPt" class="inp" placeholder="Бүгд — нэр, код…"></div>
-      <div><label class="f">Бараа</label><input id="slIt" class="inp" placeholder="Бүгд — код эсвэл нэр…"><div class="nm" id="slItN"></div></div>
-      <div><label class="f">Барааны бүлэг</label><input id="slGr" class="inp" placeholder="Бүгд — бүлэг…"></div>
+      <div><label class="f">Бараа (баркод, код, нэр)</label><input id="slIt" class="inp" placeholder="Бүгд — баркод уншуулах эсвэл бичих…"><div class="nm" id="slItN"></div></div>
       <div><label class="f">Бэлтгэн нийлүүлэгч</label><input id="slSu" class="inp" placeholder="Бүгд — нийлүүлэгч…"><div class="nm" id="slSuN"></div></div>
-      <div><label class="f">Ангилал</label><select id="slCa" class="inp"><option value="">Бүгд</option></select></div>
       <div><label class="f">Брэнд</label><input id="slBr" class="inp" placeholder="Бүгд — брэнд…"></div>
+      <div class="slMore"><label class="f">Байршил</label><select id="slSt" class="inp"><option value="">Бүгд</option></select></div>
+      <div class="slMore"><label class="f">Касс</label><input id="slKs" class="inp" placeholder="Бүгд — кассчин…"></div>
+      <div class="slMore"><label class="f">Харилцагч</label><input id="slPt" class="inp" placeholder="Бүгд — нэр, код…"></div>
+      <div class="slMore"><label class="f">Барааны бүлэг</label><input id="slGr" class="inp" placeholder="Бүгд — бүлэг…"></div>
+      <div class="slMore"><label class="f">Ангилал</label><select id="slCa" class="inp"><option value="">Бүгд</option></select></div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button id="slGo" class="btn pri dgo">Харах</button><button id="slXl" class="btn" style="background:var(--ink);color:#fff;border-color:var(--ink)">Excel татах (Smart маягт)</button><button id="slClr" class="btn">Шүүлтүүр цэвэрлэх</button><span id="slMsg" class="small"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button id="slGo" class="btn pri dgo">Харах</button><button id="slMoreB" class="btn" type="button">➕ Бусад шүүлтүүр</button>
+      <label class="inl" style="margin:0 6px"><input type="checkbox" id="slGrp" checked> <b>Баримтаар бүлэглэх</b></label><button id="slExp" class="btn" type="button" title="Бүх баримтыг дэлгэх / хураах">⇕ Дэлгэх / хураах</button>
+      <button id="slXl" class="btn" style="background:var(--ink);color:#fff;border-color:var(--ink)">Excel татах (Smart маягт)</button><button id="slClr" class="btn">Шүүлтүүр цэвэрлэх</button><span id="slMsg" class="small"></span></div>
     <div class="kpi" id="slKpi" style="margin-top:8px"></div><div id="slTbl" class="scroll" style="margin-top:8px;max-height:560px;overflow:auto"></div></div>
   <div data-rsub="acc" class="card"><h2>Тайлан (Smart-тай ижил нэр, багана)</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--soft);border-radius:10px"><b class="small">Тайлангийн хугацаа:</b><span class="drng"><label class="small">Огноо</label><input type="date" class="dr1" id="rd1"><span>→</span><input type="date" class="dr2" id="rd2"></span><span id="rdInfo" class="small"></span></div>
@@ -1094,7 +1103,12 @@ function slOpts(){SLO.k=slOK();slCatOpts();const B=SLO.base||{grp:new Set(),sup:
 const slOK=()=>[PCAT?PCAT.length:0,(partList()||[]).length,(users||[]).length,SL.key,SL.lines.length].join('|');
 const slO=k=>{if(SLO.k!==slOK())slOpts();return SLO.o[k]};
 async function slEnsure(){if(!PCAT)await loadPCat();slOpts()}
-function slInit(){if(!$('slA').value){$('slA').value=$('slB').value=iso(new Date());
+function slInit(){if(!$('slMoreB').dataset.on){$('slMoreB').dataset.on=1;let more=false;try{more=localStorage.getItem('vivi-sl-more')==='1'}catch(e){}const setM=m=>{$('slCard').querySelector('.slf').classList.toggle('less',!m);$('slMoreB').textContent=m?'➖ Бусад шүүлтүүр нуух':'➕ Бусад шүүлтүүр'};setM(more);
+    $('slMoreB').onclick=()=>{more=!more;setM(more);try{localStorage.setItem('vivi-sl-more',more?'1':'0')}catch(e){}};
+    try{$('slGrp').checked=localStorage.getItem('vivi-sl-grp')!=='0'}catch(e){}$('slGrp').onchange=()=>{try{localStorage.setItem('vivi-sl-grp',$('slGrp').checked?'1':'0')}catch(e){}SLG.n=200;slDraw()};
+    $('slExp').onclick=()=>{SLG.allOpen=!SLG.allOpen;SLG.open=new Set();slDraw()};
+    $('slTbl').addEventListener('click',slTblClick)}
+  if(!$('slA').value){$('slA').value=$('slB').value=iso(new Date());
   $('slSt').innerHTML='<option value="">Бүгд</option>'+['FC','DR','NS','ON','YV'].map(k=>'<option value="'+k+'">'+esc(slStN(k))+'</option>').join('');slPend();
   const on=()=>slDraw();[['slPt','pt'],['slKs','ks'],['slIt','it'],['slGr','grp'],['slSu','sup'],['slBr','br']].forEach(([id,k])=>SLO['c_'+id]=combo(id,()=>slO(k),on,slEnsure))}
   slOpts();if(!PCAT)loadPCat().then(()=>{slOpts()}).catch(()=>{})}
@@ -1106,7 +1120,7 @@ async function slLoad(){const A=$('slA').value,B=$('slB').value>=$('slA').value?
     const out=[];L.forEach(sx=>{const pays=[...new Set((sx.payments||[]).map(p=>p.bank||p.form).filter(Boolean))].join(', '),part=[...new Set((sx.payments||[]).map(p=>p.partner).filter(Boolean))].join(', '),ret=sx.type==='return';
       (sx.lines||[]).forEach(l=>{const it=itRow(l.code)||{},name=l.code==='DELIVERY'?'Хүргэлт':(l.name||it.name||''),sup=l.sup||it.sup||'',grp=l.grp||it.grp||'',q=+l.qty||0,uc=costMap.has(l.code)?costMap.get(l.code):null;
         out.push({s:sx,code:l.code,name,sup,grp,brand:slBrand(name),cat:catOf(name).typ,st:sx.store,stN:sx.storeName||slStN(sx.store),ks:(sx.storeName||slStN(sx.store))+' · касс '+(sx.reg||'')+' · '+(sx.cashier||''),cashier:sx.cashier||'',part,pays,
-          base:+l.base||0,unit:q?Math.round((+l.sum||0)/q):0,qty:ret?0:q,ret:ret?-q:0,sum:+l.sum||0,cost:uc==null?null:uc*q,dept:slDeptName({code:l.code,sup,grp,name},sx.store)})})});
+          base:+l.base||0,unit:q?Math.round((+l.sum||0)/q):0,qty:ret?0:q,ret:ret?-q:0,sum:+l.sum||0,sq:ret?-Math.abs(q):Math.abs(q),disc:Math.round((+l.base||0)*(ret?-Math.abs(q):Math.abs(q))-(ret?-Math.abs(+l.sum||0):Math.abs(+l.sum||0))),cost:uc==null?null:uc*q,dept:slDeptName({code:l.code,sup,grp,name},sx.store)})})});
     SL={key:A+'|'+B,lines:out,src:SC.last};slOpts();slDraw();slPend()})}
 function slFilt(){const v=id=>$(id).value.trim().toLowerCase(),st=$('slSt').value,ks=v('slKs'),pt=v('slPt'),it=v('slIt'),gr=v('slGr'),su=v('slSu'),ca=$('slCa').value,br=v('slBr');
   const has=(a,b)=>!b||String(a||'').toLowerCase().includes(b);
@@ -1116,12 +1130,50 @@ function slDraw(){if(!SL.key){$('slMsg').textContent='Хугацаагаа со�
   const F=slFilt();SL.rows=F;const cc=can('cost'),rc=new Set(F.map(x=>x.s.uid||x.s.id)).size,T=k=>F.reduce((a,x)=>a+(+x[k]||0),0);
   $('slKpi').innerHTML=[['Баримт',rc.toLocaleString('en-US')],['Мөр',F.length.toLocaleString('en-US')],['Тоо хэмжээ',T('qty').toLocaleString('en-US')+(T('ret')?' <span class="small">буцаалт '+T('ret')+'</span>':'')],['Нийт дүн',money(T('sum'))],...(cc?[['Өртөг',money(T('cost'))]]:[])]
     .map(k=>'<div class="k"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
+  if($('slGrp').checked){slGroupDraw(F,cc);$('slMsg').textContent=SL.key.replace('|',' — ')+' · '+F.length+' / '+SL.lines.length+' мөр'+(SL.src?' · баримт: кэшээс '+fmtN(SL.src.cached)+', сангаас '+fmtN(SL.src.fresh):'');return}
   xtable('slTbl','sl',['№','Баримт','Огноо','Байршил','Харилцагч','Брэнд','Бэлтгэн нийлүүлэгч','Барааны код','Барааны бүлэг','Барааны нэр','Үндсэн үнэ','Касс үнэ','Тоо хэмжээ','Буцаалт','Тасаг','Касс','Нийт дүн','Цэвэр борлуулалт','Төлбөр',...(cc?['Өртөг']:[])],
     F.map((x,i)=>[i+1,x.s.id||'',dIso(x.s.date),x.stN,x.part,x.brand,x.sup,x.code,x.grp,x.name,x.base,x.unit,x.qty||null,x.ret||null,x.dept,x.cashier,x.sum,x.sum,x.pays,...(cc?[x.cost==null?null:Math.round(x.cost*100)/100]:[])]),{noSum:[0,10,11],limit:500});
   $('slMsg').textContent=SL.key.replace('|',' — ')+' · '+F.length+' / '+SL.lines.length+' мөр'+(SL.src?' · баримт: кэшээс '+fmtN(SL.src.cached)+', сангаас '+fmtN(SL.src.fresh):'')}
+/* 24.24 баримтаар бүлэглэсэн хүснэгт */
+const SLG={n:200,open:new Set(),allOpen:true,sort:'d',dir:-1};
+function slGroupDraw(F,cc){const G=new Map();F.forEach(x=>{const k=x.s.uid||x.s.id;let g=G.get(k);if(!g)G.set(k,g={s:x.s,L:[]});g.L.push(x)});
+  const sum=(L,k)=>L.reduce((a,x)=>a+(+x[k]||0),0),gs=[...G.values()].map(g=>({...g,q:sum(g.L,'sq'),t:sum(g.L,'sum'),d:sum(g.L,'disc'),c:g.L.some(x=>x.cost!=null)?sum(g.L,'cost'):null}));
+  const S={d:g=>g.s.iso||'',st:g=>g.s.storeName||'',no:g=>g.s.id||'',t:g=>g.t,q:g=>g.q};gs.sort((a,b)=>{const x=S[SLG.sort](a),y=S[SLG.sort](b);return (x<y?-1:x>y?1:0)*SLG.dir});
+  const H=[['','',''],['Огноо','d',''],['Байршил','st',''],['Барааны код','',''],['Барааны бүлэг','',''],['Бэлтгэн нийлүүлэгч','',''],['Брэнд','',''],['Ангилал','',''],['Барааны нэр','',''],['Үндсэн үнэ','','n'],['Хөнгөлөлт','','n'],['Тоо','q','n'],['Цэвэр борлуулалт','t','n'],...(cc?[['Өртөг','','n']]:[])],nc=H.length;
+  const ar=k=>SLG.sort===k?(SLG.dir>0?' ▲':' ▼'):'';
+  let h='<table class="slg" data-xe="1"><thead><tr>'+H.map(x=>'<th class="'+x[2]+'"'+(x[1]?' data-slsort="'+x[1]+'"':'')+'>'+x[0]+(x[1]?ar(x[1]):'')+'</th>').join('')+'</tr></thead><tbody>';
+  gs.slice(0,SLG.n).forEach((g,i)=>{const s=g.s,k=s.uid||s.id,op=SLG.allOpen?!SLG.open.has(k):SLG.open.has(k),ret=s.type==='return',pays=[...new Set((s.payments||[]).map(p=>p.bank||p.form).filter(Boolean))].join(', ');
+    h+='<tr class="gh'+(ret?' ret':'')+'" data-slg="'+esc(k)+'"><td colspan="'+(nc-(cc?4:3))+'">'+(op?'▾':'▸')+' Баримт: '+(i+1)+' · <span class="rno" data-rcp="'+esc(k)+'">'+esc(s.id||'')+'</span>'+(ret?' <span class="chip r">буцаалт</span>':'')+(s.exch?' <span class="chip b">солилт</span>':'')+
+      ' <span class="small" style="font-weight:500">· '+esc(s.storeName||slStN(s.store))+' · касс '+esc(s.reg||'')+' · '+esc(dIso(s.date))+' '+esc(String(s.time||'').slice(0,5))+' · '+esc(s.cashier||'')+(pays?' · '+esc(pays):'')+'</span></td>'+
+      '<td class="n">'+fmtN(g.d)+'</td><td class="n">'+fmtN(g.q)+'</td><td class="n">'+money(g.t)+'</td>'+(cc?'<td class="n">'+(g.c==null?'':fmtN(Math.round(g.c)))+'</td>':'')+'</tr>';
+    if(op)g.L.forEach(x=>{h+='<tr><td></td><td class="small">'+esc(String(s.time||'').slice(0,5))+'</td><td>'+esc(x.stN)+'</td><td class="mono">'+esc(x.code)+'</td><td>'+esc(x.grp)+'</td><td>'+esc(x.sup)+'</td><td>'+esc(x.brand)+'</td><td>'+esc(x.cat||'')+'</td><td>'+esc(x.name)+'</td>'+
+      '<td class="n">'+fmtN(x.base)+'</td><td class="n">'+(x.disc?fmtN(x.disc):'')+'</td><td class="n">'+fmtN(x.sq)+'</td><td class="n">'+fmtN(x.sum)+'</td>'+(cc?'<td class="n">'+(x.cost==null?'':fmtN(Math.round(x.cost)))+'</td>':'')+'</tr>'})});
+  const tq=sum(F,'sq'),tb=F.reduce((a,x)=>a+(+x.base||0)*x.sq,0);
+  h+='</tbody><tfoot><tr><td colspan="9">'+fmtN(gs.length)+' баримт · '+fmtN(F.length)+' мөр'+(gs.length>SLG.n?' (харуулсан '+fmtN(SLG.n)+')':'')+'</td><td class="n">'+fmtN(Math.round(tb))+'</td><td class="n">'+fmtN(sum(F,'disc'))+'</td><td class="n">'+fmtN(tq)+'</td><td class="n">'+money(sum(F,'sum'))+'</td>'+(cc?'<td class="n">'+fmtN(Math.round(sum(F.filter(x=>x.cost!=null),'cost')))+'</td>':'')+'</tr></tfoot></table>'+
+    (gs.length>SLG.n?'<div style="text-align:center;margin:8px"><button class="btn" data-slmore="1">Цааш (+200) — '+fmtN(gs.length-SLG.n)+' баримт үлдсэн</button></div>':'');
+  $('slTbl').innerHTML=h}
+function slTblClick(e){if(!$('slGrp').checked)return;const r=e.target.closest('[data-rcp]');if(r){e.stopPropagation();return rcpWin(r.dataset.rcp)}
+  const so=e.target.closest('[data-slsort]');if(so){const k=so.dataset.slsort;SLG.dir=SLG.sort===k?-SLG.dir:(k==='d'?-1:1);SLG.sort=k;return slDraw()}
+  if(e.target.closest('[data-slmore]')){SLG.n+=200;return slDraw()}
+  const g=e.target.closest('[data-slg]');if(g){const k=g.dataset.slg;SLG.open.has(k)?SLG.open.delete(k):SLG.open.add(k);slDraw()}}
+// Баримтын цонх (Smart «Барааны мэдээлэл» шиг): мөр, үндсэн үнэ, үнэ, тоо, үндсэн дүн, хөнгөлөлт, НӨАТ-гүй дүн, НӨАТ, нийт дүн + төлбөр, холбоотой буцаалт
+function rcpWin(k){const x0=SL.lines.find(x=>(x.s.uid||x.s.id)===k),s=x0?x0.s:(typeof sales!=='undefined'?sales.find(y=>y.uid===k):null);if(!s)return;
+  const ret=s.type==='return',sg=ret?-1:1,L=(s.lines||[]),rel=SL.lines.filter(x=>x.s!==s&&(x.s.refUid===s.uid||x.s.ref===s.id||s.refUid===x.s.uid)).map(x=>x.s).filter((v,i,a)=>a.indexOf(v)===i);
+  let tb=0,tt=0,tq=0;const rows=L.map(l=>{const it=itRow(l.code)||{},q=Math.abs(+l.qty||0),b=(+l.base||0)*q,t=Math.abs(+l.sum||0),nv=t/1.1;tb+=b;tt+=t;tq+=q;
+    return '<tr><td class="mono">'+esc(l.code)+'</td><td>'+esc(l.code==='DELIVERY'?'Хүргэлт':(l.name||it.name||''))+(l.pname?'<div class="small">'+esc(l.pname)+'</div>':'')+(l.promo==='gift'?' <span class="chip b">бэлэг</span>':'')+'</td><td class="n">'+fmtN(+l.base||0)+'</td><td class="n">'+fmtN(q?Math.round(t/q):0)+'</td><td class="n">'+fmtN(q)+'</td><td class="n">'+fmtN(b)+'</td><td class="n">'+(b-t?fmtN(Math.round(b-t)):'')+'</td><td class="n">'+fmtN(Math.round(nv*100)/100)+'</td><td class="n">'+fmtN(Math.round((t-nv)*100)/100)+'</td><td class="n"><b>'+fmtN(t)+'</b></td></tr>'}).join('');
+  const pays=(s.payments||[]).map(p=>'<div>'+esc(p.form||'')+(p.bank?' · '+esc(p.bank):'')+(p.partner?' · '+esc(p.partner):'')+(p.voucher?' · '+esc(p.voucher):'')+': <b>'+money(p.amount)+'</b></div>').join('');
+  $('pbox').innerHTML='<div class="rcw"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">🧾 '+esc(s.id||'')+(ret?' <span class="chip r">буцаалт</span>':'')+(s.exch?' <span class="chip b">солилт</span>':'')+'</h3><span style="flex:1"></span><button class="btn" id="rcwX">✕ Хаах</button></div>'+
+    '<div class="small" style="margin:6px 0 10px">'+esc(s.storeName||slStN(s.store))+' · касс '+esc(s.reg||'')+' · '+esc(dIso(s.date))+' '+esc(String(s.time||'').slice(0,8))+' · кассчин: <b>'+esc(s.cashier||'')+'</b>'+(s.ref?' · эх баримт: '+esc(s.ref):'')+(s.reason?' · шалтгаан: '+esc(s.reason):'')+(s.ebarimt?' · <span class="chip">И-баримт</span>':'')+'</div>'+
+    '<div class="scroll"><table><thead><tr><th>Код</th><th>Нэр</th><th class="n">Үндсэн үнэ</th><th class="n">Үнэ</th><th class="n">Тоо</th><th class="n">Үндсэн дүн</th><th class="n">Хөнгөлөлт</th><th class="n">НӨАТ-гүй дүн</th><th class="n">НӨАТ</th><th class="n">Нийт дүн</th></tr></thead><tbody>'+rows+'</tbody>'+
+    '<tfoot><tr><td>'+L.length+' мөр</td><td></td><td></td><td></td><td class="n">'+fmtN(tq)+'</td><td class="n">'+fmtN(tb)+'</td><td class="n">'+fmtN(Math.round(tb-tt))+'</td><td class="n">'+fmtN(Math.round(tt/1.1*100)/100)+'</td><td class="n">'+fmtN(Math.round((tt-tt/1.1)*100)/100)+'</td><td class="n">'+money(tt*sg)+'</td></tr></tfoot></table></div>'+
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><div><div class="small"><b>Төлбөр</b></div>'+(pays||'<span class="small">—</span>')+'</div>'+
+    (rel.length?'<div><div class="small"><b>Холбоотой баримт</b></div>'+rel.map(r=>'<div><span class="rno" data-rcp2="'+esc(r.uid||r.id)+'" style="color:var(--blue,#2563eb);text-decoration:underline;cursor:pointer">'+esc(r.id)+'</span> · '+(r.type==='return'?'буцаалт':'борлуулалт')+' · '+esc(dIso(r.date))+' · '+money(r.total)+'</div>').join('')+'</div>':'')+
+    '<span style="flex:1"></span><div style="display:flex;gap:6px;align-items:flex-end">'+(can('rcpt.del')?'<button class="btn warn" id="rcwDel">✕ Цуцлах</button>':'')+'</div></div></div>';
+  $('pm').classList.remove('hide');$('rcwX').onclick=pClose;$('pm').onclick=e=>{if(e.target===$('pm'))pClose()};
+  $('pbox').querySelectorAll('[data-rcp2]').forEach(a=>a.onclick=()=>rcpWin(a.dataset.rcp2));if($('rcwDel'))$('rcwDel').onclick=()=>askDelete(s)}
 async function slXlsx(){if(SL.key!==$('slA').value+'|'+$('slB').value)await slLoad();if(!SL.lines.length)return $('slMsg').textContent='Мөр алга';
   await withBusy('Excel бэлдэж байна…',async()=>{if(!window.ExcelJS)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-    const D=xtData('sl'),idx=new Set(D.L.map(r=>r[0]-1)),F=SL.rows.filter((x,i)=>idx.has(i)),cc=can('cost'),N=cc?20:19;
+    const D=$('slGrp').checked?null:xtData('sl'),idx=D?new Set(D.L.map(r=>r[0]-1)):null,F=D?SL.rows.filter((x,i)=>idx.has(i)):SL.rows,cc=can('cost'),N=cc?20:19;
     const flt=[$('slSt').value&&slStN($('slSt').value),$('slKs').value,$('slPt').value,$('slIt').value,$('slGr').value,$('slSu').value,$('slCa').value,$('slBr').value].filter(Boolean).join(' · ');
     const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet',{views:[{state:'frozen',ySplit:2}]});
     ws.columns=[10,12,11,13,14,10,25,15,15,30,10,10,9,9,22,13,12,14,16,13].slice(0,N).map(w=>({width:w}));
