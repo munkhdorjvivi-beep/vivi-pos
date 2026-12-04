@@ -7288,7 +7288,15 @@ function wdColsDraw(err){ const X = WDX, el = $('#wd-cols'); if (!X || !el) retu
   el.querySelectorAll('[data-wdc]').forEach(x => x.onchange = () => { X.cols[x.dataset.wdc] = +x.value; wdColsParse(); });
   const ok = $('#wd-colok'); if (ok) ok.onclick = () => { if (!WD) return; WD.colOk = true; const a = $('#wd-posfix'), b = $('#wd-posnew'), u = $('#wd-posup'); if (a) WD.posFix = a.checked; if (b) WD.posNew = b.checked; if (u) WD.posUp = u.checked; wdColsDraw(''); wdPreview(); };
   wdPosDraw(); }
-function wdPosRows(W){ return Object.entries(W.eans || {}).map(([e, k]) => { const it = W.items[k]; return {e, kas: it.p || 0, base: it.bp || 0, n: it.n || '', m: it.m || '', s: it.s || '', b: it.b || '', sup: it.sp || ''}; }); }
+// POS-ын барааны бүлэг (каталогийн нэрстэй ижил) — Excel-ийн «Хэлтэс», «Хүйс», «Ангилал»-аас; 1+1 «том хүний хувцас хамаарахгүй» үүгээр ажиллана
+function wdPosGrp(it){ const hd = String(it.hd || '').toLowerCase(), g = String(it.g || '').toLowerCase(), c = (String(it.c || '') + ' ' + String(it.ag2 || '')).toLowerCase(), hg = hd + ' ' + g;
+  if (/гэрийн|гэр ахуй|home/.test(hg)) return 'Гэр ахуй1';
+  if (/гутал|shoe/.test(c)) return 'Гутал'; if (/цүнх|bag/.test(c) && !/хувцас/.test(hd)) return 'Цүнх';
+  if (/дагалдах|accessor/.test(hd + ' ' + c)) return 'Аксессуаp';
+  if (/хүүхд|хүүхэд|kids|baby|нярай|охид|хөвгүүд|тийнэйжер/.test(hg)) return 'Хүүхдийн хувцас';
+  if (/эмэгтэй|эрэгтэй|women|men|unisex/.test(hg)) return 'Хувцас.';
+  return ''; }
+function wdPosRows(W){ return Object.entries(W.eans || {}).map(([e, k]) => { const it = W.items[k]; return {e, kas: it.p || 0, base: it.bp || 0, n: it.n || '', m: it.m || '', s: it.s || '', b: it.b || '', sup: it.sp || '', grp: wdPosGrp(it)}; }); }
 const wdPosApi = () => { try{ return window.parent !== window && window.parent.posLppPriceCheck ? window.parent : null; }catch(e){ return null; } };
 async function wdPosCheck(){ const W = WD; if (!W) return; const P = wdPosApi(); if (!P){ W.pos = {off: true}; wdPosDraw(); return; } W.pos = {loading: true}; wdPosDraw();
   try{ const r = await P.posLppPriceCheck(wdPosRows(W)); if (WD === W){ W.pos = r; wdPosDraw(); } }catch(e){ if (WD === W){ W.pos = {err: e.message || String(e)}; wdPosDraw(); } } }

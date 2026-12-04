@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.20">
+<meta name="vivi-ver" content="24.21">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2897,7 +2897,7 @@ window.posLppPriceApply=async({name,file,rows,fix,fixUp,addNew})=>{const C=await
       await spPut(p,pr);out.fixed=out.dn+(out.up||0);out.kept=(C.sameL||[]).length;out.list=p.name;await auditCfg('pricelist_lpp',{by,id:p.id,name:p.name,n:p.n,file:p.file,ex:C.ch.slice(0,20).map(x=>x.e+':'+x.cur+'→'+x.kas).join(' ')}).catch(()=>{})}
     if(addNew&&C.nw.length){if(!C.canNew)throw new Error('шинэ бараа бүртгэх эрх алга');
       for(let i=0;i<C.nw.length;i+=400){const b=db.batch();C.nw.slice(i,i+400).forEach(x=>{const base=Math.round(+x.base||+x.kas),price=Math.round(+x.kas);
-          b.set(db.collection('pos_items').doc(x.e),{code:x.e,bc:x.e,name:String(x.n||x.e).slice(0,120),model:x.m||'',size:x.s||'',sup:x.sup||'',grp:x.b||'',base,price,active:true,isNew:true,created:at,updated:at,by,hist:[{at,by,base,price,note:'LPP: '+(name||file||'')}]})});
+          b.set(db.collection('pos_items').doc(x.e),{code:x.e,bc:x.e,name:String(x.n||x.e).slice(0,120),model:x.m||'',size:x.s||'',sup:x.sup||'',grp:x.grp||x.b||'',base,price,active:true,isNew:true,created:at,updated:at,by,hist:[{at,by,base,price,note:'LPP: '+(name||file||'')}]})});
         await b.commit();out.added+=Math.min(400,C.nw.length-i)}
       await auditCfg('item_lpp_new',{by,n:out.added,name:name||file||''}).catch(()=>{})}}
   catch(e){out.err=e.message||String(e)}return out};
@@ -3473,7 +3473,8 @@ function editPromo(i){
   '<div id="e_pricew"><label class="f">Шинэ үнэ, нэг ширхэг (₮)</label><input type="number" id="e_price" value="'+(p.price||'')+'"></div>'+
   '<div id="e_amtw"><label class="f">Хөнгөлөх дүн, нэг ширхэгт (₮)</label><input type="number" id="e_amt" value="'+(p.amount||'')+'"></div>'+
   '<div id="e_autow"><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="e_auto" '+(p.auto?'checked':'')+'> Кассчин сонгохгүй — сагсанд автоматаар 0 ₮ болно</label><div class="small">Сонгоогүй үед бараа ердийн кассын үнээр орж, кассчин «Бэлэг болгох» товчоор 0 ₮ болгоно (бараа худалдаанд ч зарагдана).</div></div>'+
-  '<div id="e_samew"><label class="f">Ижил үнэтэй 2+ ширхэгт хөнгөлөх хувь (0 = үгүй)</label><input type="number" id="e_same" value="'+p.samePct+'"></div>'+
+  '<div id="e_samew"><label class="inl" style="margin-top:8px"><input type="checkbox" id="e_peq" '+(p.peq||i==null?'checked':'')+'> <b>Ижил үнэтэй бараа ч хос болно</b></label><div class="small" style="opacity:.75;margin-top:3px">Касс сагсны 1+1 барааг үнээр нь буурахаар эрэмбэлээд <b>үнэтэй тал нь төлнө, хямд тал нь үнэгүй</b> (2 ижил үнэтэй бол нэг нь үнэгүй; 3 бол 2 төлж хамгийн хямд 1 үнэгүй). Кассчин сонгохгүй — автоматаар.</div>'+
+  '<div id="e_samepw"><label class="f">Ижил үнэтэй 2+ ширхэгт хөнгөлөх хувь (0 = үгүй)</label><input type="number" id="e_same" value="'+p.samePct+'"></div></div>'+
   '<div><label class="f">Эхлэх огноо</label><input type="date" id="e_start" value="'+p.start+'"></div>'+
   '<div><label class="f">Дуусах огноо</label><input type="date" id="e_end" value="'+p.end+'"><label class="inl"><input type="checkbox" id="e_noend" '+(p.end?'':'checked')+'> Дуусах огноогүй</label><div class="small" style="opacity:.75;margin-top:3px">Эхлэх өдрийн 00:00-аас дуусах өдрийн 23:59 хүртэл хүчинтэй. «Дуусах огноогүй» бол өөрөө зогсоох хүртэл.</div></div></div>'+
   '<div id="e_plw"><label class="f">Үнийн жагсаалт: мөр бүрт «баркод шинэ_үнэ»</label><textarea id="e_pl" rows="6">'+esc(Object.entries(p.prices||{}).map(x=>x[0]+'\t'+x[1]).join('\n'))+'</textarea>'+
@@ -3487,6 +3488,8 @@ function editPromo(i){
   '<div class="small" style="opacity:.75;margin-top:3px">Барааны нэрээр ангилна (тайлангийн «Ангилал»-тай ижил). Сонгоогүй бол бүх насны бараа. Жишээ: «LPP насанд хүрэгчдийн хямдрал» — нийлүүлэгч ORION + Network 360, энд зөвхөн «Том хүн».</div>'+
   '<div style="margin-top:6px"><button class="btn" id="e_cnt" type="button" style="min-height:32px;padding:2px 12px">🔎 Хэдэн бараа хамрах вэ?</button> <span id="e_cntm" class="small"></span></div></div>'+
   '<div id="e_exw" style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px"><label class="f" style="margin-top:0">Үл хамаарах бараа (урамшуулал эдгээрт хэрэглэгдэхгүй)</label>'+
+  '<label class="inl"><input type="checkbox" id="e_exad" '+(p.exAd?'checked':'')+'> <b>👔 Том хүний хувцас хамаарахгүй</b> (хүүхдийн хувцас, аксессуар, гутал, цүнх, гэр ахуй — хамаарна)</label>'+
+  '<div class="small" style="opacity:.75;margin:2px 0 6px 24px">Барааны бүлэг <input id="e_adgrp" value="'+esc((p.adGrp||['Хувцас.']).join(', '))+'" style="width:160px;min-height:26px;padding:2px 6px"> бол хасна (нэрэнд «хүүхэд/охид/хөвгүүд» байвал үлдээнэ). Бүлэг нь каталогийн бүлэг биш (жишээ нь брэнд) бол нэрээр — «эмэгтэй/эрэгтэй/unisex» хасна.</div>'+
   '<label class="inl"><input type="checkbox" id="e_exo" '+(p.exOther?'checked':'')+'> Өөр идэвхтэй урамшуулалтай бараа (1+1, тусгай үнэ, үнийн жагсаалт, хувийн хөнгөлөлт) — тэр урамшууллаараа үлдэнэ</label>'+
   '<div class="small" style="margin-top:6px">Үл хамаарах нийлүүлэгч</div>'+(sups.length?chks('xsup',sups.map(x=>[x,x]),p.exSup||[]):'<div class="small">—</div>')+
   '<div class="small" style="margin-top:6px">Үл хамаарах барааны код (мөр бүрт нэг)</div><textarea id="e_excl" rows="4">'+esc((p.excl||[]).join('\n'))+'</textarea>'+
@@ -3497,14 +3500,20 @@ function editPromo(i){
   '<div id="e_msg" class="small hot" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+(i==null?'':'<button class="btn warn" id="e_del" style="margin-right:auto">Устгах</button>')+'<button class="btn" id="e_c">Болих</button><button class="btn pri" id="e_ok">Хадгалах</button></div>';
   $('pm').classList.remove('hide');$('e_type').value=p.type;
   const TD={pct:'Кассын үнээс хувиар хасна. Жишээ: 50 → 35 900 ₮ бараа 17 950 ₮.',price:'Хамрах бараа бүгд нэг тогтмол үнээр зарагдана. Жишээ: 9 900 ₮.',amount:'Кассын үнээс тогтмол дүн хасна. Жишээ: −5 000 ₮.',plist:'Бараа бүрт өөр шинэ үнэ. Excel оруулаад аль багана код, аль багана урамшууллын үнэ болохыг сонгоно — систем одоогийн кассын үнэтэй тулгаж харуулна (эсвэл доор мөр бүрт «баркод үнэ»). Касс үнийг хэзээ ч өсгөхгүй.',pair:'1+1: хоёр бараанаас хямд нь үнэгүй. Ижил үнэтэй бол хоёуланд нь доорх хувиар хөнгөлнө.',gift:'Сонгосон бараа бэлэг (0 ₮). Кассчин «Бэлэг болгох» дарна, эсвэл автоматаар.'};
-  const sync=()=>{const ty=$('e_type').value;$('e_tdesc').textContent=TD[ty]||'';$('e_pctw').classList.toggle('hide',ty!=='pct');$('e_pricew').classList.toggle('hide',ty!=='price');$('e_plw').classList.toggle('hide',ty!=='plist');$('e_scw').classList.toggle('hide',ty==='plist');$('e_amtw').classList.toggle('hide',ty!=='amount');$('e_samew').classList.toggle('hide',ty!=='pair');$('e_autow').classList.toggle('hide',ty!=='gift');$('e_exw').classList.toggle('hide',ty==='gift'||ty==='plist');$('e_end').disabled=$('e_noend').checked;if($('e_noend').checked)$('e_end').value='';$('e_scope').classList.toggle('hide',$('e_all').checked)};
-  ['e_type','e_noend','e_all'].forEach(id=>$(id).onchange=sync);sync();
+  const sync=()=>{const ty=$('e_type').value;$('e_tdesc').textContent=TD[ty]||'';$('e_pctw').classList.toggle('hide',ty!=='pct');$('e_pricew').classList.toggle('hide',ty!=='price');$('e_plw').classList.toggle('hide',ty!=='plist');$('e_scw').classList.toggle('hide',ty==='plist');$('e_amtw').classList.toggle('hide',ty!=='amount');$('e_samew').classList.toggle('hide',ty!=='pair');if($('e_peq'))$('e_samepw').classList.toggle('hide',$('e_peq').checked);$('e_autow').classList.toggle('hide',ty!=='gift');$('e_exw').classList.toggle('hide',ty==='gift'||ty==='plist');$('e_end').disabled=$('e_noend').checked;if($('e_noend').checked)$('e_end').value='';$('e_scope').classList.toggle('hide',$('e_all').checked)};
+  ['e_type','e_noend','e_all','e_peq'].forEach(id=>$(id).onchange=sync);sync();
   // хамрах барааны тоо — каталогоос (маягт дээрх одоогийн сонголтоор)
   $('e_cnt').onclick=()=>{if(!PCAT||!PCAT.length)return $('e_cntm').textContent='Барааны жагсаалт ачаалагдаагүй';
     const all=$('e_all').checked,su=new Set(chkd('sup')),gr=new Set(chkd('grp')),cd=new Set($('e_codes').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)),ag=chkd('age'),xs=new Set(chkd('xsup')),xc=new Set(($('e_excl')?$('e_excl').value:'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean)),A={};let n=0;
+    const exAd=$('e_exad')&&$('e_exad').checked,adG=($('e_adgrp')?$('e_adgrp').value:'Хувцас.').split(',').map(x=>x.trim()).filter(Boolean),KG=new Set(catLists.grps.filter(g=>!adG.includes(g)&&!/^(sinsay|reserved|cropp|house|mohito|lpp)/i.test(g)));
+    const adult=(nm,grp)=>{const a=catOf(nm).age;if(adG.includes(grp))return a!=='Хүүхэд';if(KG.has(grp))return false;return a==='Том хүн'};
+    const G={},L=[];let xa=0;
     PCAT.forEach(r=>{const code=r[0],bc=String(r[1]||''),sup=r[5]||'',grp=r[6]||'';if(!(all||su.has(sup)||gr.has(grp)||cd.has(code)||(bc&&cd.has(bc))))return;if(xs.has(sup)||xc.has(code)||(bc&&xc.has(bc)))return;
-      const a=catOf(r[2]).age;A[a]=(A[a]||0)+1;if(!ag.length||ag.length===3||ag.includes(a))n++});
-    $('e_cntm').innerHTML='<b>'+fmtN(n)+'</b> бараа (код) хамрана · сонгосон нийлүүлэгч/бүлгийн дотор: '+['Том хүн','Хүүхэд','Тодорхойгүй'].map(k=>k+' '+fmtN(A[k]||0)).join(' · ')};
+      const a=catOf(r[2]).age;if(ag.length&&ag.length<3&&!ag.includes(a))return;if(exAd&&adult(r[2],grp)){xa++;return}
+      A[a]=(A[a]||0)+1;n++;G[grp||'—']=(G[grp||'—']||0)+1;const cs=can('cost')?costMap.get(code):null;L.push([code,bc&&bc!==code?bc:'',r[2]||'',sup,grp,a,+r[4]||0,cs==null?'':Math.round(cs),cs&&+r[4]?Math.round((+r[4]-2*cs)/(+r[4])*1000)/10:''])});
+    $('e_cntm').innerHTML='<b>'+fmtN(n)+'</b> бараа (код) хамрана · '+['Хүүхэд','Том хүн','Тодорхойгүй'].map(k=>k+' '+fmtN(A[k]||0)).join(' · ')+(exAd?' · <span class="hot">том хүний хувцас хассан: '+fmtN(xa)+'</span>':'')+
+      '<br>Бүлгээр: '+Object.entries(G).sort((a,b)=>b[1]-a[1]).map(([g,k])=>esc(g)+' '+fmtN(k)).join(' · ')+' <button class="btn" type="button" id="e_cntx" style="min-height:28px;padding:1px 10px">⬇ Excel жагсаалт</button>';
+    $('e_cntx').onclick=async()=>{await xlsx();const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['Код','Баркод','Нэр','Нийлүүлэгч','Бүлэг','Нас','Кассын үнэ','Өртөг','Ашиг % (1+1: 2 ширхэг = 1 үнэ)']].concat(L));ws['!cols']=[{wch:16},{wch:16},{wch:48},{wch:24},{wch:16},{wch:12},{wch:11},{wch:9},{wch:12}];XLSX.utils.book_append_sheet(wb,ws,'Хамрах бараа');XLSX.writeFile(wb,'1plus1_hamrah_baraa_'+todayIso()+'.xlsx')}};
   $('e_file').onchange=async()=>{const f=$('e_file').files[0];if(!f)return;$('e_fmsg').textContent='Уншиж байна…';
     try{const pr=await readPl(f);
       if(pr.n&&$('e_type').value!=='pct'&&$('e_type').value!=='amount'){$('e_type').value='plist';sync();$('e_pl').value=Object.entries(pr.m).map(x=>x[0]+'\t'+x[1]).join('\n');$('e_plmsg').innerHTML='Файлд код + үнэ байсан тул «Үнийн жагсаалт» төрөлд шилжүүллээ. '+plMsg(pr);$('e_fmsg').textContent='';return}
@@ -3525,14 +3534,14 @@ function editPromo(i){
     try{const L=promos.slice();const old=L.splice(i,1)[0];await save(L,'promo_delete',{by:auth.currentUser.email,promo:old});pClose()}catch(e){$('e_msg').textContent='Алдаа: '+(e.code||e)}};
   $('e_ok').onclick=async()=>{
     const n={id:p.id,name:$('e_name').value.trim(),type:$('e_type').value,pct:0,samePct:0,all:$('e_all').checked,suppliers:chkd('sup'),groups:chkd('grp'),codes:[...new Set($('e_codes').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))],start:$('e_start').value,end:$('e_noend').checked?'':$('e_end').value,stores:chkd('st'),active:$('e_act').checked,solo:$('e_solo').checked};if(n.type==='gift'&&$('e_auto').checked)n.auto=true;{const ag=chkd('age');if(ag.length&&ag.length<3)n.age=ag}
-    if(n.type!=='gift'&&n.type!=='plist'){n.excl=[...new Set($('e_excl').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];n.exSup=chkd('xsup');n.exOther=$('e_exo').checked}
+    if(n.type!=='gift'&&n.type!=='plist'){n.excl=[...new Set($('e_excl').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];n.exSup=chkd('xsup');n.exOther=$('e_exo').checked;if($('e_exad').checked){n.exAd=true;n.adGrp=$('e_adgrp').value.split(',').map(x=>x.trim()).filter(Boolean);if(!n.adGrp.length)n.adGrp=['Хувцас.'];n.kg=[...new Set(catLists.grps)].filter(g=>!n.adGrp.includes(g)&&!/^(sinsay|reserved|cropp|house|mohito|lpp)/i.test(g))}}
     const err=m=>{$('e_msg').textContent=m};
     if(!n.name)return err('Нэр оруулна уу');
     if(n.type==='pct'){n.pct=Number($('e_pct').value);if(!(n.pct>0&&n.pct<=100))return err('Хөнгөлөлтийн хувь 1–100 байна')}
     else if(n.type==='price'){n.price=Math.round(Number($('e_price').value));if(!(n.price>=0&&$('e_price').value!==''))return err('Шинэ үнэ оруулна уу')}
     else if(n.type==='amount'){n.amount=Math.round(Number($('e_amt').value));if(!(n.amount>0))return err('Хөнгөлөх дүн оруулна уу')}
     else if(n.type==='plist'){const r=parsePl($('e_pl').value);if(r.bad.length)return err('Буруу мөр: '+r.bad.slice(0,10).join(', ')+(r.bad.length>10?'…':''));if(!Object.keys(r.m).length)return err('Үнийн жагсаалт хоосон байна');n.prices=r.m;n.codes=[];n.suppliers=[];n.groups=[];n.all=false}
-    else if(n.type==='pair'){n.samePct=Number($('e_same').value)||0;if(n.samePct<0||n.samePct>100)return err('Хувь 0–100 байна')}
+    else if(n.type==='pair'){n.peq=$('e_peq').checked;n.samePct=n.peq?0:(Number($('e_same').value)||0);if(n.samePct<0||n.samePct>100)return err('Хувь 0–100 байна')}
     else if(n.all)return err('Бэлэг урамшууллыг «Бүх бараа»-нд тохируулах боломжгүй');
     if(!n.start)return err('Эхлэх огноо оруулна уу');
     if(!$('e_noend').checked&&!n.end)return err('Дуусах огноо оруулах эсвэл «Дуусах огноогүй»-г сонгоно уу');
