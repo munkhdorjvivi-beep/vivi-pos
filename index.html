@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.13">
+<meta name="vivi-ver" content="9.14">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -1699,8 +1699,10 @@ async function userElsewhere(name){if(!(fb.ready&&fb.user&&navigator.onLine&&dev
 // Нэг дэлгүүрт нэг касс № зөвхөн нэг компьютер дээр — давхар бол баримтын дугаар давхардана
 const DEVID=store.get('devid',null)||(()=>{const v=uuid();store.set('devid',v);return v})();
 // өөр компьютер дээрх нээлттэй ээлж: (1) энэ касс № дээр, (2) энэ кассчин (нэг хүн хоёр ээлжтэй бол бэлэн мөнгөний хариуцлага холилдоно)
+// 9.14: «хаягдсан» нээлттэй ээлж — тэр компьютер эсвэл тэр касс № дээр хойно нь өөр ээлж нээгдсэн бол хуучин нь үнэндээ дууссан (хаалт үүлэнд хүрээгүй, хөтөч цэвэрлэгдсэн г.м.) — саад болгохгүй
+function shiftLive(all){const t=h=>String(h.opened||'');return all.filter(h=>!h.closed&&h.dev&&!all.some(x=>x!==h&&t(x)>t(h)&&(x.dev===h.dev||(String(x.reg)===String(h.reg)&&x.store===h.store))))}
 async function regBusy(){if(!(fb.ready&&fb.user&&navigator.onLine))return null;
-  try{const r=await fb.db.collection('pos_shifts').where('store','==',S.user.store).get(),L=r.docs.map(d=>d.data()).filter(h=>!h.closed&&h.dev&&h.dev!==DEVID);
+  try{const r=await fb.db.collection('pos_shifts').where('store','==',S.user.store).get(),L=shiftLive(r.docs.map(d=>d.data())).filter(h=>h.dev!==DEVID);
     const reg=L.find(h=>String(h.reg)===String(S.user.reg)),me=L.find(h=>h.openedBy&&h.openedBy===S.user.name);return reg?{...reg,kind:'reg'}:me?{...me,kind:'me'}:null}catch(e){return null}}
 function regChange(){openModal('<h2>Энэ компьютерийн касс №</h2><div class="small">'+esc(STORES[S.user.store])+' дэлгүүрт өөр компьютер ашиглаагүй дугаарыг сонгоно.</div><label>Касс №</label><select id="rgN">'+[1,2,3,4,5,6,7,8,9].map(n=>'<option'+(String(n)===String(S.user.reg)?' selected':'')+'>'+n+'</option>').join('')+'</select><div class="rowbtn"><button id="rgC">Болих</button><button class="pri" id="rgO">Хадгалах</button></div>',true);
   $('rgC').onclick=closeModal;$('rgO').onclick=()=>{const b=device.reg;device={...device,reg:$('rgN').value};store.set('device',device);log('device_reg',{before:b,reg:device.reg});S.user.reg=device.reg;S.shift=store.get('shift_'+S.user.store+'-'+S.user.reg,null);closeModal();applyDevice();header();if(S.shift){show('sale');render()}else flash('Касс № '+device.reg+' болголоо — ээлжээ нээнэ үү')}}
@@ -1736,6 +1738,8 @@ $('sGo').onclick=async()=>{
   shiftOpenNow()};
 function shiftOpenNow(){
   const d=now();S.shift={dev:DEVID,id:S.user.store+'-'+S.user.reg+'-'+d.getFullYear()+pad(d.getMonth()+1,2)+pad(d.getDate(),2)+'-'+pad(d.getHours(),2)+pad(d.getMinutes(),2),opened:d.toISOString(),openedBy:S.user.name,float:num($('sFloat').value)};
+  // 9.14: нэг минутад хаагдаад шинээр нээгдвэл id давхардаж «аль хэдийн хаагдсан» болдог байсан — секунд нэмнэ
+  if(store.get('shifts',[]).some(h=>h.id===S.shift.id))S.shift.id+=pad(d.getSeconds(),2);
   store.set('shift_'+S.user.store+'-'+S.user.reg,S.shift);shiftOut({...S.shift,store:S.user.store,reg:S.user.reg});log('shift_open',{id:S.shift.id,float:S.shift.float});header();show('sale');render();$('scan').focus();
 };
 function logout(){if(S.cart.length)return flash('Эхлээд баримтаа дуусгах эсвэл түр хадгална уу');S.user=null;devBeat();applyDevice();fillCashiers();show('login');$('lCash').focus();if(updVer)updGo()}
