@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.26">
+<meta name="vivi-ver" content="24.27">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -774,8 +774,8 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   </div>
 </section>
 <section class="pnl" data-panel="vch" hidden>
-  <div class="card" id="vrDec" style="margin-bottom:12px;border:2px solid var(--red)" hidden><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🎫 Маркетингийн ваучер хүсэлт <span id="vrDecN" class="hot"></span></h2><label class="inl small"><input type="checkbox" id="vrDecAll" onchange="vrDecDraw()"> Бүгдийг (шийдсэн)</label></div>
-    <div class="small" style="margin-bottom:6px">«Нээх» → ваучерын кодуудыг оруулж (гараар, сканнераар, Excel) батлахад ваучер бүртгэгдэнэ, маркетингт кодууд очно. Эсвэл шалтгаантай татгалзана.</div><div class="scroll" id="vrDecT" style="max-height:360px;overflow:auto"></div></div>
+  <div class="card" id="vrDec" style="margin-bottom:12px;border:2px solid var(--red)" hidden><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><h2 style="margin:0;flex:1">🎫 Маркетингийн ваучер хүсэлт <span id="vrDecN" class="hot"></span></h2><label class="inl small"><input type="checkbox" id="vrDecAll" onchange="vrDecDraw()"> Бүгдийг (архив)</label><button class="btn" id="vrDecXl" style="min-height:30px;padding:2px 10px">⬇ Excel</button></div>
+    <div class="small" style="margin-bottom:6px">Дараалал: маркетинг хүсэлт гаргана → <b>захирал батална</b> (эсвэл «✅ Ваучерын хүсэлт батлах» эрхтэй хүн) → нягтлан «Нээх» дарж ваучерын кодуудыг оруулна (гараар, сканнераар, Excel) — ваучер бүртгэгдэж, маркетингт кодууд очно. Аль ч шатанд шалтгаантай татгалзана. Хэн, хэзээ баталсан нь «Бүгдийг (архив)»-т, Excel-д.</div><div class="scroll" id="vrDecT" style="max-height:360px;overflow:auto"></div></div>
   <div class="card" style="margin-bottom:12px"><h2>1. Ваучер бүртгэх (заавал биш)</h2>
     <div class="small" style="margin:-4px 0 8px">Касс дээр бүртгэлгүй ваучер ирэхэд кассчин ваучер дээрх <b>код, дүн, хугацааг</b> оруулж өөрөө бүртгэнэ. Хэвлэсэн ваучеруудаа урьдчилан энд бүртгэвэл кассчин зөвхөн код оруулна (дүнг буруу бичих эрсдэлгүй).</div>
     <div class="frm"><div><label class="f">Ваучерын код *</label><input id="vcCode" class="inp" autocomplete="off"></div><div><label class="f">Дүн (₮) *</label><input id="vcFace" class="inp" inputmode="numeric" placeholder="100000"></div>
@@ -5734,6 +5734,19 @@ function drawGd(){gdBadges();if(!$('gdList'))return;$('gdNew').classList.toggle(
 $('gdF').onchange=()=>{drawGd.pick=1;drawGd()};$('gdNew').onclick=()=>gdEdit(null);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(b&&!e.target.closest('#pbox')){e.preventDefault();gdOpen(b.dataset.gd)}if(e.target.closest('#gdBan')){showTab('guide',true);gSub('gd');const u=gdUnread();if(u.length)gdOpen(u[0].id)}});
 const gdTxt=t=>esc(t||'').replace(/\n/g,'<br>');
+// 24.27 удирдамжийн хавсралт: pos_guide_files/{fid}_{i} {fid,i,n,d(base64 600КБ)}; g.files=[{fid,name,type,size,kind,n}]
+const GDF={cache:new Map(),CH:600*1024,MAXF:8*1024*1024,MAXN:15,col:()=>db.collection('pos_guide_files'),
+  async up(f,prog){const fid='gf'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),n=Math.max(1,Math.ceil(f.blob.size/GDF.CH));
+    for(let i=0;i<n;i++){const d=await CHAT.b64(f.blob.slice(i*GDF.CH,(i+1)*GDF.CH));await GDF.col().doc(fid+'_'+i).set({fid,i,n,d});prog&&prog()}
+    GDF.cache.set(fid,URL.createObjectURL(f.blob));return {fid,name:f.name,type:f.type||'application/octet-stream',size:f.blob.size,kind:f.kind,n}},
+  async del(f){for(let i=0;i<(f.n||1);i++)await GDF.col().doc(f.fid+'_'+i).delete().catch(()=>{})},
+  async load(f){if(GDF.cache.has(f.fid))return GDF.cache.get(f.fid);const P=[];for(let i=0;i<f.n;i++)P.push(GDF.col().doc(f.fid+'_'+i).get());const S=await Promise.all(P);
+    const parts=S.map(x=>{const b=atob((x.exists&&x.data().d)||''),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);return u});
+    const url=URL.createObjectURL(new Blob(parts,{type:f.type}));GDF.cache.set(f.fid,url);return url},
+  html(F){return (F||[]).length?'<div style="margin-top:10px"><b>📎 Хавсралт ('+F.length+')</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+F.map((f,i)=>f.kind==='image'?'<img data-gdf="'+i+'" title="'+esc(f.name)+'" alt="" style="max-width:160px;max-height:160px;border-radius:8px;background:#e9ebef;min-width:80px;min-height:60px;cursor:zoom-in;object-fit:cover">':'<button type="button" class="btn" data-gdf="'+i+'">📄 '+esc(f.name)+' · '+CHAT.kb(f.size)+'</button>').join('')+'</div></div>':''},
+  bind(el,F){if(!el||!(F||[]).length)return;el.querySelectorAll('img[data-gdf]').forEach(im=>GDF.load(F[+im.dataset.gdf]).then(u=>im.src=u).catch(()=>im.alt='ачаалсангүй'));
+    el.querySelectorAll('[data-gdf]').forEach(b=>b.onclick=async e=>{e.preventDefault();const f=F[+b.dataset.gdf];if(b.tagName==='IMG'){if(!b.src)return;const z=document.createElement('div');z.className='chzoom';z.innerHTML='<img src="'+b.src+'">';z.onclick=()=>z.remove();document.body.appendChild(z);return}
+      const old=b.textContent;b.textContent='Ачаалж байна…';try{const u=await GDF.load(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}catch(err){alert('Татаж чадсангүй: '+(err.code||err.message||err))}b.textContent=old})}};
 // Удирдамжийн агуулга (самбар, хэвлэх, касс — ижил загвар)
 function gdHtml(g,pr){const li=L=>(L||[]).filter(Boolean).length?'<ol style="margin:4px 0 8px 18px;padding:0">'+L.filter(Boolean).map(x=>'<li>'+gdTxt(x)+'</li>').join('')+'</ol>':'';
   const P=(g.promos||[]).map(id=>promos.find(p=>p.id===id)).filter(Boolean),bd=pr?'1px solid #000':'1px solid var(--line)';
@@ -5761,7 +5774,7 @@ function gdOpen(id){const g=GD[id];if(!g)return;const me=gdKey(gdMe()),mine=(g.p
     '<div class="small" style="margin-bottom:8px">'+(g.createdBy?'Бичсэн: '+esc(g.createdBy)+' · ':'')+(g.sentAt?'батлуулахаар илгээсэн '+esc(lt(g.sentAt))+' · ':'')+(g.pubAt?'кассуудад '+esc(lt(g.pubAt)):'')+'</div>'+
     (g.ret&&g.status==='draft'?'<div style="padding:6px 8px;background:#fff4e5;border-radius:8px;margin-bottom:6px">↩ Буцаасан: '+esc(g.ret.by||'')+' · '+esc(lt(g.ret.at))+' — <b>'+esc(g.ret.note||'')+'</b></div>':'')+
     (W.length?'<div class="hot small" style="margin-bottom:6px">⚠ Кассын урамшуулал удирдамжтай таарахгүй: '+W.map(esc).join(' · ')+'</div>':'')+
-    '<div style="background:var(--soft);border-radius:10px;padding:12px 14px;max-height:46vh;overflow:auto;line-height:1.5">'+gdHtml(g)+'</div>'+
+    '<div id="gd_body" style="background:var(--soft);border-radius:10px;padding:12px 14px;max-height:46vh;overflow:auto;line-height:1.5">'+gdHtml(g)+GDF.html(g.files)+'</div>'+
     (g.status==='pub'?'<h3 style="margin:12px 0 4px;font-size:14px">Кассчид — танилцсан эсэх ('+rows.filter(r=>r[2][0]==='✓').length+' / '+rows.length+')</h3><div class="scroll" style="max-height:24vh;overflow:auto">'+tbl(['Кассчин','Дэлгүүр','Танилцсан'],rows.sort((a,b)=>(a[2][0]==='✓')-(b[2][0]==='✓')||a[0].localeCompare(b[0])).map(r=>'<tr><td>'+esc(r[0])+'</td><td class="small">'+esc(r[1])+'</td><td'+(r[2][0]==='✓'?'':' class="hot"')+'>'+esc(r[2])+'</td></tr>'))+'</div>'+
       '<div class="small" style="margin-top:6px">Самбарт танилцсан: '+(pk.length?pk.map(p=>esc(p.email)+' ('+esc(lt(p.at))+')').join(', '):'—')+'</div>':'')+
     '<div id="gd_m" class="small hot" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+
@@ -5769,7 +5782,7 @@ function gdOpen(id){const g=GD[id];if(!g)return;const me=gdKey(gdMe()),mine=(g.p
     (gdOk()&&g.status==='wait'?'<button class="btn" id="gd_ret">↩ Буцаах (засуулах)</button><button class="btn pri" id="gd_ok2">✅ Батлах — кассууд руу илгээх</button>':'')+
     (g.status==='pub'?myDo.map(i=>'<button class="btn pri" data-tdo="'+i+'">✓ Хийсэн: '+esc((g.tasks[i].w||'').slice(0,40))+'</button>').join('')+myChk.map(i=>'<button class="btn pri" data-tok="'+i+'">✓ Хянасан: '+esc((g.tasks[i].w||'').slice(0,40))+'</button>').join(''):'')+
     '<span style="flex:1"></span><button class="btn" id="gd_x">Хаах</button>'+(g.status==='pub'&&!mine?'<button class="btn pri" id="gd_ok">✓ Би танилцсан</button>':'')+'</div>';
-  $('pm').classList.remove('hide');$('gd_x').onclick=pClose;$('gd_p').onclick=()=>gdPrint(g);if($('gd_e'))$('gd_e').onclick=()=>gdEdit(id);if($('gd_cp'))$('gd_cp').onclick=()=>gdEdit(null,g);
+  $('pm').classList.remove('hide');CHAT.css();GDF.bind($('gd_body'),g.files);$('gd_x').onclick=pClose;$('gd_p').onclick=()=>gdPrint(g);if($('gd_e'))$('gd_e').onclick=()=>gdEdit(id);if($('gd_cp'))$('gd_cp').onclick=()=>gdEdit(null,g);
   const up=async(o,why)=>{try{await db.collection('pos_guides').doc(id).update(o);if(why)await auditCfg(why,{by:em,id,title:g.title}).catch(()=>{});pClose()}catch(e){$('gd_m').textContent='Алдаа: '+(e.code||e.message||e)}};
   if($('gd_ok'))$('gd_ok').onclick=()=>{$('gd_ok').disabled=true;up({['packs.'+me]:{email:em,at:new Date().toISOString()}})};
   $('pbox').querySelectorAll('[data-tdo]').forEach(b=>b.onclick=()=>up({['tdone.'+b.dataset.tdo]:{at:new Date().toISOString(),by:em,name:(ME&&ME.name)||em}},'guide_task_done'));
@@ -5779,13 +5792,16 @@ function gdOpen(id){const g=GD[id];if(!g)return;const me=gdKey(gdMe()),mine=(g.p
     $('gd_ok2').disabled=true;try{const no=g.no||await gdNextNo(),at=new Date().toISOString();await db.collection('pos_guides').doc(id).update({no,status:'pub',okAt:at,okBy:em,okName:(ME&&ME.name)||em,pubAt:at,pubBy:em,acks:{},packs:{},ret:null});await auditCfg('guide_approve',{by:em,id,no,title:g.title}).catch(()=>{});pClose()}
     catch(e){$('gd_ok2').disabled=false;$('gd_m').textContent='Алдаа: '+(e.code||e.message||e)}}}
 async function gdNextNo(){const ref=db.collection('pos_config').doc('mkno');let n=0;await db.runTransaction(async tx=>{const d=await tx.get(ref),x=d.exists?d.data():{};n=Math.max((+x.n||0)+1,MKC.startNo||1);tx.set(ref,{n,at:new Date().toISOString()})});return n}
-function gdPrint(g){const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Удирдамж № '+gdNo(g)+'</title><style>@page{size:A4;margin:16mm}body{font-family:"Times New Roman",Arial,serif;font-size:14px;color:#000;line-height:1.5}b{font-weight:700}</style></head><body>'+gdHtml(g,true)+'</body></html>';
+async function gdPrint(g){const F=g.files||[];for(const f of F)if(f.kind==='image')await GDF.load(f).catch(()=>{});
+  const att=F.length?'<div style="margin-top:14px"><b>Хавсралт:</b> '+F.filter(f=>f.kind!=='image').map(f=>esc(f.name)).join(', ')+'</div>'+F.filter(f=>f.kind==='image'&&GDF.cache.has(f.fid)).map(f=>'<div style="margin-top:8px;page-break-inside:avoid"><img src="'+GDF.cache.get(f.fid)+'" style="max-width:100%;max-height:230mm"></div>').join(''):'';
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Удирдамж № '+gdNo(g)+'</title><style>@page{size:A4;margin:16mm}body{font-family:"Times New Roman",Arial,serif;font-size:14px;color:#000;line-height:1.5}b{font-weight:700}</style></head><body>'+gdHtml(g,true)+att+'</body></html>';
   let f=$('gdFrame');if(f)f.remove();f=document.createElement('iframe');f.id='gdFrame';f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print()},300);f.srcdoc=html}
 // Бичих / засах — маркетинг (mk.gd); баталсныг зөвхөн батлагч засна (дахин нийтлэх)
 function gdEdit(id,copy){const g0=id?GD[id]:copy?{...copy,no:null,status:'draft',acks:{},packs:{},tdone:{},tok:{}}:{title:'',date:todayIso(),goal:'',a:todayIso(),b:'',stores:[],conds:[''],note:'',attn:'',works:[],tasks:[],promos:[],status:'draft'};
-  const pub=g0.status==='pub';if(!(gdW()||(pub&&gdOk())))return;const g=JSON.parse(JSON.stringify(g0));if(!g.conds||!g.conds.length)g.conds=[''];g.works=g.works||[];g.tasks=g.tasks||[];g.promos=g.promos||[];
+  const pub=g0.status==='pub';if(!(gdW()||(pub&&gdOk())))return;const g=JSON.parse(JSON.stringify(g0));g.files=copy?[]:(g.files||[]);const NF=[],RM=[];let nextNo='';
+  if(!g.no)db.collection('pos_config').doc('mkno').get().then(d=>{nextNo=String(Math.max((d.exists?+d.data().n||0:0)+1,MKC.startNo||1)).padStart(3,'0');const h=$('ge_no');if(h)h.textContent='№ '+nextNo+' (хадгалахад автоматаар олгоно)'}).catch(()=>{});if(!g.conds||!g.conds.length)g.conds=[''];g.works=g.works||[];g.tasks=g.tasks||[];g.promos=g.promos||[];
   const lst=(k,ph)=>'<div id="ge_'+k+'">'+g[k].map((x,i)=>'<div style="display:flex;gap:6px;margin-top:4px"><span class="small" style="min-width:18px">'+(i+1)+'.</span><input class="inp" data-l="'+k+'" data-i="'+i+'" value="'+esc(x)+'" placeholder="'+ph+'"><button class="btn" data-lx="'+k+'" data-i="'+i+'" type="button">✕</button></div>').join('')+'</div><button class="btn" data-la="'+k+'" type="button" style="margin-top:4px">+ мөр</button>';
-  const draw=()=>{$('pbox').innerHTML='<h2 style="margin:0 0 8px">📜 '+(id?'Удирдамж № '+gdNo(g)+' засах':'Шинэ удирдамж')+'</h2>'+
+  const draw=()=>{$('pbox').innerHTML='<h2 style="margin:0 0 8px">📜 '+(id?'Удирдамж № '+gdNo(g)+' засах':'Шинэ удирдамж')+(g.no?'':' <span id="ge_no" class="small" style="font-weight:500">'+(nextNo?'№ '+nextNo+' (хадгалахад автоматаар олгоно)':'')+'</span>')+'</h2>'+
     '<div class="frm"><div style="grid-column:1/-1"><label class="f">Гарчиг (урамшууллын нэр) *</label><input id="ge_t" class="inp" value="'+esc(g.title||'')+'" placeholder="ж: Шинэ салбар нээлтийн урамшуулал бүх бараа “-50%”"></div>'+
     '<div><label class="f">Огноо</label><input type="date" id="ge_dt" class="inp" value="'+esc(g.date||todayIso())+'"></div><div><label class="f">Хэрэгжих: эхлэх *</label><input type="date" id="ge_a" class="inp" value="'+esc(g.a||'')+'"></div><div><label class="f">Дуусах *</label><input type="date" id="ge_b" class="inp" value="'+esc(g.b||'')+'"></div>'+
     '<div style="grid-column:1/-1"><label class="f">Зорилго</label><input id="ge_g" class="inp" value="'+esc(g.goal||'')+'" placeholder="ж: Нийслэл салбарыг таниулах"></div></div>'+
@@ -5793,6 +5809,9 @@ function gdEdit(id,copy){const g0=id?GD[id]:copy?{...copy,no:null,status:'draft'
     '<div style="margin-top:8px;font-weight:650">Урамшууллын нөхцөл *</div>'+lst('conds','ж: Бүх бараа кассын үнээс -50% хөнгөлөлт')+
     '<div class="frm" style="margin-top:8px"><div style="grid-column:1/-1"><label class="f">Жич</label><textarea id="ge_n" class="inp" rows="2">'+esc(g.note||'')+'</textarea></div><div style="grid-column:1/-1"><label class="f">Анхаарах</label><input id="ge_at" class="inp" value="'+esc(g.attn||'')+'"></div></div>'+
     '<div style="margin-top:8px;font-weight:650">Удирдамжийн хүрээнд хийгдэх ажлууд</div>'+lst('works','ж: Pocket зээлээр худалдан авах боломжтой')+
+    '<div style="margin-top:10px;font-weight:650">📎 Хавсралт <span class="small" style="font-weight:400">(зураг, PDF, Excel, Word… нэг файл 8 МБ хүртэл, '+GDF.MAXN+' хүртэл; кассууд ч харна)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'+
+      g.files.map((f,i)=>'<span class="chip">'+(f.kind==='image'?'🖼 ':'📄 ')+esc(f.name)+' · '+CHAT.kb(f.size)+' <b data-gfx="'+i+'" style="cursor:pointer;color:var(--red)">✕</b></span>').join('')+NF.map((f,i)=>'<span class="chip b">'+(f.kind==='image'?'🖼 ':'📄 ')+esc(f.name)+' · '+CHAT.kb(f.blob.size)+' (шинэ) <b data-gnx="'+i+'" style="cursor:pointer;color:var(--red)">✕</b></span>').join('')+
+      '</div><label class="btn" style="cursor:pointer;margin-top:4px;display:inline-flex">📎 Файл хавсаргах<input type="file" id="ge_f" multiple hidden></label><span id="ge_fm" class="small hot" style="margin-left:8px"></span>'+
     '<div style="margin-top:10px;font-weight:650">Ажлын хуваарь <span class="small" style="font-weight:400">(хариуцагч, хянагчийг жагсаалтаас — самбарын хэрэглэгч бол «Миний ажил»-д мэдэгдэл очно; олон бол таслалаар)</span></div><div id="ge_tk">'+
       g.tasks.map((t,i)=>'<div class="getk"><input class="inp" data-tw="'+i+'" value="'+esc(t.w||'')+'" placeholder="Хийгдэх ажил"><input class="inp" list="mkPeople" data-th="'+i+'" value="'+esc((t.who||[]).join(', '))+'" placeholder="Хариуцах ажилтан"><input class="inp" list="mkPeople" data-tc="'+i+'" value="'+esc((t.chk||[]).join(', '))+'" placeholder="Биелэлтийг хянах"><button class="btn" data-tx="'+i+'" type="button">✕</button></div>').join('')+'</div><button class="btn" id="ge_ta" type="button" style="margin-top:4px">+ ажил</button>'+
     '<div style="margin-top:10px;font-weight:650">Холбогдох кассын урамшуулал <span class="small" style="font-weight:400">(«Урамшуулал» цэсэд тохируулсан — хөнгөлөлтийг тэнд л оруулна)</span></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;max-height:120px;overflow:auto">'+promos.map(p=>'<label class="inl"><input type="checkbox" class="ge_p" value="'+esc(p.id)+'"'+(g.promos.includes(p.id)?' checked':'')+'> '+esc(p.name)+' <span class="small">'+esc((p.start||'')+(p.end?'→'+p.end:''))+'</span></label>').join('')+'</div>'+
@@ -5806,6 +5825,8 @@ function gdEdit(id,copy){const g0=id?GD[id]:copy?{...copy,no:null,status:'draft'
     const sp=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
     document.querySelectorAll('#pbox [data-tw]').forEach(e=>{const i=+e.dataset.tw,t=g.tasks[i];t.w=e.value.trim();t.who=sp($('pbox').querySelector('[data-th="'+i+'"]').value);t.chk=sp($('pbox').querySelector('[data-tc="'+i+'"]').value);t.whoE=t.who.map(mkEmailOf).filter(Boolean);t.chkE=t.chk.map(mkEmailOf).filter(Boolean)})};
   const bind=()=>{$('ge_x').onclick=pClose;
+    $('ge_f').onchange=async()=>{pull();const L=[...$('ge_f').files];$('ge_f').value='';let w='';for(const f of L){if(g.files.length+NF.length>=GDF.MAXN){w='Хамгийн ихдээ '+GDF.MAXN+' файл';break}const p=await CHAT.prep(f);if(p.blob.size>GDF.MAXF){w=p.name+' — 8 МБ-аас том';continue}NF.push(p)}draw();if(w)$('ge_fm').textContent=w};
+    $('pbox').querySelectorAll('[data-gfx]').forEach(b=>b.onclick=()=>{pull();RM.push(...g.files.splice(+b.dataset.gfx,1));draw()});$('pbox').querySelectorAll('[data-gnx]').forEach(b=>b.onclick=()=>{pull();NF.splice(+b.dataset.gnx,1);draw()});
     $('pbox').querySelectorAll('[data-la]').forEach(b=>b.onclick=()=>{pull();g[b.dataset.la].push('');draw()});$('pbox').querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{pull();g[b.dataset.lx].splice(+b.dataset.i,1);draw()});
     $('ge_ta').onclick=()=>{pull();g.tasks.push({w:'',who:[],chk:[]});draw()};$('pbox').querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{pull();g.tasks.splice(+b.dataset.tx,1);draw()});
     const save=async status=>{pull();const m=$('ge_m'),by=gdMe(),at=new Date().toISOString();
@@ -5816,10 +5837,13 @@ function gdEdit(id,copy){const g0=id?GD[id]:copy?{...copy,no:null,status:'draft'
       if(status==='wait'){doc.sentAt=at;doc.sentBy=by;doc.ret=null}
       if(!id){doc.created=at;doc.createdBy=by;doc.acks={};doc.packs={};doc.tdone={};doc.tok={}}
       if(pub&&status==='pub'&&$('ge_r')&&$('ge_r').checked){doc.pubAt=at;doc.pubBy=by;doc.acks={};doc.packs={}}
-      try{const ref=id?db.collection('pos_guides').doc(id):db.collection('pos_guides').doc();if(id)await ref.update(doc);else await ref.set(doc);await auditCfg('guide_'+status,{by,id:ref.id,title:g.title}).catch(()=>{});pClose()}catch(e){m.textContent='Алдаа: '+(e.code||e.message||e)}};
+      try{const bs=$('pbox').querySelectorAll('button');bs.forEach(b=>b.disabled=true);
+        if(NF.length){let k=0;const tot=NF.reduce((a,f)=>a+Math.max(1,Math.ceil(f.blob.size/GDF.CH)),0);for(const f of NF){g.files.push(await GDF.up(f,()=>{m.textContent='Файл хуулж байна… '+Math.round(++k/tot*100)+'%'}))}NF.length=0}
+        doc.files=g.files;if(!g.no){doc.no=await gdNextNo();g.no=doc.no}
+        const ref=id?db.collection('pos_guides').doc(id):db.collection('pos_guides').doc();if(id)await ref.update(doc);else await ref.set(doc);for(const f of RM)await GDF.del(f);await auditCfg('guide_'+status,{by,id:ref.id,title:g.title}).catch(()=>{});pClose()}catch(e){$('pbox').querySelectorAll('button').forEach(b=>b.disabled=false);m.textContent='Алдаа: '+(e.code||e.message||e)}};
     if($('ge_dr'))$('ge_dr').onclick=()=>save('draft');if($('ge_snd'))$('ge_snd').onclick=()=>{if(confirm('Батлуулахаар илгээх үү? (захирал / ерөнхий нягтлан батлахад кассууд руу очно)'))save('wait')};if($('ge_pub'))$('ge_pub').onclick=()=>save('pub');
     if($('ge_un'))$('ge_un').onclick=()=>{if(confirm('Кассуудаас авч ноорог болгох уу?'))save('draft')};
-    if($('ge_del'))$('ge_del').onclick=async()=>{if(!confirm('«'+(g.title||'')+'» удирдамжийг бүр мөсөн устгах уу?'))return;try{await db.collection('pos_guides').doc(id).delete();await auditCfg('guide_delete',{by:gdMe(),id,title:g.title});pClose()}catch(e){$('ge_m').textContent='Алдаа: '+(e.code||e.message||e)}}};
+    if($('ge_del'))$('ge_del').onclick=async()=>{if(!confirm('«'+(g.title||'')+'» удирдамжийг бүр мөсөн устгах уу?'))return;try{await db.collection('pos_guides').doc(id).delete();for(const f of (g0.files||[]))await GDF.del(f);await auditCfg('guide_delete',{by:gdMe(),id,title:g.title});pClose()}catch(e){$('ge_m').textContent='Алдаа: '+(e.code||e.message||e)}}};
   draw();$('pm').classList.remove('hide')}
 // ⚙ Тохиргоо (захирал): батлагч (ерөнхий нягтлан), удирдамжийн эхлэх дугаар, баярын сэрэмжлүүлэг (хоног)
 function mkCfgDraw(){const el=$('mkCfg');if(!el)return;el.hidden=!isBoss();if(!isBoss())return;
@@ -5834,16 +5858,16 @@ function mkCfgDraw(){const el=$('mkCfg');if(!el)return;el.hidden=!isBoss();if(!i
     dec:{at,by,name,note}, codes:[{code,face}], seen:bool (хүсэлт гаргагч шийдвэрийг харсан)}
    Маркетинг (mk.vreq) хүсэлт гаргана → «🎫 Ваучер» цэсэнд нягтлан (vch) кодыг оруулж (гараар / скан / Excel) батална → pos_vouchers-д бүртгэгдэж кассанд ашиглах боломжтой. */
 let VR={},VRW=false;
-const vrCanReq=()=>can('mk.vreq')||isBoss(),vrCanDec=()=>can('vch')||isBoss();
-const VR_ST={wait:'⏳ Хүлээгдэж буй',ok:'✓ Олгосон',rej:'✕ Татгалзсан',cancel:'↩ Цуцалсан'};
-function vrWatch(){if(VRW||!(vrCanReq()||vrCanDec()))return;VRW=true;db.collection('pos_vreq').onSnapshot(s=>{VR={};s.docs.forEach(d=>VR[d.id]={...d.data(),id:d.id});vrBadges();vrDraw();vrDecDraw()},e=>console.warn('pos_vreq',e))}
+const vrCanReq=()=>can('mk.vreq')||isBoss(),vrCanDec=()=>can('vch')||isBoss(),vrCanAppr=()=>isBoss()||!!(ME&&(ME.perms||[]).includes('vch.ok'));
+const VR_ST={wait:'⏳ Захирлын батламж хүлээж буй',appr:'✅ Баталсан — код олгох',ok:'✓ Олгосон',rej:'✕ Татгалзсан',cancel:'↩ Цуцалсан'};
+function vrWatch(){if(VRW||!(vrCanReq()||vrCanDec()||vrCanAppr()))return;VRW=true;db.collection('pos_vreq').onSnapshot(s=>{VR={};s.docs.forEach(d=>VR[d.id]={...d.data(),id:d.id});vrBadges();vrDraw();vrDecDraw()},e=>console.warn('pos_vreq',e))}
 function vrBadges(){const em=gdMe(),L=Object.values(VR);badge('guide','vreq',vrCanReq()?L.filter(x=>x.by===em&&(x.status==='ok'||x.status==='rej')&&!x.seen).length:0);
-  const n=vrCanDec()?L.filter(x=>x.status==='wait').length:0;badge('vch','_',n);const b=$('vrDecN');if(b)b.textContent=n?'('+n+')':''}
-const vrRow=x=>[x.at?lt(x.at):'',x.byName||x.by||'',x.purpose||'',(x.lines||[]).map(l=>l.qty+' × '+grp3(l.face)).join(', '),+x.qty||0,+x.total||0,x.exp||'',x.to||'',VR_ST[x.status]||x.status,x.dec?(x.dec.name||x.dec.by||'')+' · '+lt(x.dec.at):'',x.dec&&x.dec.note||'',(x.codes||[]).length?x.codes.map(c=>c.code).join(', '):'',x.id];
-const VR_HEAD=['Огноо','Хүсэгч','Зорилго','Ваучер','Тоо','Нийт дүн','Хүчинтэй','Хэнд','Төлөв','Шийдсэн','Тайлбар','Кодууд',''];
+  const n=L.filter(x=>(vrCanAppr()&&x.status==='wait')||(vrCanDec()&&x.status==='appr')).length;badge('vch','_',n);const b=$('vrDecN');if(b)b.textContent=n?'('+n+')':''}
+const vrRow=x=>[x.at?lt(x.at):'',x.byName||x.by||'',x.purpose||'',(x.lines||[]).map(l=>l.qty+' × '+grp3(l.face)).join(', '),+x.qty||0,+x.total||0,x.exp||'',x.to||'',VR_ST[x.status]||x.status,x.appr?(x.appr.name||x.appr.by||'')+' · '+lt(x.appr.at):'',x.dec?(x.dec.name||x.dec.by||'')+' · '+lt(x.dec.at):'',(x.dec&&x.dec.note)||(x.appr&&x.appr.note)||'',(x.codes||[]).length?x.codes.map(c=>c.code).join(', '):'',x.id];
+const VR_HEAD=['Огноо','Хүсэгч','Зорилго','Ваучер','Тоо','Нийт дүн','Хүчинтэй','Хэнд','Төлөв','Баталсан (захирал)','Код олгосон / татгалзсан','Тайлбар','Кодууд',''];
 function vrDraw(){if(!$('vrList'))return;$('vrForm').hidden=!vrCanReq();if(!$('vrA').value){const t=todayIso();$('vrB').value=t;$('vrA').value=addD(t,-90)}
   const A=$('vrA').value,B=$('vrB').value,L=Object.values(VR).filter(x=>{const d=(x.at||'').slice(0,10);return d>=A&&d<=B}).sort((a,b)=>(b.at||'')<(a.at||'')?-1:1);
-  xtable('vrList','vreq',VR_HEAD,L.map(vrRow),{noSum:[0],rowAttr:r=>' class="pr" data-vr="'+esc(r[12])+'"',cell:(r,c)=>c===12?'<button class="btn" data-vr="'+esc(r[12])+'" style="min-height:28px;padding:1px 10px">Нээх</button>':c===5?money(r[5]):c===8?'<span class="chip'+(r[8].includes('Татгалз')?' r':r[8].includes('Хүлээгд')?' b':'')+'">'+esc(r[8])+'</span>':r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])})}
+  xtable('vrList','vreq',VR_HEAD,L.map(vrRow),{noSum:[0],rowAttr:r=>' class="pr" data-vr="'+esc(r[13])+'"',cell:(r,c)=>c===13?'<button class="btn" data-vr="'+esc(r[13])+'" style="min-height:28px;padding:1px 10px">Нээх</button>':c===5?money(r[5]):c===8?'<span class="chip'+(r[8].includes('Татгалз')?' r':/Хүлээ|код олгох/.test(r[8])?' b':'')+'">'+esc(r[8])+'</span>':r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])})}
 function vrLines(){const el=$('vrL');if(!el.dataset.n){el.dataset.n=1;el.innerHTML='';vrAddLine()}}
 function vrAddLine(){const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-top:4px;align-items:center';d.innerHTML='<input class="inp" data-vq inputmode="numeric" placeholder="Тоо" style="width:90px"><span>×</span><input class="inp" data-vf inputmode="numeric" placeholder="Дүн ₮" style="width:140px"><button class="btn" type="button">✕</button>';
   $('vrL').appendChild(d);moneyInp(d.querySelector('[data-vf]'));d.querySelector('button').onclick=()=>{d.remove();vrSum()};d.querySelectorAll('input').forEach(i=>i.oninput=vrSum)}
@@ -5861,13 +5885,16 @@ function vrInit(){if($('vrSend').dataset.on)return;$('vrSend').dataset.on=1;vrLi
   vrGdOpts()}
 function vrGdOpts(){const s=$('vrG');if(!s)return;const cur=s.value;s.innerHTML='<option value="">— Удирдамж (заавал биш)</option>'+Object.values(GD).filter(g=>g.status!=='draft').sort((a,b)=>(b.created||'')<(a.created||'')?-1:1).map(g=>'<option value="'+esc(g.id)+'">№ '+gdNo(g)+' '+esc(g.title||'')+'</option>').join('');s.value=cur}
 // Хүсэлт харах (хүсэгч — шийдвэрийг харсан гэж тэмдэглэнэ; кодуудын ашиглалт)
-async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanDec()&&x.status==='wait';
+async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanDec()&&x.status==='appr',apr=vrCanAppr()&&x.status==='wait';
   if(x.by===em&&!x.seen&&(x.status==='ok'||x.status==='rej'))db.collection('pos_vreq').doc(id).update({seen:true}).catch(()=>{});
   const g=x.gd&&GD[x.gd];
   $('pbox').innerHTML='<h2 style="margin:0 0 4px">🎫 Ваучерын хүсэлт '+esc(x.id)+' <span class="chip">'+esc(VR_ST[x.status]||x.status)+'</span></h2>'+
     '<div class="small">'+esc(lt(x.at))+' · '+esc(x.byName||x.by)+(g?' · удирдамж № '+gdNo(g)+' '+esc(g.title||''):'')+'</div>'+
     '<div style="margin:8px 0"><b>'+esc(x.purpose||'')+'</b>'+(x.to?' · хэнд: '+esc(x.to):'')+(x.note?'<div class="small">'+esc(x.note)+'</div>':'')+'</div>'+
     '<div>'+(x.lines||[]).map(l=>l.qty+' × '+money(l.face)).join(' · ')+' · нийт <b>'+x.qty+' ш, '+money(x.total)+'</b> · хүчинтэй <b>'+esc(x.exp||'')+'</b> хүртэл</div>'+
+    (x.appr?'<div style="margin-top:6px">✅ Баталсан: <b>'+esc(x.appr.name||x.appr.by||'')+'</b> · '+esc(lt(x.appr.at))+(x.appr.note?' — '+esc(x.appr.note):'')+'</div>':'')+
+    (x.status==='wait'&&!apr?'<div class="small" style="margin-top:6px">⏳ Захирлын батламж хүлээж байна — баталсны дараа нягтлан код олгоно.</div>':'')+
+    (apr?'<div style="margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:10px"><b>Захирлын батламж</b> <span class="small">— баталбал нягтлан ваучерын кодыг олгоно</span><input id="vaN" class="inp" style="width:100%;margin-top:6px" placeholder="Тайлбар (заавал биш; татгалзвал заавал)"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn warn" id="vaR">✕ Татгалзах</button><span style="flex:1"></span><button class="btn pri" id="vaOk">✅ Батлах</button></div></div>':'')+
     (x.dec?'<div style="margin-top:6px">'+(x.status==='rej'?'✕ Татгалзсан':'✓ Олгосон')+': '+esc(x.dec.name||x.dec.by||'')+' · '+esc(lt(x.dec.at))+(x.dec.note?' — <b>'+esc(x.dec.note)+'</b>':'')+'</div>':'')+
     ((x.codes||[]).length?'<div id="vrU" class="small" style="margin-top:6px">Кодууд ачаалж байна…</div>':'')+
     (dec?'<div style="margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:10px"><b>Батлах — ваучерын кодуудыг оруулна</b> <span class="small">(мөр бүрт нэг код; гараар, сканнераар эсвэл Excel «Код» багана). Дараалал: '+(x.lines||[]).map(l=>l.qty+' ш '+money(l.face)).join(', дараа нь ')+'</span>'+
@@ -5881,6 +5908,9 @@ async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanD
   if($('vrCx'))$('vrCx').onclick=async()=>{const X=await xlsx(),wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Код','Дүн','Хүчинтэй','Зорилго']].concat(x.codes.map(c=>[c.code,c.face,x.exp,x.purpose]))),'Ваучер');X.writeFile(wb,'vaucher_'+x.id+'.xlsx')};
   if((x.codes||[]).length){const R=[];for(const c of x.codes){const d=await db.collection('pos_vouchers').doc(c.code).get().catch(()=>null),v=d&&d.exists?d.data():null;R.push([c.code,c.face,v?v.balance:null,v?vchSt(v):'бүртгэлгүй',v&&v.lastUsed?lt(v.lastUsed):''])}
     const used=R.filter(r=>r[2]!=null&&r[2]<r[1]);if($('vrU'))$('vrU').innerHTML='Ашигласан: <b>'+used.length+' / '+R.length+'</b> · '+money(used.reduce((a,r)=>a+r[1]-r[2],0))+tbl(['Код','Дүн','Үлдэгдэл','Төлөв','Сүүлд'],R.map(r=>'<tr><td>'+esc(r[0])+'</td><td class="n">'+money(r[1])+'</td><td class="n">'+(r[2]==null?'':money(r[2]))+'</td><td class="n">'+esc(r[3])+'</td><td class="n">'+esc(r[4])+'</td></tr>'))}
+  if(apr){const go=async(ok)=>{const n=$('vaN').value.trim();if(!ok&&!n)return $('vd_m').textContent='Татгалзах шалтгаан бичнэ үү';const o={at:new Date().toISOString(),by:em,name:(ME&&ME.name)||em,note:n};
+      try{await db.collection('pos_vreq').doc(id).update(ok?{status:'appr',appr:o}:{status:'rej',appr:null,dec:o,seen:false});await auditCfg(ok?'vreq_appr':'vreq_rej',{by:em,id,note:n}).catch(()=>{});pClose()}catch(e){$('vd_m').textContent=e.code||e.message||e}};
+    $('vaOk').onclick=()=>go(true);$('vaR').onclick=()=>go(false)}
   if(!dec)return;
   const parse=()=>[...new Set($('vdC').value.split(/[\s,;]+/).map(vchCode).filter(Boolean))],chk=()=>{const C=parse();$('vdN').innerHTML=C.length+' / '+x.qty+' код'+(C.length===x.qty?' ✓':'');return C};$('vdC').oninput=chk;
   $('vdF').onchange=async()=>{const f=$('vdF').files[0];if(!f)return;const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'}),A=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
@@ -5895,15 +5925,16 @@ async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanD
     catch(e){$('vdOk').disabled=false;$('vd_m').textContent=e.code||e.message||e}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vr]');if(b&&!e.target.closest('#pbox')){e.preventDefault();vrOpen(b.dataset.vr)}});
 // «🎫 Ваучер» цэс — хүсэлтүүд (нягтлан)
-function vrDecDraw(){const el=$('vrDec');if(!el)return;el.hidden=!vrCanDec();if(!vrCanDec())return;const L=Object.values(VR).filter(x=>$('vrDecAll')&&$('vrDecAll').checked?true:x.status==='wait').sort((a,b)=>(b.at||'')<(a.at||'')?-1:1);
-  xtable('vrDecT','vreqdec',VR_HEAD,L.map(vrRow),{noSum:[0],rowAttr:r=>' class="pr" data-vr="'+esc(r[12])+'"',cell:(r,c)=>c===12?'<button class="btn pri" data-vr="'+esc(r[12])+'" style="min-height:28px;padding:1px 10px">Нээх</button>':c===5?money(r[5]):r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])})}
+function vrDecDraw(){const el=$('vrDec');if(!el)return;const on=vrCanDec()||vrCanAppr();el.hidden=!on;if(!on)return;if($('vrDecXl')&&!$('vrDecXl').onclick)$('vrDecXl').onclick=()=>xtXlsx('vreqdec','vaucher_husel_arkhiv','Хүсэлт').catch(e=>alert(e.message||e));
+  const L=Object.values(VR).filter(x=>$('vrDecAll')&&$('vrDecAll').checked?true:(x.status==='wait'&&(vrCanAppr()||vrCanDec()))||(x.status==='appr'&&vrCanDec())).sort((a,b)=>(b.at||'')<(a.at||'')?-1:1);
+  xtable('vrDecT','vreqdec',VR_HEAD,L.map(vrRow),{noSum:[0],rowAttr:r=>' class="pr" data-vr="'+esc(r[13])+'"',cell:(r,c)=>c===13?'<button class="btn pri" data-vr="'+esc(r[13])+'" style="min-height:28px;padding:1px 10px">Нээх</button>':c===5?money(r[5]):r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])})}
 
 /* ==== 👤 Самбарын хэрэглэгчид (зөвхөн захирал, админ) ==== */
 let PU={};
 function watchPU(){db.collection('pos_panel_users').onSnapshot(s=>{PU={};s.docs.forEach(d=>PU[d.id]=d.data());drawPU();mkStaffSync()},e=>{$('puMsg').textContent='Алдаа: '+(e.code||e)})}
 const puPerms=x=>{if(x.admin)return 'бүх эрх (админ)';const P=x.perms||[],out=[];
   PERM_TABS.filter(t=>!PERM_HIDE.has(t[0])).forEach(t=>{if(P.includes(t[0]))out.push(t[1]+(PERM_SUB[t[0]]?' (бүгд)':''));else{const S=(PERM_SUB[t[0]]||[]).filter(x=>P.includes(x[0]));if(S.length)out.push(t[1]+': '+S.map(x=>x[1].replace(/^\S+ /,'')).join(', '))}});
-  if(P.includes('cost'))out.push('💰 өртөг');if(P.includes('sup.ok'))out.push('🤝 тооцоо батлах');if(P.includes('sup.pay'))out.push('✍ нийлүүлэгчийн төлбөр гараар');return out.join(' · ')};
+  if(P.includes('cost'))out.push('💰 өртөг');if(P.includes('sup.ok'))out.push('🤝 тооцоо батлах');if(P.includes('sup.pay'))out.push('✍ нийлүүлэгчийн төлбөр гараар');if(P.includes('vch.ok'))out.push('✅ ваучер батлах');return out.join(' · ')};
 function drawPU(){const L=Object.values(PU).sort((a,b)=>(a.name||a.email).localeCompare(b.name||b.email));
   xtable('puList','pu',['Нэр','Имэйл','Харах цэс, эрх','Төлөв','Сүүлд нэвтэрсэн','Нэмсэн',''],
     [['Захирал',PANEL_EMAIL,'бүх эрх (өөрчлөхгүй)','идэвхтэй','','','']].concat(L.map(x=>[x.name||'',x.email,puPerms(x),x.active===false?'хаасан':'идэвхтэй',x.lastLogin?lt(x.lastLogin):'—',(x.created?lt(x.created):'')+(x.createdBy?' · '+x.createdBy.split('@')[0]:''),x.email])),
@@ -5923,6 +5954,7 @@ function puEdit(em){const x=em?PU[em]:{email:'',name:'',perms:['home','rep'],adm
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px 14px;margin:4px 0 0 26px">'+PU_TILLX.map(k=>{const x=PERM_SUB.rep.find(y=>y[0]===k);return x?'<label class="inl" style="align-items:flex-start"><input type="checkbox" class="pu_s" data-m="rep" value="'+k+'" '+(onR||P.has(k)?'checked':'')+(onR?' disabled':'')+'> <span>'+x[1]+(PU_TILLD[k]?'<br><span class="small">'+PU_TILLD[k]+'</span>':'')+'</span></label>':''}).join('')+'</div>':'')+'</div>'}).join('')+'</div>'+
     '<label class="inl" style="margin-top:10px;align-items:flex-start"><input type="checkbox" id="pu_c" '+(P.has('cost')?'checked':'')+'> <span><b>💰 Өртөг, ашиг харах</b><br><span class="small">Худалдан авах өртөг, ашиг, ашгийн хувь, үлдэгдлийн үнэлгээ. Сонгоогүй бол эдгээр багана хоосон.</span></span></label>'+
     '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_so" '+(P.has('sup.ok')?'checked':'')+'> <span><b>🤝 Нийлүүлэгчийн тооцоо батлах</b><br><span class="small">Дууссан үеийн тооцоог батлаж Kontrola руу илгээнэ (өртөг харах эрхтэй хамт). Цуцлах — зөвхөн захирал.</span></span></label>'+
+    '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_vo" '+(P.has('vch.ok')?'checked':'')+'> <span><b>✅ Ваучерын хүсэлт батлах (захирлын оронд)</b><br><span class="small">Маркетингийн ваучерын хүсэлтийг батална — дараа нь нягтлан код олгоно. Админ эрх үүнийг автоматаар өгөхгүй.</span></span></label>'+
     '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_sp" '+(P.has('sup.pay')?'checked':'')+'> <span><b>✍ Нийлүүлэгчийн төлбөр гараар оруулах</b><br><span class="small">Захирал «⚙ Нийлүүлэгчид»-д гараар оруулахыг асаасан үед л ажиллана. Өөрийн оруулсан бичилтийг ✕-ээр залруулж болно.</span></span></label>'+
     '<label class="inl" style="margin-top:6px;align-items:flex-start"><input type="checkbox" id="pu_a" '+(x.admin?'checked':'')+'> <span><b>Админ</b><br><span class="small">Бүх цэс + энэ «Хэрэглэгч» цэсээр бусдын эрхийг өөрчилнө. Зөвхөн итгэлтэй хүнд.</span></span></label>'+
     '<label class="inl" style="margin-top:6px"><input type="checkbox" id="pu_on" '+(x.active!==false?'checked':'')+'> Идэвхтэй (нэвтэрч болно)</label>'+
@@ -5931,9 +5963,9 @@ function puEdit(em){const x=em?PU[em]:{email:'',name:'',perms:['home','rep'],adm
   const sync=()=>{const A=$('pu_a').checked;$('pu_t').querySelectorAll('.pu_m').forEach(i=>i.disabled=A);$('pu_t').querySelectorAll('.pu_s').forEach(i=>{const m=$('pu_t').querySelector('.pu_m[value="'+i.dataset.m+'"]');i.disabled=A||m.checked;if(m.checked)i.checked=true})};
   $('pu_t').querySelectorAll('.pu_m').forEach(m=>m.onchange=()=>{if(!m.checked)$('pu_t').querySelectorAll('.pu_s[data-m="'+m.value+'"]').forEach(i=>i.checked=false);sync()});$('pu_a').onchange=sync;sync();
   if($('pu_d'))$('pu_d').onclick=async()=>{if(!confirm(em+' хэрэглэгчийг устгах уу? Дахин нэвтэрч чадахгүй.'))return;await db.collection('pos_panel_users').doc(em).delete();await auditCfg('panel_user_delete',{by:auth.currentUser.email,email:em});pClose()};
-  $('pu_ok').onclick=async()=>{const e=$('pu_e').value.trim().toLowerCase(),n=$('pu_n').value.trim(),perms=[...$('pu_t').querySelectorAll('.pu_m:checked')].map(i=>i.value).concat([...$('pu_t').querySelectorAll('.pu_s:checked')].filter(i=>!$('pu_t').querySelector('.pu_m[value="'+i.dataset.m+'"]').checked).map(i=>i.value)).concat($('pu_c').checked?['cost']:[]).concat($('pu_so')&&$('pu_so').checked?['sup.ok']:[]).concat($('pu_sp')&&$('pu_sp').checked?['sup.pay']:[]),admin=$('pu_a').checked,active=$('pu_on').checked;
+  $('pu_ok').onclick=async()=>{const e=$('pu_e').value.trim().toLowerCase(),n=$('pu_n').value.trim(),perms=[...$('pu_t').querySelectorAll('.pu_m:checked')].map(i=>i.value).concat([...$('pu_t').querySelectorAll('.pu_s:checked')].filter(i=>!$('pu_t').querySelector('.pu_m[value="'+i.dataset.m+'"]').checked).map(i=>i.value)).concat($('pu_c').checked?['cost']:[]).concat($('pu_so')&&$('pu_so').checked?['sup.ok']:[]).concat($('pu_sp')&&$('pu_sp').checked?['sup.pay']:[]).concat($('pu_vo')&&$('pu_vo').checked?['vch.ok']:[]),admin=$('pu_a').checked,active=$('pu_on').checked;
     if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e))return $('pu_m').textContent='Имэйл буруу';if(e===PANEL_EMAIL||/^kasa-/.test(e))return $('pu_m').textContent='Энэ бүртгэлийг энд нэмэхгүй';
-    if(!n)return $('pu_m').textContent='Нэр бичнэ үү';if(!admin&&!perms.filter(p=>p!=='cost'&&p!=='sup.ok'&&p!=='sup.pay').length)return $('pu_m').textContent='Дор хаяж нэг цэс сонгоно уу';
+    if(!n)return $('pu_m').textContent='Нэр бичнэ үү';if(!admin&&!perms.filter(p=>p!=='cost'&&p!=='sup.ok'&&p!=='sup.pay'&&p!=='vch.ok').length)return $('pu_m').textContent='Дор хаяж нэг цэс сонгоно уу';
     if(isNew&&PU[e])return $('pu_m').textContent='Энэ имэйл аль хэдийн бүртгэлтэй';
     if(admin&&!x.admin&&!confirm(e+' хэрэглэгчид АДМИН эрх (бүх цэс, хэрэглэгч удирдах) өгөх үү?'))return;
     const by=auth.currentUser.email||'',at=new Date().toISOString(),doc={email:e,name:n,perms,admin,active,updated:at,updatedBy:by,created:x.created||at,createdBy:x.createdBy||by};if(x.lastLogin)doc.lastLogin=x.lastLogin;
