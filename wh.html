@@ -750,6 +750,7 @@ body.whembed #app{padding-top:4px}
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
         <input id="lb-scan" autocomplete="off" placeholder="Баркод уншуулах / бичих → Enter (дахин уншуулбал +1)" style="flex:1;min-width:240px;font-size:16px">
         <select id="lb-ship" style="width:auto"><option value="">Илгээмжээс нэмэх…</option></select>
+        <select id="lb-pst" style="width:auto" title="Самбарын «Шинэ үнэ (Excel)» үнийн жагсаалтыг аль дэлгүүрийнхээр авах"><option value="">💲 Үнийн жагсаалт: бүх дэлгүүрт хамаарах</option><option value="FC">💲 Food City</option><option value="DR">💲 Драгон</option><option value="NS">💲 Нийслэл</option><option value="ON">💲 Онлайн дэлгүүр</option><option value="YV">💲 Явуулын касс</option></select>
         <label class="btn" style="cursor:pointer">📄 Excel-ээс<input type="file" id="lb-xls" accept=".xlsx,.xls,.csv" hidden></label>
         <button class="btn" id="lb-clear">Цэвэрлэх</button>
       </div>
@@ -8264,13 +8265,43 @@ function lbQueue(){
     sh.innerHTML = '<option value="">Илгээмжээс нэмэх…</option>' + WS.ships.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 60).map(s => `<option value="${esc(s.id)}">${esc(s.no)} · ${esc(storeName(s.store))} · ${fmt(s.tq || 0)} ш</option>`).join(''); }
 }
 // ----- items: active delivery first, then the master file -----
-async function lbLookup(e){
+// POS-ийн барааны жагсаалт (pos_catalog: [код, баркод, нэр, үндсэн үнэ, кассын үнэ, нийлүүлэгч, бүлэг, модел, хэмжээ]) — үлдэгдэлд байгаа бүх бараа; кассын үнийн засвар pos_items-д
+async function lbCat(){ if (LB.cat !== undefined) return LB.cat; if (LB.catP) return LB.catP;
+  return LB.catP = (async () => { try{ const F = firebase.firestore(), m = await F.collection('pos_catalog').doc('meta').get(); if (!m.exists) return LB.cat = null;
+    const D = await Promise.all((m.data().chunks || []).map(c => F.collection('pos_catalog').doc(c.id).get())), M = new Map();
+    D.forEach(d => { if (d.exists) JSON.parse(d.data().d).forEach(r => { M.set(String(r[0]), r); if (r[1]) M.set(String(r[1]), r); }); }); return LB.cat = M; }
+    catch(err){ console.warn('pos_catalog', err); return LB.cat = null; } })(); }
+async function lbPos(e){ const C = await lbCat(), r = C && C.get(String(e)); if (!r) return null; const code = String(r[0]); let base = +r[3] || 0, sale = +r[4] || 0;
+  try{ const d = await firebase.firestore().collection('pos_items').doc(String(r[0])).get(); if (d.exists){ const x = d.data(); if (+x.base) base = +x.base; if (+x.price) sale = +x.price; } }catch(err){}
+  const n = r[2] || '', b = (n.match(/^(sinsay|reserved|cropp|house|mohito)\b/i) || [])[1] || r[5] || '';
+  return {e, code, n, m: r[7] || '', s: r[8] || '', b: b ? b.toUpperCase() : '', sale: sale || base, base: base || sale}; }
+// Самбарын «Шинэ үнэ (Excel)» жагсаалт (pos_pricelists live + pos_pricelists_p) — кассын адил: тогтмол (дуусах огноогүй) жагсаалт = кассын үнэ, хугацаатай нь зөвхөн хямд бол
+async function lbPLs(){ if (LB.pl !== undefined) return LB.pl; if (LB.plP) return LB.plP;
+  return LB.plP = (async () => { try{ const F = firebase.firestore(), q = await F.collection('pos_pricelists').where('live', '==', true).get(), out = [];
+    for (const d of q.docs){ const m = d.data(); if (m.active === false) continue; const p = await F.collection('pos_pricelists_p').doc(d.id).get(); out.push({...m, prices: p.exists ? p.data().prices || {} : {}}); }
+    return LB.pl = out; }catch(err){ console.warn('pricelists', err); return LB.pl = []; } })(); }
+function lbZ(x){ const nm = String(x.n || '').trim(), mf = String(x.m || '').trim().replace(/\s*-\s*|\s+/g, ' ').toUpperCase(), f = mf.split(' ')[0];
+  const l = /^(sinsay|reserved|cropp|house|mohito|defacto)\s+(\S+)\s*(.*)$/i.exec(nm);
+  if (l){ const t = l[3].split(/\s+/).filter(Boolean); if (t.length && /^(\d{2,3}(\/\d{2,3})?|\d?X{0,3}[SML]|\dXL|X{1,3}L|ONE|\d{1,2}Y|\d{2}-\d{2}|00X|U\d{1,2}|\d{1,2}-\d{1,2}[YM]?)$/i.test(t[t.length - 1])) t.pop(); let g = -1;
+    t.forEach((w, i) => { if (/^(эмэгтэй|эрэгтэй|хүүхэд|хүүхдийн|охид|охин|хөвгүүд|хүү|нярай|унисекс|unisex|women|men|kids|baby)$/i.test(w)) g = i; });
+    const c = (g >= 0 ? t.slice(g + 1) : t.length > 1 ? t.slice(-1) : []).join(' '), m = l[2].toUpperCase(); return {m, mc: c ? m + ' ' + c.toUpperCase() : m}; }
+  if (mf && (/\d/.test(f) || !nm)) return {m: f, mc: mf}; return {m: '', mc: ''}; }
+function lbPV(p, x){ const P = p.prices || {}; for (const k of [x.code, x.e]) if (k && P[k] != null) return +P[k];
+  if (p.key === 'm' || p.key === 'mc'){ const z = lbZ(x), k = p.key === 'm' ? z.m : z.mc; if (k && P[p.key + ':' + k] != null) return +P[p.key + ':' + k]; } return null; }
+function lbApply(x){ const L = LB.pl || []; if (!L.length) return x; const st = (document.querySelector('#lb-pst') || {}).value || '', t = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const nb = (p, b) => !b || (p.start || '') > (b.p.start || '') || ((p.start || '') === (b.p.start || '') && (p.at || '') > (b.p.at || '')); let pm = null, tp = null;
+  for (const p of L){ if ((p.start && t < p.start) || (p.end && t > p.end)) continue; if (!p.all && !(st && (p.stores || []).includes(st))) continue;
+    const v = lbPV(p, x); if (v == null || !(v > 0)) continue; const o = {p, v: Math.round(v)}; if (p.end){ if (nb(p, tp)) tp = o; } else if (nb(p, pm)) pm = o; }
+  const s0 = x.sale0 != null ? x.sale0 : x.sale; let sale = pm ? pm.v : s0, pl = pm ? pm.p.name : ''; if (tp && (!(sale > 0) || tp.v < sale)){ sale = tp.v; pl = tp.p.name; }
+  return {...x, sale0: s0, sale, base: x.base || s0 || sale, pl: pl || ''}; }
+async function lbLookup(e){ await lbPLs(); const x = await lbLookup0(e); return x ? lbApply(x) : x; }
+async function lbLookup0(e){
   const id = WS.active, P = id ? await loadParts(id) : null, k = P && P.eans[e], it = k ? P.items[k] : null;
   const M = await loadMaster(), m = M && M[e];
-  if (!it && !m) return null;
+  if (!it && !m) return await lbPos(e);
   return {e, n: (it && it.n) || (m && m[2]) || '', m: (it && it.m) || (m && m[0]) || '', s: (it && it.s) || (m && m[1]) || '', b: (it && it.b) || (m && m[3]) || '', sale: (it && +it.p) || (m && +m[6]) || 0, base: (it && +it.bp) || (m && +m[7]) || 0};
 }
-function lbAdd(x, q){ const o = LB.q.find(y => y.e === x.e); if (o) o.qty = (+o.qty || 0) + q; else LB.q.push({...x, qty: q}); lbQueue(); }
+function lbAdd(x, q){ x = lbApply(x); const o = LB.q.find(y => y.e === x.e); if (o) o.qty = (+o.qty || 0) + q; else LB.q.push({...x, qty: q}); lbQueue(); }
 // ----- print: one page per label, page size = label size (turned if the roll runs the other way) -----
 function lbPrint(){
   const t = lbTpl(), L = []; for (const it of LB.q) for (let i = 0; i < (+it.qty || 0); i++) L.push(it);
@@ -8345,18 +8376,20 @@ function lbPrint(){
     if (e.key === 'Delete' && confirm('Элементийг устгах уу?')){ T().els = T().els.filter(x => x.id !== el.id); LB.sel = ''; save(); } });
   // queue sources
   $('#lb-scan').addEventListener('keydown', async e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = WH.eanOf(e.target.value); e.target.value = ''; if (!v) return;
-    const x = await lbLookup(v); if (!x){ lbAdd({e: v, n: '', s: '', m: '', b: '', base: 0, sale: 0}, 1); $('#lb-msg').textContent = `${v} — мастер файлд алга, нэр, үнийг гараар бичнэ үү.`; }
-    else { lbAdd(x, 1); $('#lb-msg').textContent = `✓ ${x.n} — ${lbMoney(x.sale)}₮`; } lbRender(); });
-  $('#lb-ship').addEventListener('change', async e => { const s = WS.ships.find(x => x.id === e.target.value); e.target.value = ''; if (!s) return;
+    $('#lb-msg').textContent = 'Хайж байна…'; const x = await lbLookup(v); if (!x){ lbAdd({e: v, n: '', s: '', m: '', b: '', base: 0, sale: 0}, 1); $('#lb-msg').textContent = `${v} — илгээмж, мастер, POS-ийн барааны жагсаалтад алга, нэр, үнийг гараар бичнэ үү.`; }
+    else { lbAdd(x, 1); $('#lb-msg').textContent = `✓ ${x.n} — ${lbMoney(x.sale)}₮` + (x.pl ? ` (үнийн жагсаалт: ${x.pl})` : ''); } lbRender(); });
+  try{ const v = localStorage.getItem('wh-lb-pst'); if (v != null) $('#lb-pst').value = v; }catch(err){}
+  $('#lb-pst').addEventListener('change', async () => { try{ localStorage.setItem('wh-lb-pst', $('#lb-pst').value); }catch(err){} await lbPLs(); LB.q = LB.q.map(x => ({...lbApply(x), qty: x.qty})); lbQueue(); lbRender(); });
+  $('#lb-ship').addEventListener('change', async e => { const s = WS.ships.find(x => x.id === e.target.value); e.target.value = ''; if (!s) return; await lbPLs();
     const L = decMap(s.l), I = decMap(s.i), M = await loadMaster(); let n = 0;
     for (const [ean, q] of Object.entries(L)){ if (!(q > 0)) continue; const i = I[ean] || {}, m = M && M[ean], x = (await lbLookup(ean)) || {e: ean, n: i.n || '', s: '', m: '', b: ''};
       lbAdd({...x, n: i.n || x.n, sale: +i.p || x.sale || (m && +m[6]) || 0, base: x.base || (m && +m[7]) || 0}, q); n += q; }
     $('#lb-msg').textContent = `✓ ${s.no}: ${n} шошго нэмэгдлээ.`; lbRender(); });
-  $('#lb-xls').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#lb-xls').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; await lbPLs();
     try{ const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'}); let best = null; const M = await loadMaster();
       for (const n of wb.SheetNames){ const r = WH.parseList(XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}), {master: M, nameSrc: 'file'}); if (!r.error && (!best || r.pcs > best.pcs)) best = r; }
       if (!best){ $('#lb-msg').textContent = 'Баркод (EAN) багана олдсонгүй.'; return; } let n = 0;
-      for (const it of Object.values(best.items)){ const ean = it.e, m = M && M[ean]; lbAdd({e: ean, n: it.n, m: it.m, s: it.s, b: it.b, sale: +it.p || (m && +m[6]) || 0, base: +it.bp || (m && +m[7]) || 0}, it.q || 1); n += it.q || 1; }
+      for (const it of Object.values(best.items)){ const ean = it.e, m = M && M[ean], x = (!m && !(+it.p && it.n)) ? await lbPos(ean) : null; lbAdd({e: ean, n: it.n || (x && x.n) || '', m: it.m || (x && x.m) || '', s: it.s || (x && x.s) || '', b: it.b || (x && x.b) || '', sale: +it.p || (m && +m[6]) || (x && x.sale) || 0, base: +it.bp || (m && +m[7]) || (x && x.base) || 0}, it.q || 1); n += it.q || 1; }
       $('#lb-msg').textContent = `✓ ${f.name}: ${n} шошго нэмэгдлээ.`; lbRender(); }catch(err){ console.warn(err); $('#lb-msg').textContent = 'Уншиж чадсангүй.'; } });
   $('#lb-clear').addEventListener('click', () => { if (LB.q.length && !confirm('Хэвлэх жагсаалтыг цэвэрлэх үү?')) return; LB.q = []; lbRender(); });
   $('#lb-print').addEventListener('click', lbPrint);
