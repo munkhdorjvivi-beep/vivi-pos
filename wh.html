@@ -696,7 +696,7 @@ body.whembed #app{padding-top:4px}
       <input id="wh-input" autocomplete="off" inputmode="none" placeholder="Баркод уншуулна уу… (скан хийх бүрт Enter)" style="font-size:22px;padding:14px;text-align:center;letter-spacing:1px">
       <div id="wh-mystat" class="note" style="margin:6px 0;font-size:14px"></div>
       <div id="wh-result" class="wh-result"><div class="wh-big">Сканнердахад бэлэн</div><div class="note">Баркод уншигчаа энэ талбарт чиглүүлнэ үү.</div></div>
-      <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Дэлгүүр</th><th class="n">Төлөвлөгөө</th><th class="n">Скан</th><th class="n">Үлдсэн</th><th class="n">Нээлттэй илгээмж</th><th></th></tr></thead><tbody id="wh-stores"></tbody></table></div>
+      <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Дэлгүүр</th><th class="n">Төлөвлөгөө</th><th class="n">Скан</th><th class="n">Үлдсэн</th><th class="n">Илгээсэн</th><th class="n">Нээлттэй илгээмж</th><th></th></tr></thead><tbody id="wh-stores"></tbody></table></div>
       <h3 style="margin:14px 0 6px;font-size:14px">Сүүлийн скан</h3>
       <div class="tbl"><table><thead><tr><th>Цаг</th><th>Баркод</th><th>Бараа</th><th>Хэмжээ</th><th>Хаашаа</th><th></th></tr></thead><tbody id="wh-last"></tbody></table></div>
       <div class="row" style="margin-top:12px;justify-content:space-between"><span class="note">Скан бүр шууд хадгалагдана — завсарлага авч, дараа нь (өөр компьютерээс ч) үргэлжлүүлж болно.</span><button class="btn primary" id="wh-end">⏹ Скан дуусгах — бүх нээлттэй илгээмжийг илгээх</button></div>
@@ -6405,7 +6405,9 @@ function statAdd(n){ const d = new Date(), day = today(), b = 'b' + String(Math.
 function addPend(id, key, st, n){ const P = WS.pend[id] = WS.pend[id] || {}; const o = P[key] = P[key] || {}; o[st] = (o[st] || 0) + n; WS.pendN += Math.abs(n); syncChip(); }
 const shipPend = {};      // shipId → {ean: n, info}
 function addShipPend(shipId, base, e, n, info){ const S2 = shipPend[shipId] = shipPend[shipId] || {base, l: {}, i: {}}; S2.l[e] = (S2.l[e] || 0) + n; if (info) S2.i[e] = info; WS.pendN += Math.abs(n); syncChip(); }
-function syncChip(){ const el = $('#wh-sync'); if (!el) return; const n = WS.pendN; el.textContent = n ? `⏳ Илгээгдээгүй ${n}` : (navigator.onLine === false ? '⚠ Интернэтгүй — хадгалсан' : '✓ Синк хийгдсэн'); el.className = 'chip ' + (n ? 'c-warn' : 'c-ok'); }
+function pendSave(){ try{ if (!WS.pendN && !Object.keys(shipPend).length && !Object.keys(WS.statP || {}).length) localStorage.removeItem('vivi-wh-pend');
+  else localStorage.setItem('vivi-wh-pend', JSON.stringify({pend: WS.pend, sp: shipPend, st: WS.statP || {}, at: Date.now()})); }catch(e){} }
+function syncChip(){ pendSave(); const el = $('#wh-sync'); if (!el) return; const n = WS.pendN; el.textContent = n ? `⏳ Илгээгдээгүй ${n}` : (navigator.onLine === false ? '⚠ Интернэтгүй — хадгалсан' : '✓ Синк хийгдсэн'); el.className = 'chip ' + (n ? 'c-warn' : 'c-ok'); }
 async function flush(){
   if (WS.flushing || !db || (!WS.pendN && !Object.keys(shipPend).length && !Object.keys(WS.statP || {}).length)) return; WS.flushing = true;
   const ST = WS.statP || {}; WS.statP = {};
@@ -6427,13 +6429,20 @@ async function flush(){
       const u = {n: inc(o.n)}; for (const [k, n] of Object.entries(o.b)) if (n) u['b.' + k] = inc(n); b.update(ref, u); }
     await b.commit(); WS.myLocal = 0;
   }catch(err){ console.warn('flush', err);   // keep the counts: merge them back and retry next time
+    if (err && (err.code === 'not-found' || /not.found|no document/i.test(err.message || ''))) for (const [sid, x] of Object.entries(SP)) if (!x.base && x.di && !WS.ships.some(y => y.id === sid && y.status === 'open')){ const nid = db.collection('ship').doc().id, nb = newShipBase(x.di.id, x.di.st); SP[nid] = {...x, base: nb}; delete SP[sid]; WS.ships.push({id: nid, ...nb, _local: true}); WS.open[x.di.id + '|' + x.di.st] = nid; }
     for (const [day, o] of Object.entries(ST)){ const T = WS.statP[day] = WS.statP[day] || {n: 0, b: {}}; T.n += o.n; for (const [k, n] of Object.entries(o.b)) T.b[k] = (T.b[k] || 0) + n; }
     for (const [id, map] of Object.entries(P)) for (const [key, o] of Object.entries(map)) for (const [st, n] of Object.entries(o)) addPend(id, key, st, n);
-    for (const [sid, x] of Object.entries(SP)){ for (const [e, n] of Object.entries(x.l)) addShipPend(sid, x.base, e, n, x.i[e]); }
+    for (const [sid, x] of Object.entries(SP)){ for (const [e, n] of Object.entries(x.l)) addShipPend(sid, x.base, e, n, x.i[e]); if (x.di && shipPend[sid]) shipPend[sid].di = x.di; }
     WS.pendN = Math.max(WS.pendN, was);
   } finally { WS.flushing = false; syncChip(); }
 }
 setInterval(flush, 1500);
+// өмнө нь интернэт/алдааны улмаас серверт хүрээгүй скан (хуудас хаагдсан, компьютер унтсан) — дахин нээхэд сэргээж илгээнэ
+(function pendRestore(){ try{ const o = JSON.parse(localStorage.getItem('vivi-wh-pend') || 'null'); if (!o || Date.now() - (o.at || 0) > 14 * 864e5) return;
+  for (const [id, map] of Object.entries(o.pend || {})) for (const [key, x] of Object.entries(map)) for (const [st, n] of Object.entries(x)) if (n) addPend(id, key, st, n);
+  for (const [sid, x] of Object.entries(o.sp || {})){ for (const [e, n] of Object.entries(x.l || {})) if (n) addShipPend(sid, x.base, e, n, (x.i || {})[e]); if (x.di && shipPend[sid]) shipPend[sid].di = x.di; }
+  for (const [day, x] of Object.entries(o.st || {})){ const T = (WS.statP = WS.statP || {})[day] = (WS.statP || {})[day] || {n: 0, b: {}}; T.n += x.n || 0; for (const [k, n] of Object.entries(x.b || {})) T.b[k] = (T.b[k] || 0) + n; }
+  if (WS.pendN) console.info('wh: сэргээсэн скан', WS.pendN); }catch(e){ console.warn('pendRestore', e); } })();
 window.addEventListener('beforeunload', e => { if (WS.pendN){ flush(); e.preventDefault(); e.returnValue = ''; } });
 function newShipBase(id, st){
   const D = WS.delivs.find(d => d.id === id) || {}, seq = WS.ships.filter(s => s.deliv === id && s.store === st).length + 1, now = new Date().toISOString();
@@ -6482,9 +6491,11 @@ async function onScan(raw){
     k = WH.keyOf(m[0], m[1]); it = {k, m: m[0], s: m[1], e, n: m[2], c: m[5], b: m[3], p: +m[6] || 0, x: 1}; if (V2){ const r = v2Pick(id, DV, P, k, it); st = r.st; why = r.why || ''; } else st = WH.pickExtra(totOf(id), whCfg()); kind = 'extra'; addPend(id, 'x|' + k, st, 1); statAdd(1);
   }
   let sh = openShip(id, st), sid = sh ? sh.id : WS.open[id + '|' + st], base = null;
+  // өөр компьютерээс «Илгээх / Скан дуусгах» дарсан бол энэ компьютерийн санах ой хуучин (илгээгдсэн) илгээмжийг заасаар байсан → скан илгээгдсэн илгээмж рүү орж байсан
+  if (!sh && sid){ const kn = WS.ships.find(x => x.id === sid); if ((kn && kn.status !== 'open') || (!kn && WS.seen && WS.seen.has(sid))){ delete WS.open[id + '|' + st]; sid = null; } }   // илгээгдсэн эсвэл цуцлагдсан
   if (!sid){ sid = db.collection('ship').doc().id; WS.open[id + '|' + st] = sid; base = newShipBase(id, st); WS.ships.push({id: sid, ...base, _local: true}); }
   const loc = WH.locs(it, st, whCfg());
-  addShipPend(sid, base, e, 1, {n: it.n || '', k, l: loc.suf, x: kind === 'extra' ? 1 : 0, p: it.p || 0});
+  addShipPend(sid, base, e, 1, {n: it.n || '', k, l: loc.suf == null ? '' : loc.suf, x: kind === 'extra' ? 1 : 0, p: it.p || 0}); shipPend[sid].di = {id, st};
   const c = cntK(id, k), planned = (P.plan[k] || {})[st] || 0;
   showResult(kind, storeName(st), (it.p ? `<div class="wh-price">${fmt(it.p)}₮</div>` : '<div class="note"><b>үнэ алга</b></div>') + esc(`${it.n || ''} · ${it.m} · ${it.s} — байршил ${loc.to}${why === 'out' ? ' · ЖАГСААЛТААС ГАДУУР — энэ загвар тракт алга → агуулахад тусад нь' : why === 'many' ? ' · энэ загварын илүүдэл хэт их (' + (DV.overMax == null ? 6 : DV.overMax) + '+) → агуулахад, LPP-ийн алдаа байж магадгүй' : why === 'model' ? (kind === 'extra' ? ' · жагсаалтад байгаагүй → энэ загвартай дэлгүүрт' : ' · төлөвлөгөөнөөс илүү → энэ загвартай дэлгүүрт') : kind === 'over' ? ' · төлөвлөгөөнөөс илүү → агуулахад үлдэнэ' : kind === 'extra' ? ' · жагсаалтад байгаагүй (мастер файлаас)' : ` · энэ хэмжээ ${c[st] || 0}/${planned}`}`), st, true);
   beep(kind); pushLast({e, n: it.n, s: it.m + ' ' + it.s, st, kind, k, sid});
@@ -6608,13 +6619,16 @@ function rcvFile(sid){
 // ---------- render: scanner ----------
 function renderWhStores(){
   const tb = $('#wh-stores'); if (!tb) return; const id = WS.active, cfg = whCfg(), D = WS.delivs.find(d => d.id === id);
-  if (!D){ tb.innerHTML = '<tr><td colspan="6" class="empty">Хүргэлт алга — «Хүргэлт (трак)» хэсэгт шинээр үүсгэнэ үү.</td></tr>'; $('#wh-prog').textContent = ''; return; }
+  if (!D){ tb.innerHTML = '<tr><td colspan="7" class="empty">Хүргэлт алга — «Хүргэлт (трак)» хэсэгт шинээр үүсгэнэ үү.</td></tr>'; $('#wh-prog').textContent = ''; return; }
   const tot = totOf(id), plan = D.planTot || {}, keys = [...cfg.stores.filter(s => s.on).map(s => s.key), cfg.over.key];
   const sc = Object.values(tot).reduce((a, b) => a + b, 0), all = D.total || 0;
   $('#wh-prog').innerHTML = `<b>${esc(D.name)}</b> · ${fmt(sc)} / ${fmt(all)} ш скан (${all ? Math.round(sc / all * 100) : 0}%) · ${keys.filter(k => plan[k]).map(k => `${esc(storeName(k))} ${sc ? Math.round((tot[k] || 0) / sc * 100) : 0}%`).join(' · ')}`;
+  const sent = {}; for (const x of WS.ships) if (x.deliv === id && x.status !== 'open') sent[x.store] = (sent[x.store] || 0) + (x.tq || 0);
   tb.innerHTML = keys.map(k => { const sh = openShip(id, k); const p = plan[k] || 0, s = tot[k] || 0;
     if (!p && !s && !sh) return '';
+    const op = sh ? (sh.tq || 0) + Object.values((shipPend[sh.id] || {}).l || {}).reduce((a, b) => a + b, 0) : 0, df = s - (sent[k] || 0) - op;
     return `<tr><td><span class="chip" style="background:${STORE_COLOR[k] || '#777'}22;color:${STORE_COLOR[k] || '#777'};font-weight:600">${esc(storeName(k))}</span></td><td class="n">${p ? fmt(p) : '–'}</td><td class="n">${fmt(s)}</td><td class="n">${p ? fmt(Math.max(0, p - s)) : '–'}</td>
+      <td class="n">${sent[k] ? fmt(sent[k]) + ' ш' : '–'}${k !== cfg.over.key && df ? ` <span class="chip c-warn" title="Скан ${fmt(s)} = илгээсэн ${fmt(sent[k] || 0)} + нээлттэй ${fmt(op)} байх ёстой — ${fmt(Math.abs(df))} ш ${df > 0 ? 'аль ч илгээмжид ороогүй (илгээгдээгүй скан)' : 'илүү'}">⚠ ${df > 0 ? '+' : ''}${fmt(df)}</span>` : ''}</td>
       <td class="n">${sh ? fmt((sh.tq || 0) + Object.values((shipPend[sh.id] || {}).l || {}).reduce((a, b) => a + b, 0)) + ' ш' : '–'}</td><td>${sh && k !== cfg.over.key ? `<button class="btn" data-wh-send="${esc(sh.id)}">🚚 Илгээх</button>` : ''}</td></tr>`; }).join('');
   const C = cntOf(id), unk = Object.entries(C.u || {}).filter(([, n]) => n > 0);
   $('#wh-unk').innerHTML = unk.length ? `<div class="banner bad"><b>Төлөвлөгөө, мастер файлд байхгүй баркод (${unk.reduce((a, [, n]) => a + n, 0)} ш):</b> ${unk.map(([e, n]) => `${esc(dk(e))}${n > 1 ? ' ×' + n : ''}`).join(', ')} — тусад нь хадгалаад шалгана уу.</div>` : '';
@@ -9856,7 +9870,10 @@ else VIVIFB.start(async () => {
     db.collection('deliv').onSnapshot(s => { WS.delivs = s.docs.map(d => ({id: d.id, ...d.data()}));
       for (const D of WS.delivs) if (!WS.cntSub || !WS.cntSub[D.id]){ (WS.cntSub = WS.cntSub || {})[D.id] = true; db.doc('delivcnt/' + D.id).onSnapshot(x => { WS.cnt[D.id] = x.exists ? x.data() : {}; render(); }, err => { console.warn('delivcnt', D.id, err); WS.cnt[D.id] = {_err: 1}; render(); }); }
       render(); }, onErr);
-    db.collection('ship').onSnapshot(s => { WS.ships = s.docs.map(d => ({id: d.id, ...d.data()})); WS.shipsIn = WS.shipsIn || Date.now(); if (!(s.metadata && s.metadata.fromCache)) WS.shipsSrv = true; render(); }, onErr);
+    db.collection('ship').onSnapshot(s => { WS.ships = s.docs.map(d => ({id: d.id, ...d.data()}));
+      WS.seen = WS.seen || new Set(); for (const x of WS.ships) WS.seen.add(x.id);
+      for (const [k, v] of Object.entries(WS.open)){ const x = WS.ships.find(y => y.id === v); if ((x && x.status !== 'open') || (!x && WS.seen.has(v) && !(shipPend[v] && shipPend[v].base))) delete WS.open[k]; }
+      for (const [sid, x] of Object.entries(shipPend)) if (x.base && !WS.ships.some(y => y.id === sid)) WS.ships.push({id: sid, ...x.base, _local: true}); WS.shipsIn = WS.shipsIn || Date.now(); if (!(s.metadata && s.metadata.fromCache)) WS.shipsSrv = true; render(); }, onErr);
   } };
   if (!ALLOW.wh && ALLOW.rcv){
     const got = {}; for (const k of ['fc','dr','ns','ht']) if (ALLOW['rcv_' + k]) db.collection('ship').where('store', '==', k).onSnapshot(s => { got[k] = s.docs.map(d => ({id: d.id, ...d.data()})); WS.ships = [].concat(...Object.values(got)); render(); }, onErr);
