@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.29.2">
+<meta name="vivi-ver" content="24.29.3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1649,6 +1649,11 @@ async function nwLoad(){const T0=performance.now(),TM={};const A=$('nwA').value,
     const R=IN.filter(m=>dd(m)>=A&&dd(m)<=B),RL=[];
     R.forEach(m=>{const at0=m.recvAt||m.at,at=m.sentAt&&String(m.sentAt)<String(at0)?m.sentAt:at0,lpp=m.src==='lpp';let L=[];try{L=JSON.parse(m.lines||'[]')}catch(e){}
       L.forEach(x=>{const q=+x[1]||0;if(q<=0)return;if(lpp)LPPCODES.add(x[0]);const nm=x[2]||nmOf0(x[0]);RL.push({doc:m.no||m.uid,grp:lpp?(m.dname||'LPP'):((m.supplier||'Бусад')+(m.invoice?' · '+m.invoice:'')),sup:lpp?'LPP':(m.supplier||'Бусад'),st:m.to,code:x[0],name:nm,q,at,rat:at0,sold:0,sum:0,cost:0,cn:0,sk:0,pre:false})})});
+    // агуулахаас илгээсэн боловч дэлгүүр апп-д «хүлээн авсан» дараагүй илгээмж (Food city ихэвчлэн шууд заал руу) — бараа дэлгүүрт байгаа тул илгээсэн өдрөөс тооцно
+    try{const PW=(await db.collection('wh_ship').where('status','==','sent').get()).docs.map(d=>({id:d.id,...d.data()})),done=new Set(IN.map(m=>m.ship).filter(Boolean));
+      PW.forEach(sh=>{const to=LPP_LOC[sh.store];if(!to||sh.noPos||done.has(sh.id)||!sh.sentAt)return;const d=iso(new Date(sh.sentAt));if(d<A||d>B)return;
+        const I=lppDec(sh.i),M=new Map();Object.entries(lppDec(sh.l)).forEach(([e,q])=>{q=+q||0;if(q<=0)return;const r=itRow(e),c=r&&r.code||e,o=M.get(c)||{c,q:0,n:(r&&r.name)||(I[e]||{}).n||''};o.q+=q;M.set(c,o)});
+        M.forEach(o=>{LPPCODES.add(o.c);RL.push({doc:(sh.no||sh.id)+' ⏳',grp:sh.dname||'LPP',sup:'LPP',st:to,code:o.c,name:o.n||nmOf0(o.c),q:o.q,at:sh.sentAt,rat:sh.sentAt,sold:0,sum:0,cost:0,cn:0,sk:0,pre:false,pend:true})})})}catch(e){console.warn('nw wh_ship',e)}
     if(!RL.length){NW={rows:[],A,B,C};nwDraw();return}
     // өмнө нь байсан эсэх: эхний үлдэгдэл эсвэл энэ хугацаанаас өмнөх орлогод тухайн дэлгүүрт ижил код
     const PRE=new Set();Object.entries(NW.open).forEach(([st,S])=>S.forEach(c=>PRE.add(st+'|'+c)));
@@ -1658,7 +1663,7 @@ async function nwLoad(){const T0=performance.now(),TM={};const A=$('nwA').value,
     // борлуулалт: өдрийн кэштэй (salesSince) — өмнө уншсан өдрүүдийг дахин татахгүй, зөвхөн сүүлийн өдрүүд
     const stores=new Set(RL.map(r=>r.st)),Cs=C.replace(/-/g,'/');
     // борлуулалт: өдрийн нэгтгэлээс (бараа бүрийн өдрийн цэвэр тоо, дүн) — FIFO өдрөөр: тухайн өдөр ирсэн ачаа тэр өдрийн борлуулалтад орно
-    const T1=performance.now();const DD=(await dayDocs(A0.replace(/-/g,'/'),Cs)).filter(D=>stores.has(STOCK_SRC[D.store]||D.store)),DDs=DD.src;
+    const T1=performance.now();const DDa=await dayDocs(A0.replace(/-/g,'/'),Cs),DD=DDa.filter(D=>stores.has(STOCK_SRC[D.store]||D.store)),DDs=DDa.src;
     DD.sort((x,y)=>(x.date+x.store).localeCompare(y.date+y.store));const S=DD;
     DD.forEach(D=>{const day=dIso(D.date),sst=STOCK_SRC[D.store]||D.store;Object.entries(D.item||{}).forEach(([code,it])=>{const E=K.get(sst+'|'+code);if(!E)return;const q0=+it[0]||0;if(!q0)return;const ret=q0<0,q=Math.abs(q0),pu=Math.abs(+it[1]||0)/q,uc=costMap.has(code)?costMap.get(code):null;
       const ok=E.filter(r=>iso(new Date(r.at))<=day);if(!ok.length)return;
@@ -1676,14 +1681,14 @@ function nwDraw(){if(!NW.rows){$('nwMsg').textContent='Хугацаагаа со
   const T=k=>F.reduce((a,r)=>a+r[k],0),tq=T('q'),ts=T('sold'),tsum=T('sum'),tc=T('cost'),tsk=T('sk'),tcn=T('cn');
   const kS=SS.map(st=>{const a=F.filter(r=>r.st===st),q=a.reduce((x,r)=>x+r.q,0),so=a.reduce((x,r)=>x+r.sold,0),su=a.reduce((x,r)=>x+r.sum,0);return ['📍 '+(LOC[st]||st),nfx(so)+' ш <span class="small">/ '+nfx(q)+' ('+(q?Math.round(so/q*1000)/10:0)+'%)</span><div class="small">'+money(su)+'</div>']});
   $('nwPath').innerHTML='<b>Шүүлт:</b> <a href="#" data-nwp="0">Бүгд</a>'+NW.path.map((p,i)=>' › <a href="#" data-nwp="'+(i+1)+'">'+esc(p.k)+'</a>').join('')+(NWNEXT[g]?' <span class="small">— мөр дээр дарж задлана ('+esc(NWG[NWNEXT[g]][0])+')</span>':'');
-  $('nwKpi').innerHTML=[['Хүлээн авсан',nfx(tq)+' ш'],['Зарагдсан',nfx(ts)+' ш <span class="small">('+(tq?Math.round(ts/tq*1000)/10:0)+'%)</span>'],['Үлдсэн',nfx(tq-ts)+' ш'],['Борлуулалт',money(tsum)],...(cc?[['Ашиг (өртөгтэй барааны)',(tsk?money(tsk-tc)+' <span class="small">('+Math.round((tsk-tc)/tsk*1000)/10+'%)</span>':'—')+'<div class="small">'+(ts?(tcn<ts?'⚠ '+nfx(ts-tcn)+' ш-ийн өртөг байхгүй — ашигт ороогүй':'бүх зарагдсан бараа өртөгтэй'):'')+'</div>']]:[])]
+  $('nwKpi').innerHTML=[['Хүлээн авсан',nfx(tq)+' ш'],['Зарагдсан',nfx(ts)+' ш <span class="small">('+(tq?Math.round(ts/tq*1000)/10:0)+'%)</span>'],['Үлдсэн',nfx(tq-ts)+' ш'],['Борлуулалт',money(tsum)],...(F.some(r=>r.pend)?[['⏳ Дэлгүүр хүлээн аваагүй',nfx(F.filter(r=>r.pend).reduce((a,r)=>a+r.q,0))+' ш <div class="small">'+new Set(F.filter(r=>r.pend).map(r=>r.doc)).size+' илгээмж — агуулахаас илгээсэн өдрөөс тооцсон</div>']]:[]),...(cc?[['Ашиг (өртөгтэй барааны)',(tsk?money(tsk-tc)+' <span class="small">('+Math.round((tsk-tc)/tsk*1000)/10+'%)</span>':'—')+'<div class="small">'+(ts?(tcn<ts?'⚠ '+nfx(ts-tcn)+' ш-ийн өртөг байхгүй — ашигт ороогүй':'бүх зарагдсан бараа өртөгтэй'):'')+'</div>']]:[])]
     .concat(SS.length>1?kS:[]).map(k=>'<div class="k"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
   const isC=g==='code';
   const head=[NWG[g][0],...(isC?['Бараа']:[]),'Хүлээн авсан огноо','Хүлээн авсан ш','Зарагдсан ш','Зарагдалт %',...(multi?SS.flatMap(st=>{const n=LOC[st]||st;return [n+' · ирсэн ш',n+' · зарсан ш',n+' · %']}):[]),'Үлдсэн ш','Хоног','Өдөрт дунджаар ш','Борлуулалт ₮',...(cc?['Өртөг ₮','Ашиг ₮','Ашиг %','Өртөггүй ш']:[]),isC?'Өмнө нь бас байсан':'Өмнө нь байсан код'];
   const rows=[...G.values()].map(x=>{const d=days(x.at),pr=x.sk-x.cost,r=[x.k,...(isC?[x.name]:[]),lt(x.at).slice(0,10),x.q,x.sold,x.q?Math.round(x.sold/x.q*1000)/10:0,...(multi?SS.flatMap(st=>{const b=x.bs[st];return b?[b.q,b.sold,b.q?Math.round(b.sold/b.q*1000)/10:0]:[null,null,null]}):[]),x.q-x.sold,d,Math.round(x.sold/d*10)/10,Math.round(x.sum),...(cc?[Math.round(x.cost),Math.round(pr),x.sk?Math.round(pr/x.sk*1000)/10:null,(x.sold-x.cn)||null]:[]),isC?(x.pre?'тийм':''):(x.pre?x.pre+' / '+x.n:'')];r.key=x.k;return r}).sort((a,b)=>b[isC?5:4]-a[isC?5:4]);
   const ni=head.map((h,i)=>/%$|^Хоног$|^Өдөрт дунджаар ш$/.test(h)?i:-1).filter(i=>i>=0);
   xtable('nwT','nwt',head,rows,{noSum:ni,rowAttr:r=>NWNEXT[g]?' data-nwk="'+esc(r.key)+'" style="cursor:pointer"':''});
-  $('nwMsg').textContent=NW.A+' – '+NW.B+' хооронд хүлээн авсан орлого; борлуулалтыг илгээмж агуулахаас гарснаас хойш '+NW.C+' хүртэл тооцсон ('+nfx(NW.ns||0)+' өдөр×дэлгүүрийн нэгтгэл).'}
+  $('nwMsg').textContent=NW.A+' – '+NW.B+' хооронд хүлээн авсан орлого (⏳ = агуулахаас илгээсэн, дэлгүүр хүлээн аваагүй); борлуулалтыг илгээмж агуулахаас гарснаас хойш '+NW.C+' хүртэл тооцсон ('+nfx(NW.ns||0)+' өдөр×дэлгүүрийн нэгтгэл).'}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-nwk]');if(r&&!e.target.closest('.xfb')&&r.closest('#nwT')){const g=$('nwG').value,nx=NWNEXT[g];if(!nx)return;NW.path=(NW.path||[]).concat([{g,k:r.dataset.nwk,from:g}]);$('nwG').value=nx;nwDraw();return}
   const p=e.target.closest('[data-nwp]');if(p){e.preventDefault();const n=+p.dataset.nwp,P=NW.path||[];if(n<P.length){$('nwG').value=P[n].g;NW.path=P.slice(0,n)}nwDraw()}});
 
