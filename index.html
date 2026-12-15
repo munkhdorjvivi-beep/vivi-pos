@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.15.1">
+<meta name="vivi-ver" content="9.15.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -174,7 +174,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
       <div class="row"><span>Барааны тоо</span><span id="tQty">0</span></div>
       <div class="row"><span>Үндсэн дүн</span><span id="tBase">0</span></div>
       <div class="row"><span>Нийт хөнгөлөлт</span><span id="tDisc">0</span></div>
-      <div class="small">НИЙТ ТӨЛӨХ ДҮН</div><div id="total">0</div>
+      <div class="small" id="totL">НИЙТ ТӨЛӨХ ДҮН</div><div id="total">0</div><div class="small" id="totX"></div>
     </div>
     <button class="pri" id="bPay">Төлбөр <kbd>F5</kbd></button>
     <div class="grp"><h3>Сонгосон мөр</h3><div class="g">
@@ -652,7 +652,7 @@ function render(){
     else if(l.gift&&l.giftOn)b+='<button class="gbtn on" data-gift="'+i+'">↩ Худалдаа болгох</button>';
     return '<tr class="'+(i===S.sel?'sel':'')+'" data-i="'+i+'"><td>'+(i+1)+'</td><td>'+esc(l.name)+'<div class="small">'+esc(l.code)+(l.promoName&&!l.pct?' · '+esc(l.promoName):'')+'</div>'+b+'</td><td class="n qtyc" data-q="'+i+'" title="Дарж тоог оруулна (*)">'+l.qty+' <span class="qed">✎</span></td><td class="n">'+fmt(l.price)+(l.base>l.price?'<div class="small"><s>'+fmt(l.base)+'</s></div>':'')+'</td><td class="n">'+fmt(l.price*l.qty-l.total)+'</td><td class="n"><b>'+fmt(l.total)+'</b></td></tr>'}).join('')
     ||'<tr><td colspan="6" class="empty">Баркод уншуулж эхэлнэ үү<div class="small">эсвэл барааны нэр, кодоор хайна</div></td></tr>';
-  $('tQty').textContent=t.qty;$('tBase').textContent=fmt(t.base);$('tDisc').textContent=fmt(t.disc);$('total').textContent=fmt(t.total);
+  $('tQty').textContent=t.qty;$('tBase').textContent=fmt(t.base);$('tDisc').textContent=fmt(t.disc);{const X=exchDiff(t);$('totL').textContent=X?(X.D>0?'СОЛИЛТ — ЗӨРҮҮ ТӨЛНӨ':X.D<0?'СОЛИЛТ — ҮЙЛЧЛҮҮЛЭГЧИД БУЦААНА':'СОЛИЛТ — ЗӨРҮҮГҮЙ'):'НИЙТ ТӨЛӨХ ДҮН';$('total').textContent=fmt(X?Math.abs(X.D):t.total);$('totX').textContent=X?'шинэ бараа '+fmt(t.total)+' − буцааж авсан '+fmt(X.C):''}
   exchBar();$('pCnt').textContent=parked.length?'('+parked.length+')':'';$('bD5').classList.toggle('on5',S.cart.some(l=>l.d5));custCart(t);
   const s=$('cartwrap').querySelector('tr.sel');if(s)s.scrollIntoView({block:'nearest'});
   return t;
@@ -1215,7 +1215,7 @@ function custCart(t){
   const empty=!S.cart.length;g('big').className=empty?'':'h';g('cl').className=empty?'h':'';g('ft').className=empty?'h':'';
   if(empty){g('big').innerHTML='<h1>Тавтай морил</h1><p>VIVI-д тавтай морилно уу</p>';return}
   g('cl').innerHTML=S.cart.slice(-9).map(l=>'<div class="r"><div class="n">'+esc(l.name)+(l.gift?'<span class="bd">Бэлэг</span>':'')+(l.free?'<span class="bd">1+1 үнэгүй ×'+l.free+'</span>':'')+(l.same?'<span class="bd">−'+l.samePct+'%</span>':'')+(l.pct?'<span class="bd">'+esc(l.ptxt)+'</span>':'')+'</div><div class="q">'+l.qty+' × '+fmt(l.price)+'</div><div class="s">'+fmt(l.total)+'</div></div>').join('');
-  g('tt').textContent=fmt(t.total)+' ₮';g('sv').textContent=t.disc>0?'Таны хэмнэлт: '+fmt(t.disc)+' ₮':'';
+  {const X=exchDiff(t);g('tt').textContent=X?(X.D<0?'Буцаах: ':X.D?'Зөрүү: ':'Зөрүүгүй ')+(X.D?fmt(Math.abs(X.D))+' ₮':''):fmt(t.total)+' ₮'}g('sv').textContent=t.disc>0?'Таны хэмнэлт: '+fmt(t.disc)+' ₮':'';
 }
 function custThanks(s){
   if(!custOk())return;const d=custWin.document;custHold=Date.now()+8000;
@@ -1313,6 +1313,8 @@ function exchLines(s){
     idx.forEach((i,j)=>{const a=j===idx.length-1?left:Math.round(w[j]);left-=a;const l=s.lines[i];lines.push({...l,src:i,qty:-tk[i],sum:-a||0});qty-=tk[i];base-=tk[i]*l.base});
     S.exch={ref:s.id,refUid:s.uid,refStore:s.store,refDate:s.date,refTotal:s.total,lines,qty,base,credit,by,days,orig:{lines:s.lines,total:s.total},rem:st.rem.map((r,i)=>r+(tk[i]||0)),prior:st.prior};closeModal();render();$('scan').focus();flash('Солилт: шинэ бараагаа уншуулаад «Төлбөр» (F5) дарна уу')};
 }
+// солилтын үед дэлгэцийн том дүн = зөрүү (шинэ бараа − буцааж авсан), бүтэн үнэ биш
+function exchDiff(t){if(!S.exch||!S.cart.length)return null;const C=exchCredit(S.exch,t.total);return {C,D:t.total-C}}
 function exchBar(){const e=$('exbar');if(!S.exch){e.classList.add('hide');return}
   e.classList.remove('hide');e.innerHTML='<b>🔄 Солилт</b><span>эх баримт '+esc(S.exch.ref)+'</span><span>буцааж авсан '+(-S.exch.qty)+' ш · <b>'+fmt(S.cart.length?exchCredit():S.exch.credit)+' ₮</b>'+(S.cart.length&&exchCredit()>S.exch.credit?' <span class="small">(1+1 хос дахин тооцсон)</span>':'')+'</span><span class="sp"></span><span>Шинэ бараагаа уншуулаад «Төлбөр» (F5)</span><button id="exX">Солилт цуцлах</button>';
   $('exX').onclick=()=>{if(S.cart.length&&!confirm('Сагсыг хоослоод солилтыг цуцлах уу?'))return;S.cart=[];S.sel=-1;S.exch=null;render()}}
