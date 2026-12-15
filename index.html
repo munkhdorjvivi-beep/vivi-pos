@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.15">
+<meta name="vivi-ver" content="9.15.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -1311,14 +1311,21 @@ function exchLines(s){
     let by='';if(days>cfg.returnDays){if(!(await askPin('Солилт: хугацаа хэтэрсэн ('+days+' хоног)')))return;by=askPin.by;askPin.by=''}
     const credit=refundFor(s,st,tk),w=retSplit(s,idx,tk,credit);let left=credit;const lines=[];let qty=0,base=0;
     idx.forEach((i,j)=>{const a=j===idx.length-1?left:Math.round(w[j]);left-=a;const l=s.lines[i];lines.push({...l,src:i,qty:-tk[i],sum:-a||0});qty-=tk[i];base-=tk[i]*l.base});
-    S.exch={ref:s.id,refUid:s.uid,refStore:s.store,refDate:s.date,refTotal:s.total,lines,qty,base,credit,by,days};closeModal();render();$('scan').focus();flash('Солилт: шинэ бараагаа уншуулаад «Төлбөр» (F5) дарна уу')};
+    S.exch={ref:s.id,refUid:s.uid,refStore:s.store,refDate:s.date,refTotal:s.total,lines,qty,base,credit,by,days,orig:{lines:s.lines,total:s.total},rem:st.rem.map((r,i)=>r+(tk[i]||0)),prior:st.prior};closeModal();render();$('scan').focus();flash('Солилт: шинэ бараагаа уншуулаад «Төлбөр» (F5) дарна уу')};
 }
 function exchBar(){const e=$('exbar');if(!S.exch){e.classList.add('hide');return}
-  e.classList.remove('hide');e.innerHTML='<b>🔄 Солилт</b><span>эх баримт '+esc(S.exch.ref)+'</span><span>буцааж авсан '+(-S.exch.qty)+' ш · <b>'+fmt(S.exch.credit)+' ₮</b></span><span class="sp"></span><span>Шинэ бараагаа уншуулаад «Төлбөр» (F5)</span><button id="exX">Солилт цуцлах</button>';
+  e.classList.remove('hide');e.innerHTML='<b>🔄 Солилт</b><span>эх баримт '+esc(S.exch.ref)+'</span><span>буцааж авсан '+(-S.exch.qty)+' ш · <b>'+fmt(S.cart.length?exchCredit():S.exch.credit)+' ₮</b>'+(S.cart.length&&exchCredit()>S.exch.credit?' <span class="small">(1+1 хос дахин тооцсон)</span>':'')+'</span><span class="sp"></span><span>Шинэ бараагаа уншуулаад «Төлбөр» (F5)</span><button id="exX">Солилт цуцлах</button>';
   $('exX').onclick=()=>{if(S.cart.length&&!confirm('Сагсыг хоослоод солилтыг цуцлах уу?'))return;S.cart=[];S.sel=-1;S.exch=null;render()}}
+// Солилтын үнэ: (үлдсэн хуучин бараа + шинэ бараа)-г урамшуулалтай нь хамт тооцоод, анх төлсөн дүнгээс зөрүүг л авна/буцаана.
+// Жишээ: 1+1-ээр 2 хүрэм (нэг нь үнэгүй) — нэгийг нь өөр размераар солиход шинэ хүрэм хуучинтайгаа дахин хос болж, зөрүү 0.
+function exchCredit(x,newTotal){x=x||S.exch;if(!x||!x.orig||!x.rem)return x?x.credit:0;const s=x.orig,P0=(s.total||0)-(x.prior||0);let fixed=0;const comb=S.cart.map(l=>({...l}));
+  s.lines.forEach((l,i)=>{const k=l.qty-(x.rem[i]||0);if(k<=0)return;const ix=IDX.get(l.code);
+    if(l.prog&&l.promo!=='gift'&&ix!=null){const it=item(ix);comb.push({...it,price:l.price!=null?l.price:l.base,base:l.base,qty:k,disc:0,kx:1})}else fixed+=k*l.unit});
+  const Tn=newTotal!=null?newTotal:computePromo(S.cart.map(l=>({...l}))).total,Tc=fixed+computePromo(comb).total;
+  const c=Math.round(P0-(Tc-Tn));return Math.max(x.credit,Math.min(c,P0))}
 function exchPay(){
   const x=S.exch,t=computePromo(S.cart);if(!S.cart.length)return flash('Солилтын шинэ бараагаа уншуулна уу');
-  const T=t.total,C=x.credit,D=T-C,opts='<option value="cash">Бэлнээр</option>'+BANKS.map((b,i)=>'<option value="b'+i+'">'+esc(b[0])+'</option>').join('');
+  const T=t.total,C=exchCredit(x,t.total),D=T-C,opts='<option value="cash">Бэлнээр</option>'+BANKS.map((b,i)=>'<option value="b'+i+'">'+esc(b[0])+'</option>').join('');
   openModal('<h2>Солилт дуусгах</h2><div class="tiles"><div class="tile"><div class="l">ШИНЭ БАРАА</div><div class="v">'+fmt(T)+'</div></div><div class="tile"><div class="l">БУЦААЖ АВСАН</div><div class="v">'+fmt(C)+'</div></div><div class="tile y"><div class="l">'+(D>0?'ҮЙЛЧЛҮҮЛЭГЧ ТӨЛНӨ':D<0?'ҮЙЛЧЛҮҮЛЭГЧИД БУЦААНА':'ЗӨРҮҮГҮЙ')+'</div><div class="v">'+fmt(Math.abs(D))+'</div></div></div>'+
     (D!==0?'<label>'+(D>0?'Зөрүү төлөх хэлбэр':'Зөрүү буцаах хэлбэр')+'</label><select id="xf">'+opts+'</select>':'')+
     '<label>Шалтгаан (жишээ нь: размер таараагүй)</label><input id="xw" autofocus>'+custForm('x')+'<div id="xm2" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="xb">Буцах</button><button class="pri" id="xok">Солилт дуусгах</button></div>');
@@ -1329,6 +1336,8 @@ function exchPay(){
     const used=Math.min(C,T),id=uuid(),kind=D===0?'зөрүүгүй':'зөрүүтэй',sp=[],rp=[];
     if(used)sp.push({form:'Солилт',amount:used});if(D>0)sp.push({...fp($('xf').value),amount:D});
     if(used)rp.push({form:'Солилт',amount:-used});if(D<0)rp.push({...fp($('xf').value),amount:D});
+    // 1+1 дахин тооцсон бол буцаалтын мөрийн дүнг шинэ кредитээр хуваана
+    if(C!==x.credit){const W=x.lines.map(l=>(l.price!=null?l.price:l.base)*(-l.qty)),Wt=W.reduce((a,b)=>a+b,0)||1;let left=C;x.lines=x.lines.map((l,j)=>{const a=j===x.lines.length-1?left:Math.round(C*W[j]/Wt);left-=a;return {...l,sum:-a}});x.repair=1}
     // 1) буцаалт
     const n=nextNo(),d=now();
     const ret={uid:uuid(),ver:APP_VER,dev:typeof DEVID!=='undefined'?DEVID:'',id:n.no,dayNo:n.day,type:'return',ref:x.ref,refUid:x.refUid,refStore:x.refStore||null,refDate:x.refDate||null,date:dstr(d),time:tstr(d),iso:d.toISOString(),store:S.user.store,storeName:STORES[S.user.store],stockFrom:STOCK_SRC[S.user.store]||S.user.store,trip:tripNow(),reg:S.user.reg,cashier:S.user.name,cashierId:S.user.uid,shift:S.shift.id,lines:x.lines,qty:x.qty,base:x.base,discount:x.base+C,total:-C,payments:rp.length?rp:[{form:'Солилт',amount:0}],change:0,ebarimt:false,reason:'Солилт: '+why,exch:{id,role:'return'},cust,refTotal:x.refTotal==null?null:x.refTotal,approvedBy:x.by||null,synced:false};
