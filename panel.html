@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.29.1">
+<meta name="vivi-ver" content="24.29.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3382,11 +3382,17 @@ let KITD=[];
 function watchKits(){db.collection('pos_kits').onSnapshot(s=>{KITS={};s.docs.forEach(d=>{const x=d.data();if(x&&x.code)KITS[x.code]=x});kitCostFill();kitBadge();if(CURTAB==='items')kitDraw()},()=>{});
   // угсралт/задлалт шууд харагдана (кассын үлдэгдэл серверээс шинэчлэгдэхийг хүлээхгүй)
   db.collection('pos_stock_docs').where('src','==','kit').onSnapshot(s=>{KITD=s.docs.map(d=>d.data()).map(x=>{let L=[];try{L=JSON.parse(x.lines||'[]')}catch(e){}return {at:x.at,to:x.to,L}});kitBadge();if(CURTAB==='items')kitDraw()},()=>{});
-  db.collection('pos_stock_view').doc('meta').onSnapshot(d=>{const v=d.exists?d.data().version:'';if(KITSV&&KITSV.v!==v){KITSV=null;kitStock(true).then(()=>{kitBadge();if(CURTAB==='items')kitDraw()})}},()=>{})}
+  db.collection('pos_stock_view').doc('meta').onSnapshot(d=>{const v=d.exists?d.data().version:'';if(KITSV&&KITSV.v!==v){kitStock(true).then(()=>{kitBadge();if(CURTAB==='items')kitDraw()})}},()=>{})}
 const kitCost=k=>{const K=KITS[k];if(!K)return null;let t=0;for(const x of K.comps||[]){const c=costMap.get(x.c);if(c==null)return null;t+=c*x.q}return Math.round(t*100)/100};
 const KCW=new Set();function kitCostFill(){if(typeof costMap==='undefined')return;Object.keys(KITS).forEach(k=>{if(costMap.get(k)==null){const c=kitCost(k);if(c!=null){Map.prototype.set.call(costMap,k,c);if(can('cost')&&!KCW.has(k)){KCW.add(k);db.collection('pos_itemcost').doc(k).set({code:k,cost:c,by:auth.currentUser.email||'',at:new Date().toISOString(),src:'kit'}).catch(()=>{})}}}})}
-async function kitStock(force){if(KITSV&&!force&&Date.now()-KITSV.t<5*60e3){await kitLive();return KITSV}try{const m=await db.collection('pos_stock_view').doc('meta').get();if(!m.exists)return KITSV={t:Date.now(),S:[],M:new Map(),v:''};const V=m.data(),M=new Map();
-  for(const c of V.chunks||[]){const d=await db.collection('pos_stock_view').doc(c.id).get();if(d.exists)JSON.parse(d.data().d).forEach(r=>M.set(r[0],r.slice(1)))}KITSV={t:Date.now(),S:V.stores||[],M,v:V.version||''};await kitLive(true);return KITSV}catch(e){return KITSV={t:Date.now(),S:[],M:new Map(),v:''}}}
+/* хурдлуулсан: нэгэн зэрэг олон дуудлага → нэг уншилт; хувилбар өөрчлөгдөөгүй бол том хэсгүүдийг дахин татахгүй; шууд тооцоо (kitLive) арын горимд */
+let KSP=null,KLP=null;
+function kitStock(force){if(KITSV&&!force&&Date.now()-KITSV.t<5*60e3){kitLiveBg();return Promise.resolve(KITSV)}if(KSP)return KSP;
+  KSP=(async()=>{try{const m=await db.collection('pos_stock_view').doc('meta').get();if(!m.exists)return KITSV={t:Date.now(),S:[],M:new Map(),v:''};const V=m.data(),v=V.version||'';
+    if(KITSV&&KITSV.v===v&&KITSV.M.size){KITSV.t=Date.now();KITSV.S=V.stores||KITSV.S}
+    else{const M=new Map(),ds=await Promise.all((V.chunks||[]).map(c=>db.collection('pos_stock_view').doc(c.id).get()));ds.forEach(d=>{if(d.exists)JSON.parse(d.data().d).forEach(r=>M.set(r[0],r.slice(1)))});KITSV={t:Date.now(),S:V.stores||[],M,v}}
+    kitLiveBg();return KITSV}catch(e){return KITSV||(KITSV={t:Date.now(),S:[],M:new Map(),v:''})}finally{KSP=null}})();return KSP}
+function kitLiveBg(){if(KLP)return KLP;const was=KLIVE;KLP=kitLive().then(r=>{KLP=null;if(r!==was){kitBadgeN();if(CURTAB==='items')kitDraw()}return r},()=>{KLP=null});return KLP}
 /* Кассын үлдэгдэл (pos_stock_view) серверээс цаг тутам шинэчлэгддэг — түүнээс хойшхи орлого, шилжүүлэг, тохируулга, борлуулалтыг шууд нэмж тооцно (угсрахаас өмнө орлого авсан бол харагдана) */
 let KLIVE=null;
 async function kitLive(force){if(!KITSV||!KITSV.v)return KLIVE=null;if(KLIVE&&!force&&KLIVE.v===KITSV.v&&Date.now()-KLIVE.t<60e3)return KLIVE;const V=KITSV.v,D=new Map(),add=(st,c,q)=>{if(!st||!c||!q)return;let m=D.get(st);if(!m)D.set(st,m=new Map());m.set(c,(m.get(c)||0)+q)};
@@ -3399,11 +3405,12 @@ async function kitLive(force){if(!KITSV||!KITSV.v)return KLIVE=null;if(KLIVE&&!f
     return KLIVE={t:Date.now(),v:V,D}}catch(e){console.warn('kitLive',e);return KLIVE=null}}
 const kitQ=(c,st)=>{if(!KITSV)return null;const i=KITSV.S.indexOf(st);if(i<0)return null;const r=KITSV.M.get(c);let q=r?+r[i]||0:0;
   for(const x of KITD)if(x.to===st&&(!KITSV.v||x.at>KITSV.v))for(const l of x.L)if(l[0]===c)q+=+l[1]||0;const lv=KLIVE&&KLIVE.v===KITSV.v&&KLIVE.D.get(st);if(lv)q+=lv.get(c)||0;return q};
-async function kitBadge(){if(!Object.keys(KITS).length)return badge('items','kit',0);await kitStock();let n=0;Object.keys(KITS).forEach(k=>{if(KITSV.S.some(st=>(kitQ(k,st)||0)<0))n++});badge('items','kit',n)}
+async function kitBadge(){if(!Object.keys(KITS).length)return badge('items','kit',0);await kitStock();kitBadgeN()}
+function kitBadgeN(){if(!KITSV)return;let n=0;Object.keys(KITS).forEach(k=>{if(KITSV.S.some(st=>(kitQ(k,st)||0)<0))n++});badge('items','kit',n)}
 async function kitInit(){if(!$('kitNew').dataset.on){$('kitNew').dataset.on=1;$('kitNew').onclick=()=>kitEdit(null);$('kitB').value=iso(new Date());$('kitA').value=iso(new Date(Date.now()-30*864e5));$('kitGo').onclick=kitHist;
     $('kitXl').onclick=()=>xtXlsx('kitlog','bagts_ugsralt_'+$('kitA').value+'_'+$('kitB').value,'Угсралт').catch(e=>alert(e.message||e));
     $('kitL').addEventListener('click',e=>{const b=e.target.closest('[data-kit]');if(!b)return;const k=b.dataset.kit;if(b.dataset.a==='ed')kitEdit(k);else kitAsm(k,b.dataset.a==='dis')})}
-  try{await loadPCat()}catch(e){}await kitStock(true);kitDraw();kitHist()}
+  kitHist();kitDraw();try{await loadPCat()}catch(e){}kitDraw();await kitStock(true);kitDraw()}
 function kitDraw(){if(!$('kitL'))return;const cc=can('cost'),S=(KITSV&&KITSV.S||[]).filter(st=>LOC[st]),L=Object.values(KITS).sort((a,b)=>a.code<b.code?-1:1);
   const H=['Код','Нэр','Кассын үнэ','Бүрдэл',...(cc?['Өртөг','Ашиг %']:[]),...S.map(st=>LOC[st]),'Анхааруулга',''];
   const rows=L.map(k=>{const it=itRow(k.code)||{},c=cc?kitCost(k.code):null,neg=S.filter(st=>(kitQ(k.code,st)||0)<0);
@@ -3445,7 +3452,7 @@ function kitEdit(code){const K=code?JSON.parse(JSON.stringify(KITS[code])):null,
         if(cc){KITS[g.code]={code:g.code,comps:g.comps};const c=kitCost(g.code);if(c!=null)await db.collection('pos_itemcost').doc(g.code).set({code:g.code,cost:c,by,at}).catch(()=>{})}
         await auditCfg(code?'kit_edit':'kit_new',{code:g.code,name:g.name,n:g.comps.length}).catch(()=>{});pClose()}catch(e){$('kS').disabled=false;$('kM').textContent=e.code||e.message||e}}};
   draw()}
-async function kitAsm(code,dis){const K=KITS[code];if(!K)return;await kitStock(true);const S=Object.keys(LOC).filter(k=>!STOCK_SRC[k]);let st=localStorage.getItem('vivi_kitst')||'FC';if(!S.includes(st))st=S[0];
+async function kitAsm(code,dis){const K=KITS[code];if(!K)return;await kitStock(true);if(!KLIVE||Date.now()-KLIVE.t>15e3)await Promise.race([kitLive(true),new Promise(r=>setTimeout(r,8000))]);const S=Object.keys(LOC).filter(k=>!STOCK_SRC[k]);let st=localStorage.getItem('vivi_kitst')||'FC';if(!S.includes(st))st=S[0];
   const draw=()=>{const n=Math.max(1,Math.round(+(($('ka')||{}).value)||1));let short=0;
     const rows=(dis?[{c:code,q:1,n:K.name}]:K.comps).map(x=>{const need=x.q*n,h=kitQ(x.c,st),sh=h!=null&&h<need;if(sh)short++;const oth=sh?S.filter(k=>k!==st).map(k=>[k,kitQ(x.c,k)]).filter(z=>z[1]>0):[];return '<tr'+(sh?' style="background:#fdf0f0"':'')+'><td class="mono">'+esc(x.c)+'</td><td>'+esc(x.n)+(oth.length?'<div class="small" style="color:#555">бусад байршилд: '+oth.map(z=>esc(LOC[z[0]]||z[0])+' '+fmtN(z[1])).join(', ')+'</div>':'')+'</td><td class="n">'+fmtN(need)+'</td><td class="n">'+(h==null?'—':fmtN(h))+'</td></tr>'}).join('');
     $('kaT').innerHTML='<table class="tbl" style="width:100%"><thead><tr><th>Код</th><th>Нэр</th><th class="n">'+(dis?'Задлах':'Хэрэгтэй')+'</th><th class="n">Үлдэгдэл</th></tr></thead><tbody>'+rows+'</tbody></table>'+
