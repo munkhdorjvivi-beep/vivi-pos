@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.31.3">
+<meta name="vivi-ver" content="24.31.4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1104,8 +1104,8 @@ function dcDraw(){if(!$('dcL'))return;const t=iso(new Date());const L=DSC.codes.
   xtable('dcL','dcodes',['Код','%','Хүчинтэй','Ашигласан','Төлөв','Тайлбар','Үүсгэсэн','Сүүлд ашигласан',''],L,{noSum:[1,8],cell:(r,c)=>c===8?(r[4]==='идэвхтэй'||r[4]==='идэвхгүй'?'<button class="btn" data-dcx="'+esc(r[8])+'" style="min-height:26px;padding:1px 8px">'+(r[4]==='идэвхгүй'?'Идэвхжүүлэх':'Идэвхгүй болгох')+'</button>':''):c===4?'<span class="chip'+(r[4]==='идэвхтэй'?' b':r[4]==='ашигласан'?'':' r')+'">'+esc(r[4])+'</span>':c===0?'<b class="mono">'+esc(r[0])+'</b>':r[c]==null?'':esc(String(r[c]))})}
 const empDoc=c=>String(c).replace(/[\/]/g,'_');
 function deDraw(){if(!$('deL'))return;const lim=+((DSC.cfg.emp||{}).limit||0),H=DSC.hr,HL=(()=>{try{return H?JSON.parse(H.d||'[]'):[]}catch(e){return []}})(),M=new Map();
-  HL.forEach(h=>M.set(String(h[0]),[h[0],h[1],'HR'+(h[2]==='m'?' · декрет':'')]));partList().forEach(p=>{if(p[2]==='ажилтан'&&!M.has(String(p[0])))M.set(String(p[0]),[p[0],p[1],'Харилцагч'])});const E=[...M.values()];
-  if($('deHr'))$('deHr').innerHTML=H?'VIVI Kontrola HR-аас <b>'+HL.length+'</b> идэвхтэй ажилтан · шинэчилсэн '+esc(lt(H.at||H.checked))+(H.checked?' · шалгасан '+esc(lt(H.checked)):'')+((H.nr||[]).length?'<div class="hot">РД бүртгэлгүй тул хөнгөлөлт авахгүй ('+H.nr.length+'): '+esc(H.nr.join(', '))+' — HR-ын картад регистрийн дугаар оруулна уу</div>':'')+(H.err?'<div class="hot">Алдаа: '+esc(H.err)+'</div>':''):'VIVI Kontrola HR-аас жагсаалт хараахан ирээгүй (сервер 30 мин тутам шинэчилнэ).';
+  HL.forEach(h=>M.set(String(h[0]),[h[0],h[1],'HR'+(String(h[0]).startsWith('HR-')?' (РД-гүй)':'')+(h[2]==='m'?' · декрет':'')]));partList().forEach(p=>{if(p[2]==='ажилтан'&&!M.has(String(p[0])))M.set(String(p[0]),[p[0],p[1],'Харилцагч'])});const E=[...M.values()];
+  if($('deHr'))$('deHr').innerHTML=H?'VIVI Kontrola HR-аас <b>'+HL.length+'</b> идэвхтэй ажилтан · шинэчилсэн '+esc(lt(H.at||H.checked))+(H.checked?' · шалгасан '+esc(lt(H.checked)):'')+((H.nr||[]).length?'<details class="small" style="margin-top:2px"><summary>РД-гүй '+H.nr.length+' ажилтан — HR-ын картаар танина (хөнгөлөлт авна); зээлээр авахад нэрээр холбоно. РД оруулбал илүү найдвартай</summary>'+esc(H.nr.join(', '))+'</details>':'')+(H.err?'<div class="hot">Алдаа: '+esc(H.err)+'</div>':''):'VIVI Kontrola HR-аас жагсаалт хараахан ирээгүй (сервер 30 мин тутам шинэчилнэ).';
   if($('drE')){const v=$('drE').value;$('drE').innerHTML='<option value="">Бүх төрөл, ажилтан</option><option value="k:emp">Зөвхөн ажилтны хөнгөлөлт</option><option value="k:code">Зөвхөн код</option><option value="k:rq">Зөвхөн хүсэлт</option>'+E.map(p=>'<option value="emp:'+esc(p[1])+'">👤 '+esc(p[1])+'</option>').join('');$('drE').value=v}
   if(!E.length)return $('deL').innerHTML='<div class="small">«Тохиргоо» → «Харилцагч — зээлээр борлуулах» жагсаалтад «ажилтан» төрөлтэй хүн алга — тэнд нэмнэ.</div>';
   const L=E.map(p=>{const u=DSC.use[empDoc(p[0])]||{};return [p[1],String(p[0]),u.sum||0,u.disc||0,u.cred||0,lim?Math.max(0,lim-(u.sum||0)):null,u.n||0,p[2]]}).sort((a,b)=>b[2]-a[2]||String(a[0]).localeCompare(String(b[0])));

@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.17.3">
+<meta name="vivi-ver" content="9.17.4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -746,6 +746,8 @@ function empLine(l){const E=dEmp();let re;try{re=new RegExp(E.sup,'i')}catch(e){
 const empList=()=>{const M=new Map();HRE.forEach(h=>M.set(String(h[0]),[h[0],h[1],'ажилтан']));PARTNERS.forEach(p=>{if(p[2]==='ажилтан'&&!M.has(String(p[0])))M.set(String(p[0]),p)});return [...M.values()]},empDoc=c=>String(c).replace(/[\/]/g,'_'),
   nmCore=n=>String(n||'').toLowerCase().replace(/^[а-яөүёa-z]{1,3}\.\s*/i,'').replace(/\s+(fc|dr|ns|food city|драгон|нийслэл)$/i,'').replace(/[^а-яөүёa-z]/gi,''),
   sameP=(a,b)=>{a=nmCore(a);b=nmCore(b);return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a))))};
+// РД-гүй (HR-ын картаар) ажилтныг зээлийн харилцагчтай нэрээр холбоно: овгийн үсгийг хасаад нэр яг таарч, ганцхан байвал
+const nmKey=n=>String(n||'').toLowerCase().split('.').pop().replace(/[^а-яөүёa-z-]/gi,''),empByName=n=>{const k=nmKey(n);if(k.length<3)return null;const L=empList().filter(p=>String(p[0]).startsWith('HR-')&&nmKey(p[1])===k);return L.length===1?L[0]:null};
 const ymNow=()=>{const d=now();return d.getFullYear()+pad(d.getMonth()+1,2)};
 function dscSet(p,n,k){S.cart.forEach(l=>{if(p){l.rdp=p;l.rdn=n;l.rdk=k}else{delete l.rdp;delete l.rdn;delete l.rdk}});render()}
 function dscCur(){const l=S.cart.find(x=>x.rdp);return l?{p:l.rdp,n:l.rdn,k:l.rdk}:null}
@@ -896,7 +898,7 @@ function openPay(){
     openModal('<h2>Зээлээр</h2><label>Харилцагч / ажилтан (жагсаалтаас сонгоно)</label><input id="cn" autofocus list="plist" autocomplete="off" placeholder="Нэрээр хайх"><datalist id="plist">'+PARTNERS.map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><div id="cm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="cc">Болих</button><button class="pri" id="co">Нэмэх</button></div>',true);
     {const em=S.cart.find(l=>String(l.rdk||'').startsWith('emp:'));if(em){const k=String(em.rdk).slice(4),pp=PARTNERS.find(p=>empDoc(p[0])===k);$('cn').value=pp?pp[1]:(em.rdn||'').replace('Ажилтны хөнгөлөлт · ','')}}
     $('cc').onclick=draw;$('co').onclick=()=>{const n=$('cn').value.trim(),code=PIDX.get(n.toLowerCase());if(!code)return $('cm').textContent='Жагсаалтад байгаа харилцагчийг сонгоно уу';
-      const ep=empList().find(p=>String(p[0])===String(code));
+      const ep=empList().find(p=>String(p[0])===String(code))||empByName(n);
       if(ep&&!credit.no&&!S.cart.some(l=>l.rdp||l.rqd)&&S.cart.some(l=>!l.disc&&empLine(l))&&!sameP(ep[1],S.user.name)){
         openModal('<h2>👤 Ажилтны хөнгөлөлт?</h2><div style="font-size:16px;margin:6px 0 10px"><b>'+esc(ep[1])+'</b> — LPP том хүний хувцаст <b>'+dEmp().pct+'%</b> ажилтны хөнгөлөлт хэрэглэх үү?</div><div class="small">1+1, тусгай үнэтэй бараанд орохгүй. Сарын лимит шалгана.</div><div id="epM" class="small" style="color:var(--red);min-height:18px;margin-top:6px"></div><div class="rowbtn"><button id="epN">Үгүй — хөнгөлөлтгүй</button><button class="pri" id="epY">Тийм — '+dEmp().pct+'%</button></div>',true);
         $('epN').onclick=()=>{credit.no=1;draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
