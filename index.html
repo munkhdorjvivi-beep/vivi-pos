@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.17">
+<meta name="vivi-ver" content="9.17.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -740,6 +740,7 @@ function dscListen(){if(dscListen.on||!(fb.ready&&fb.user))return;dscListen.on=t
   fb.db.collection('pos_config').doc('disc').onSnapshot(d=>{DCFG=d.exists?d.data():{};store.set('dcfg',DCFG)},()=>{});}
 function empLine(l){const E=dEmp();let re;try{re=new RegExp(E.sup,'i')}catch(e){re=/orion|network|lpp/i}return re.test(l.sup||'')&&adultCloth({adGrp:E.adGrp},l)}
 // ажилтан = «Харилцагч» жагсаалтын «ажилтан» төрөлтэй (Kontrola-тай холбоотой, зээлээр авахад ашигладаг жагсаалт)
+// зөвхөн ажилтан (хамтран ажиллагч, гэр бүл, байгууллага биш): «Харилцагч» жагсаалтад төрөл «ажилтан»
 const empList=()=>PARTNERS.filter(p=>p[2]==='ажилтан'),empDoc=c=>String(c).replace(/[\/]/g,'_'),
   nmCore=n=>String(n||'').toLowerCase().replace(/^[а-яөүёa-z]{1,3}\.\s*/i,'').replace(/\s+(fc|dr|ns|food city|драгон|нийслэл)$/i,'').replace(/[^а-яөүёa-z]/gi,''),
   sameP=(a,b)=>{a=nmCore(a);b=nmCore(b);return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a))))};
@@ -768,14 +769,17 @@ async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээ�
       lines:S.cart.map(l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,promo:l.promoName||''}))};
     M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){return M('Илгээгдсэнгүй: '+(e.code||e))}
     S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Түр хадгалах» хийж болно.')};
-  $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M('Жагсаалтаас ажилтан сонгоно уу («Харилцагч» — төрөл «ажилтан»)');const e={id:empDoc(p[0]),code:p[0],name:p[1]};
-    if(sameP(e.name,S.user.name))return M('Кассчин өөртөө ажилтны хөнгөлөлт хийх боломжгүй — өөр кассчинд хандана уу');
-    const E=dEmp();dscSet(E.pct,'Ажилтны хөнгөлөлт · '+e.name,'emp:'+e.id);computePromo(S.cart);const amt=S.cart.filter(l=>l.promoName===l.rdn).reduce((a,l)=>a+l.total,0);
-    if(!amt){dscSet(0);return M('Энэ баримтад ажилтны хөнгөлөлт орох бараа алга (LPP том хүний хувцас; 1+1-д орохгүй)')}
-    M('Сарын лимит шалгаж байна…');let used=0;try{const d=await fb.db.collection('pos_empuse').doc(e.id+'_'+ymNow()).get();used=d.exists?+d.data().sum||0:0}catch(er){dscSet(0);return M('Лимит шалгаж чадсангүй (интернэт?): '+(er.code||er))}
-    if(E.limit&&used+amt>E.limit){dscSet(0);return M('Сарын лимит хэтэрнэ: энэ сард '+fmt(used)+' ₮, үлдсэн '+fmt(Math.max(0,E.limit-used))+' ₮, энэ баримт '+fmt(amt)+' ₮')}
-    log('dsc_emp',{emp:e.id,name:e.name,amount:amt});closeModal();flash('👤 '+e.name+': −'+E.pct+'% ('+fmt(dscVal(S.cart))+' ₮)')};
+  $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M(empList().length?'Жагсаалтаас ажилтан сонгоно уу':'Ажилтны жагсаалт хоосон — самбарын «Тохиргоо → Харилцагч»-д ажилтнуудыг «ажилтан» төрөлтэй тэмдэглэнэ');
+    if(await empApply(p,M)){closeModal();flash('👤 '+p[1]+': −'+dEmp().pct+'% ('+fmt(dscVal(S.cart))+' ₮)')}};
 }
+// ажилтны хөнгөлөлт: шалгаад хэрэглэнэ (амжилттай бол true). M = алдааны мэдэгдэл
+async function empApply(p,M){const e={id:empDoc(p[0]),code:p[0],name:p[1]};
+    if(sameP(e.name,S.user.name))return void M('Кассчин өөртөө ажилтны хөнгөлөлт хийх боломжгүй — өөр кассчинд хандана уу');
+    const E=dEmp();dscSet(E.pct,'Ажилтны хөнгөлөлт · '+e.name,'emp:'+e.id);computePromo(S.cart);const amt=S.cart.filter(l=>l.promoName===l.rdn).reduce((a,l)=>a+l.total,0);
+    if(!amt){dscSet(0);return void M('Энэ баримтад ажилтны хөнгөлөлт орох бараа алга (LPP том хүний хувцас; 1+1-д орохгүй)')}
+    M('Сарын лимит шалгаж байна…');let used=0;try{const d=await fb.db.collection('pos_empuse').doc(e.id+'_'+ymNow()).get();used=d.exists?+d.data().sum||0:0}catch(er){dscSet(0);return void M('Лимит шалгаж чадсангүй (интернэт?): '+(er.code||er))}
+    if(E.limit&&used+amt>E.limit){dscSet(0);return void M('Сарын лимит хэтэрнэ: энэ сард '+fmt(used)+' ₮, үлдсэн '+fmt(Math.max(0,E.limit-used))+' ₮, энэ баримт '+fmt(amt)+' ₮')}
+    log('dsc_emp',{emp:e.id,name:e.name,amount:amt});return true}
 // зөвшөөрөгдсөн хүсэлтийг одоогийн/түр хадгалсан баримтад хэрэглэнэ
 function dscRq(){const ok=requests.filter(r=>r.kind==='disc'&&(r.status==='approved'||r.status==='rejected'));if(!ok.length)return;let ch=false;
   const ap=(cart,r)=>{const L=cart.filter(l=>l.rqd===r.uid);if(!L.length)return false;cart.forEach(l=>{if(l.rqd===r.uid){delete l.rqd;if(r.status==='approved'){l.rdp=Math.min(+r.pct||0,dMax());l.rdn='Зөвшөөрсөн хөнгөлөлт'+(r.decidedBy?' · '+String(r.decidedBy).split('@')[0]:'');l.rdk='rq:'+r.uid}}});return true};
@@ -889,7 +893,13 @@ function openPay(){
   const credit=()=>{const a=$('pa').value;
     openModal('<h2>Зээлээр</h2><label>Харилцагч / ажилтан (жагсаалтаас сонгоно)</label><input id="cn" autofocus list="plist" autocomplete="off" placeholder="Нэрээр хайх"><datalist id="plist">'+PARTNERS.map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><div id="cm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="cc">Болих</button><button class="pri" id="co">Нэмэх</button></div>',true);
     {const em=S.cart.find(l=>String(l.rdk||'').startsWith('emp:'));if(em)$('cn').value=(em.rdn||'').replace('Ажилтны хөнгөлөлт · ','')}
-    $('cc').onclick=draw;$('co').onclick=()=>{const n=$('cn').value.trim(),code=PIDX.get(n.toLowerCase());if(!code)return $('cm').textContent='Жагсаалтад байгаа харилцагчийг сонгоно уу';draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
+    $('cc').onclick=draw;$('co').onclick=()=>{const n=$('cn').value.trim(),code=PIDX.get(n.toLowerCase());if(!code)return $('cm').textContent='Жагсаалтад байгаа харилцагчийг сонгоно уу';
+      const ep=empList().find(p=>String(p[0])===String(code));
+      if(ep&&!credit.no&&!S.cart.some(l=>l.rdp||l.rqd)&&S.cart.some(l=>!l.disc&&empLine(l))&&!sameP(ep[1],S.user.name)){
+        openModal('<h2>👤 Ажилтны хөнгөлөлт?</h2><div style="font-size:16px;margin:6px 0 10px"><b>'+esc(ep[1])+'</b> — LPP том хүний хувцаст <b>'+dEmp().pct+'%</b> ажилтны хөнгөлөлт хэрэглэх үү?</div><div class="small">1+1, тусгай үнэтэй бараанд орохгүй. Сарын лимит шалгана.</div><div id="epM" class="small" style="color:var(--red);min-height:18px;margin-top:6px"></div><div class="rowbtn"><button id="epN">Үгүй — хөнгөлөлтгүй</button><button class="pri" id="epY">Тийм — '+dEmp().pct+'%</button></div>',true);
+        $('epN').onclick=()=>{credit.no=1;draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
+        $('epY').onclick=async()=>{dscListen();if(await empApply(ep,t=>$('epM').textContent=t)){closeModal();render();openPay();flash('👤 '+ep[1]+': −'+dEmp().pct+'% хөнгөлөлт орлоо — «Зээлээр» дахин дарна уу (нэр бөглөгдсөн)')}};return}
+draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
   };
   // Ваучер: кодоор үүлнээс шалгана; бүртгэлгүй бол ваучер дээрх дүн, хугацааг оруулж бүртгэнэ. Хасалт нь «Хадгалах» үед хийгдэнэ.
   const vch=()=>{const rest=t.total-paid();if(rest<=0)return $('pm').textContent='Төлөх үлдэгдэл алга';
