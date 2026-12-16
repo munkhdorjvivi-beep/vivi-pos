@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.18">
+<meta name="vivi-ver" content="9.18.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -867,6 +867,8 @@ function pkOut(id,patch,ev,info){try{const P=store.get('pkdoc',{}),at=now().toIS
   if(['sold','part','cancel'].includes(d.status))delete P[id];else P[id]=d;store.set('pkdoc',P);
   parkq=parkq.filter(q=>q.id!==id);parkq.push(JSON.parse(JSON.stringify(d)));store.set('parkq',parkq);cloudSoon()}catch(e){console.warn('pkOut',e)}}
 const pkDoc=id=>(store.get('pkdoc',{})[id])||{};
+// 9.18.1: 9.18-аас өмнө хүлээлгэнд орсон (энэ кассанд одоо байгаа) баримтыг нэг удаа самбарт илгээнэ
+function pkMig(){try{if(store.get('pkmig',0))return;parked.forEach(p=>{if(!pkDoc(p.id).id)pkOut(p.id,{status:'wait',t:p.t,parkAt:p.t,cashier:p.cashier||'',lines:pkLines(p.cart||[]),total:computePromo(p.cart||[]).total,qty:pkQty(p.cart||[]),nPark:1,old:true},'park_old')});store.set('pkmig',1)}catch(e){console.warn('pkMig',e)}}
 function park(){if(S.exch)return flash('Солилтын үед хүлээлгэнд оруулах боломжгүй');
   if(!S.cart.length)return;
   const id=S.fromPark||('P'+(S.user.store||'')+(S.user.reg||'')+'-'+Date.now()),t=computePromo(S.cart).total,old=pkDoc(id),first=!old.t;
@@ -1858,7 +1860,7 @@ $('lGo').onclick=async()=>{await jrReady;
       $('rbA').onclick=async()=>{if(!await askPin('Хоёр дахь кассанд нэвтрэх','admin'))return;closeModal();loginOk=u.id;loginOkBy={by:askPin.by,dev:o.dev,reg:o.reg};$('lGo').click()};return}}
   const ovr=loginOk===u.id?loginOkBy:null;loginOk=null;
   S.user={store:device.store,reg:$('lReg').value,name:u.name,uid:u.id,role:u.role};$('lPin').value='';$('lMsg').textContent='';
-  S.shift=store.get('shift_'+S.user.store+'-'+S.user.reg,null);log('login',ovr?{override:ovr}:{});devBeat();counterSync(S.user.store,S.user.reg);header();permButtons();setTimeout(gdAfterLogin,700);setTimeout(isAfterLogin,1200);
+  S.shift=store.get('shift_'+S.user.store+'-'+S.user.reg,null);log('login',ovr?{override:ovr}:{});pkMig();devBeat();counterSync(S.user.store,S.user.reg);header();permButtons();setTimeout(gdAfterLogin,700);setTimeout(isAfterLogin,1200);
   if(S.shift&&shiftClosedLocal(S.shift.id)){shiftDrop(shiftClosedLocal(S.shift.id),'login_local');return}
   if(S.shift){show('sale');render();$('scan').focus();shiftStaleCheck().then(x=>{if(!x&&shiftGuard())shiftHandover()})}else{show('shiftopen');$('sFloat').select()}
 };
@@ -1913,7 +1915,7 @@ function shiftOpenNow(){
   if(store.get('shifts',[]).some(h=>h.id===S.shift.id))S.shift.id+=pad(d.getSeconds(),2);
   store.set('shift_'+S.user.store+'-'+S.user.reg,S.shift);shiftOut({...S.shift,store:S.user.store,reg:S.user.reg});log('shift_open',{id:S.shift.id,float:S.shift.float});header();show('sale');render();$('scan').focus();
 };
-function logout(){if(S.cart.length)return flash('Эхлээд баримтаа дуусгах эсвэл түр хадгална уу');S.user=null;devBeat();applyDevice();fillCashiers();show('login');$('lCash').focus();if(updVer)updGo()}
+function logout(){if(S.cart.length)return flash('Эхлээд баримтаа дуусгах эсвэл хүлээлгэнд оруулна уу');S.user=null;devBeat();applyDevice();fillCashiers();show('login');$('lCash').focus();if(updVer)updGo()}
 /* ---------- wiring ---------- */
 $('scan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();onScan()}};
 $('bSearch').onclick=()=>openSearch($('scan').value.trim());
