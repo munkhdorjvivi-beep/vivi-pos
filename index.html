@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.17.4">
+<meta name="vivi-ver" content="9.18">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -182,7 +182,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
       <button id="bD5">Хөнгөлөлт 5% <kbd>F4</kbd></button><button id="bDsc" style="grid-column:1/-1">🎟 Хөнгөлөлт: код · хүсэлт · ажилтан</button><button id="bDel" class="warn">Мөр устгах <kbd>Del</kbd></button>
     </div></div>
     <div class="grp"><h3>Баримт</h3><div class="g">
-      <button id="bPark">Түр хадгалах <kbd>F6</kbd></button><button id="bParked">Хадгалсан <span id="pCnt"></span><kbd>F7</kbd></button>
+      <button id="bPark">Хүлээлгэнд оруулах <kbd>F6</kbd></button><button id="bParked">Кассын хүлээлгэ <span id="pCnt"></span><kbd>F7</kbd></button>
       <button id="bRet">Буцаалт <kbd>F8</kbd></button><button id="bClear" class="warn">Баримт цуцлах</button><button id="bExch">Солилт <kbd>F3</kbd></button><button id="bPfix">Төлбөр засах</button><button id="bOver" title="Үйлчлүүлэгч дансаар илүү мөнгө шилжүүлсэн бол зөрүүг буцаах хүсэлт">Илүү төлбөр буцаах</button><button id="bRep1">Сүүлийн баримт дахин хэвлэх <kbd>F9</kbd></button>
     </div></div>
     <div class="grp"><h3>Ээлж</h3><div class="g">
@@ -416,7 +416,7 @@ const jrReady=(async()=>{try{const J=await jr.all(),stale=[],rs=[];let cc=false,
   jr.ok=true;if(hz)store.set('shifts',H.slice(-200));store.set('counters',counters);store.set('sales',sales);
   if(rs.length||cc||hz){jrRec={sales:rs,counters:cc,shifts:hz};setTimeout(()=>{try{log('journal_restore',jrRec);if(rs.length)flash('Сүүлд алдагдсан '+rs.length+' баримт сэргээгдлээ — үүл рүү илгээж байна');cloudSoon()}catch(e){}},50)}
 }catch(e){}finally{jr.ok=true}})();
-function pending(){return sales.filter(s=>!s.synced).length+audit.filter(a=>!a.synced).length+shiftq.length+reqq.length+movq.length}
+function pending(){return sales.filter(s=>!s.synced).length+audit.filter(a=>!a.synced).length+shiftq.length+reqq.length+movq.length+parkq.length}
 /* ==== Найдвартай ажиллагаа ====
    1) Санах ой: илгээгдсэн хуучин баримтыг (14 хоногоос өмнөх) энэ компьютерээс цэвэрлэнэ — үүлэнд хадгалагдсан.
    2) Нэг компьютер дээр касс нэг цонхонд л. 3) Компьютерийн цаг серверийн цагтай таарах ёстой.
@@ -516,7 +516,8 @@ async function cloudSync(){
     shiftq.slice().forEach(q=>jobs.push(push('pos_shifts',q.id,q).then(ok=>{if(ok)shiftq=shiftq.filter(x=>x!==q)})));
     reqq.slice().forEach(q=>jobs.push(push('pos_requests',q.uid,q).then(ok=>{if(ok)reqq=reqq.filter(x=>x!==q)})));
     movq.slice().forEach(q=>jobs.push(push('pos_stock_docs',q.uid,q).then(ok=>{if(ok)movq=movq.filter(x=>x!==q)})));
-    if(jobs.length){await Promise.all(jobs);store.set('sales',sales);store.set('audit',audit);store.set('shiftq',shiftq);store.set('reqq',reqq);store.set('movq',movq)}
+    parkq.slice().forEach(q=>jobs.push(push('pos_parked',q.id,q).then(ok=>{if(ok)parkq=parkq.filter(x=>x!==q)})));
+    if(jobs.length){await Promise.all(jobs);store.set('sales',sales);store.set('audit',audit);store.set('shiftq',shiftq);store.set('reqq',reqq);store.set('movq',movq);store.set('parkq',parkq)}
   }finally{syncing=false;pruneLocal();storeCheck();cloudStatus();if(pending()&&fb.user&&navigator.onLine&&!fb.err)cloudSoon()}
 }
 function cloudSoon(){clearTimeout(cloudSoon.h);cloudSoon.h=setTimeout(()=>{fb.err='';cloudSync()},400);cloudStatus()}
@@ -700,7 +701,7 @@ function chgQty(d,ok){const l=S.cart[S.sel];if(!l)return;if(l.code==='DELIVERY'&
   // гараар тоо нэмэхэд (+): олон ширхэг ижил хэмжээ, өнгө эсэхийг нэг удаа асууна — ялгаатай бол тус бүрийг уншуулна
   if(d>0&&l.qty===1&&!l.qtyOk&&!ok){openModal('<h2>Тоо ×'+(l.qty+d)+'</h2><div style="font-size:16px;margin:6px 0 10px">«'+esc(l.name)+'»</div><div class="small" style="margin-bottom:10px">Бүх ширхэг <span style="font-weight:700">ИЖИЛ хэмжээ, өнгө (нэг баркод)</span> мөн үү? Ялгаатай бол тоо нэмэхгүй — ширхэг бүрийг тусад нь уншуулна уу.</div><div class="rowbtn"><button id="qN">Үгүй — тусад нь уншуулна</button><button class="ok" id="qY" autofocus>Тийм, бүгд ижил (Enter)</button></div>',true);
     $('qN').onclick=closeModal;$('qY').onclick=()=>{l.qtyOk=true;log('qty_same_confirm',{code:l.code,name:l.name});closeModal();chgQty(d,true)};return}
-  l.qty+=d;if(d>0)stkWarn(l);if(d<0)log('qty_minus',{code:l.code,name:l.name,price:l.price,parked:!!S.fromPark});render()}
+  l.qty+=d;if(d>0)stkWarn(l);if(d<0){log('qty_minus',{code:l.code,name:l.name,price:l.price,parked:!!S.fromPark});pkRem(l.code,l.name,-d,l.price)}render()}
 // ✎ тоог гараар: 100 ш гэх мэт — нэмэх үед «бүгд ижил баркод уу» гэж нэг удаа асууна; баркод андуурч уншуулахаас хамгаална
 function qtyAsk(){const l=S.cart[S.sel];if(!l)return flash('Эхлээд бараа уншуулна уу');if(l.code==='DELIVERY')return flash('Хүргэлт нэг баримтад нэг удаа');
   openModal('<h2>✎ Тоо оруулах</h2><div style="font-size:16px;margin:4px 0 10px">«'+esc(l.name)+'» <span class="small">'+esc(l.code)+'</span></div><label>Тоо (одоо '+l.qty+')</label><input id="qtyN" inputmode="numeric" value="'+l.qty+'" autofocus style="font-size:28px;max-width:180px;text-align:right"><div id="qtyM" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="qtyX">Болих</button><button class="ok" id="qtyOk">OK (Enter)</button></div>',true);
@@ -708,7 +709,7 @@ function qtyAsk(){const l=S.cart[S.sel];if(!l)return flash('Эхлээд бар�
     if(n>9999)return $('qtyM').textContent='Хэт их тоо — баркод андуурч уншуулсан уу?';if(n===l.qty)return closeModal();
     if(n>=500&&!confirm(n+' ширхэг — зөв үү?'))return;closeModal();if(n<1){if(confirm('«'+l.name+'» мөрийг устгах уу?'))delLine();return}chgQty(n-l.qty)};
   $('qtyX').onclick=closeModal;$('qtyOk').onclick=go;$('qtyN').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}}
-function delLine(){const l=S.cart[S.sel];if(!l)return;log('line_delete',{code:l.code,name:l.name,qty:l.qty,price:l.price,parked:!!S.fromPark});S.cart.splice(S.sel,1);S.sel=Math.min(S.sel,S.cart.length-1);render()}
+function delLine(){const l=S.cart[S.sel];if(!l)return;log('line_delete',{code:l.code,name:l.name,qty:l.qty,price:l.price,parked:!!S.fromPark});pkRem(l.code,l.name,l.qty,l.price);S.cart.splice(S.sel,1);S.sel=Math.min(S.sel,S.cart.length-1);render()}
 function disc5(){
   if(!S.cart.length)return flash('Эхлээд бараа уншуулна уу');
   const on=!S.cart.some(l=>l.d5);S.cart.forEach(l=>l.d5=on);const t=computePromo(S.cart);
@@ -727,8 +728,10 @@ async function manualDisc(){
 }
 async function clearCart(){
   if(!S.cart.length)return;
-  if(!(await askPin('Баримт цуцлах — зөвшөөрөл')))return;
-  log('receipt_cancel',{lines:S.cart.map(l=>({code:l.code,qty:l.qty,price:l.price})),total:computePromo(S.cart).total,parked:!!S.fromPark});
+  let why='';if(S.fromPark){why=await pkWhy();if(!why)return}
+  if(!(await askPin(S.fromPark?'Хүлээлгийн баримт цуцлах — зөвшөөрөл':'Баримт цуцлах — зөвшөөрөл')))return;
+  if(S.fromPark){const ap=askPin.by||'',t0=computePromo(S.cart).total;pkOut(S.fromPark,{status:'cancel',cancelAt:now().toISOString(),cancelBy:S.user.name,cancelAppr:ap,reason:why,cancelTotal:t0,cancelLines:pkLines(S.cart)},'cancel',{why,appr:ap})}
+  log('receipt_cancel',{lines:S.cart.map(l=>({code:l.code,qty:l.qty,price:l.price})),total:computePromo(S.cart).total,parked:!!S.fromPark,parkId:S.fromPark||'',why});
   S.cart=[];S.sel=-1;S.fromPark=null;if(openPay.web){if(openPay.ord&&openPay.ord.no===openPay.web)openPay.ord=null;openPay.web=null}render();
 }
 /* ---------- 🎟 хөнгөлөлт (9.16): код · хүсэлт · ажилтан ----------
@@ -772,7 +775,7 @@ async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээ�
     const t=computePromo(S.cart),uid=uuid(),rq={uid,kind:'disc',status:'pending',created:now().toISOString(),store:S.user.store,storeName:STORES[S.user.store],reg:S.user.reg,cashier:S.user.name,pct:p,why:w,total:t.total,base:t.base,
       lines:S.cart.map(l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,promo:l.promoName||''}))};
     M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){return M('Илгээгдсэнгүй: '+(e.code||e))}
-    S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Түр хадгалах» хийж болно.')};
+    S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Хүлээлгэнд оруулах» хийж болно.')};
   $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M(empList().length?'Жагсаалтаас ажилтан сонгоно уу':'Ажилтны жагсаалт хоосон — VIVI Kontrola HR-аас ирээгүй байна (интернэт?) эсвэл самбарын «Тохиргоо → Харилцагч»-д «ажилтан» төрөлтэй хүн алга');
     if(await empApply(p,M)){closeModal();flash('👤 '+p[1]+': −'+dEmp().pct+'% ('+fmt(dscVal(S.cart))+' ₮)')}};
 }
@@ -853,17 +856,42 @@ function webSold(id,sale){if(!id||!(fb.ready&&fb.user))return;const at=now().toI
     .catch(e=>flash('Вэб захиалгын төлөв шинэчлэгдсэнгүй ('+(e&&e.code||e)+') — самбараас тэмдэглэнэ үү'))}
 
 /* ---------- park ---------- */
-function park(){if(S.exch)return flash('Солилтын үед түр хадгалах боломжгүй');
+/* ---------- ⏸ Кассын хүлээлгэ (9.18) ----------
+   Хүлээлгэ бүр тогтмол дугаартай; төлөв pos_parked/{id}-д (parkq дараалал → офлайн үед ч алдагдахгүй):
+   wait = хүлээлгэнд · open = кассанд сэргээсэн · sold = зарсан · part = хэсэгчлэн (сэргээсний дараа бараа хассан) · cancel = цуцалсан (ПИН + шалтгаан) · left = ээлж хаахад үлдсэн */
+let parkq=store.get('parkq',[]);
+const pkLines=c=>c.map(l=>[l.code,l.name,l.qty,l.price]),pkQty=c=>c.reduce((a,l)=>a+(+l.qty||0),0);
+function pkOut(id,patch,ev,info){try{const P=store.get('pkdoc',{}),at=now().toISOString(),by=S.user&&S.user.name||'';
+  const d=P[id]||{id,store:S.user&&S.user.store||device.store||'',storeName:STORES[S.user&&S.user.store]||'',reg:S.user&&S.user.reg||device.reg||'',cashier:by,t:at,nPark:0,rem:[],hist:[]};
+  Object.assign(d,patch);d.upd=at;d.hist=(d.hist||[]).concat([{e:ev,t:at,by,...(info||{})}]).slice(-40);
+  if(['sold','part','cancel'].includes(d.status))delete P[id];else P[id]=d;store.set('pkdoc',P);
+  parkq=parkq.filter(q=>q.id!==id);parkq.push(JSON.parse(JSON.stringify(d)));store.set('parkq',parkq);cloudSoon()}catch(e){console.warn('pkOut',e)}}
+const pkDoc=id=>(store.get('pkdoc',{})[id])||{};
+function park(){if(S.exch)return flash('Солилтын үед хүлээлгэнд оруулах боломжгүй');
   if(!S.cart.length)return;
-  parked.push({id:S.fromPark||('P'+Date.now()),t:now().toISOString(),cashier:S.user.name,cart:S.cart});store.set('parked',parked);
-  log('park',{lines:S.cart.length,total:computePromo(S.cart).total});S.cart=[];S.sel=-1;S.fromPark=null;render();flash('Түр хадгаллаа');
+  const id=S.fromPark||('P'+(S.user.store||'')+(S.user.reg||'')+'-'+Date.now()),t=computePromo(S.cart).total,old=pkDoc(id),first=!old.t;
+  parked.push({id,t:first?now().toISOString():old.t,cashier:first?S.user.name:(old.cashier||S.user.name),cart:S.cart});store.set('parked',parked);
+  pkOut(id,{status:'wait',lines:pkLines(S.cart),total:t,qty:pkQty(S.cart),nPark:(old.nPark||0)+1,parkAt:now().toISOString()},'park',{total:t});
+  log('park',{id,lines:S.cart.length,total:t});S.cart=[];S.sel=-1;S.fromPark=null;render();flash('Хүлээлгэнд орлоо');
 }
+// хүлээлгээс сэргээсэн баримтаас хассан мөр (мөр устгах, тоо хасах) — самбарт «✂»
+function pkRem(code,name,qty,price){if(!S.fromPark)return;const d=pkDoc(S.fromPark);pkOut(S.fromPark,{rem:(d.rem||[]).concat([[code,name,qty,price]])},'del',{code,qty})}
+// зарсны дараа: хүлээлгэнд байсан тоо < зарсан тоо бол «хэсэгчлэн»
+function pkSold(id,sale){const d=pkDoc(id),sold={};(sale.lines||[]).forEach(l=>sold[l.code]=(sold[l.code]||0)+(+l.qty||0));
+  const miss=(d.lines||[]).filter(x=>(sold[x[0]]||0)<x[2]).map(x=>[x[0],x[1],x[2]-(sold[x[0]]||0),x[3]]);
+  pkOut(id,{status:miss.length||(d.rem||[]).length?'part':'sold',soldId:sale.id,soldUid:sale.uid,soldTotal:sale.total,soldAt:sale.iso||now().toISOString(),soldBy:sale.cashier,soldLines:(sale.lines||[]).map(l=>[l.code,l.name,l.qty,l.unit||l.price]),miss},'sold',{id:sale.id,total:sale.total})}
+const PK_WHY=['Үйлчлүүлэгч авалгүй явсан','Буруу уншуулсан','Бусад'];
+function pkWhy(){return new Promise(res=>{openModal('<h2>Хүлээлгийн баримт цуцлах</h2><div class="small">Энэ баримт кассын хүлээлгээс ирсэн. Цуцлах шалтгаанаа сонгоно уу — дараа нь менежерийн ПИН.</div><div class="rowbtn" style="flex-wrap:wrap">'+PK_WHY.map((w,i)=>'<button data-w="'+i+'">'+esc(w)+'</button>').join('')+'</div><input id="pkWo" class="hide" placeholder="Шалтгааныг бичнэ үү"><div id="pkWm" class="small" style="color:var(--red)"></div><div class="rowbtn"><button id="pkWc">Болих</button><button class="pri hide" id="pkWok">Үргэлжлүүлэх</button></div>');
+  $('pkWc').onclick=()=>{closeModal();res(null)};
+  $('mbox').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;if(i<2){closeModal();res(PK_WHY[i])}else{$('pkWo').classList.remove('hide');$('pkWok').classList.remove('hide');$('pkWo').focus()}});
+  $('pkWok').onclick=()=>{const v=$('pkWo').value.trim();if(v.length<3)return $('pkWm').textContent='Шалтгааныг бичнэ үү';closeModal();res('Бусад: '+v)}})}
 function showParked(){
-  openModal('<h2>Түр хадгалсан баримтууд</h2><div class="list"><table><tbody>'+(parked.map((p,i)=>'<tr data-i="'+i+'"><td>'+tstr(new Date(p.t))+'</td><td>'+esc(p.cashier)+'</td><td>'+p.cart.reduce((a,l)=>a+l.qty,0)+' ш</td><td class="n">'+fmt(computePromo(p.cart).total)+'</td></tr>').join('')||'<tr><td class="small">Хоосон</td></tr>')+'</tbody></table></div><div class="rowbtn"><button id="pc">Хаах</button></div>');
+  const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<60?m+' мин':Math.floor(m/60)+' цаг '+(m%60)+' мин'};
+  openModal('<h2>Кассын хүлээлгэ</h2><div class="list"><table><tbody>'+(parked.map((p,i)=>'<tr data-i="'+i+'"><td>'+tstr(new Date(p.t))+'<div class="small">'+ago(p.t)+'</div></td><td>'+esc(p.cashier)+'</td><td>'+p.cart.reduce((a,l)=>a+l.qty,0)+' ш</td><td class="n">'+fmt(computePromo(p.cart).total)+'</td></tr>').join('')||'<tr><td class="small">Хоосон</td></tr>')+'</tbody></table></div><div class="rowbtn"><button id="pc">Хаах</button></div>');
   $('pc').onclick=closeModal;
   $('mbox').querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
     if(S.cart.length){closeModal();return flash('Эхлээд одоогийн баримтаа дуусгана уу')}
-    const p=parked.splice(+tr.dataset.i,1)[0];store.set('parked',parked);S.cart=p.cart;S.sel=0;S.fromPark=p.id;log('unpark',{id:p.id});closeModal();render()};
+    const p=parked.splice(+tr.dataset.i,1)[0];store.set('parked',parked);S.cart=p.cart;S.sel=0;S.fromPark=p.id;pkOut(p.id,{status:'open',openAt:now().toISOString(),openBy:S.user.name,...(pkDoc(p.id).id?{}:{t:p.t,cashier:p.cashier,lines:pkLines(p.cart),total:computePromo(p.cart).total,qty:pkQty(p.cart),nPark:1})},'unpark');log('unpark',{id:p.id});closeModal();render()};
 }
 /* ---------- payment ---------- */
 function openPay(){
@@ -938,7 +966,7 @@ draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
       pre={uid:uuid(),id:peekNo()};save.busy=true;$('psave').disabled=true;$('pm').textContent='Ваучерын үлдэгдэл хасаж байна…';
       try{await vchUse(vp,pre)}catch(e){save.busy=false;$('psave').disabled=false;return $('pm').textContent='Ваучер: '+(e&&e.code?'холболтын алдаа ('+e.code+') — дахин «Хадгалах» дарна уу':(e&&e.message||e))}save.busy=false;
       vp.forEach(p=>{delete p.vNew})}
-    const sale=makeSale(S.cart,t,pays,change,ebar,'sale',null,pre);if(ON){sale.order={no:ord.no.trim(),phone:ord.phone.trim(),name:ord.name.trim(),addr:ord.addr.trim()};const wid=openPay.web;if(wid&&sale.order.no===wid){sale.order.web=1;webSold(wid,sale)}store.set('sales',sales);openPay.ord=null;openPay.web=null}
+    const sale=makeSale(S.cart,t,pays,change,ebar,'sale',null,pre);if(S.fromPark){sale.park=S.fromPark;store.set('sales',sales);pkSold(S.fromPark,sale)}if(ON){sale.order={no:ord.no.trim(),phone:ord.phone.trim(),name:ord.name.trim(),addr:ord.addr.trim()};const wid=openPay.web;if(wid&&sale.order.no===wid){sale.order.web=1;webSold(wid,sale)}store.set('sales',sales);openPay.ord=null;openPay.web=null}
     S.cart=[];S.sel=-1;S.fromPark=null;closeModal();render();custThanks(sale);printReceipt(sale);
   };
   openPay.add=add;openPay.credit=credit;openPay.save=save;openPay.vch=vch;openPay.active=true;
@@ -1267,6 +1295,8 @@ const $q=s=>document.querySelector('#mbox '+s)||{set textContent(v){}};
 function denRows(den){if(!den||!Object.keys(den).length)return '';return '<tr><td colspan="2"><b>Дэвсгэртээр</b></td></tr>'+DENOMS.filter(d=>den[d]).map(d=>'<tr><td>'+fmt(d)+' × '+den[d]+'</td><td class="n">'+fmt(d*den[d])+'</td></tr>').join('')}
 function closeShift(){
   if(S.cart.length)return flash('Эхлээд одоогийн баримтаа дуусгана уу');
+  if(parked.length&&!closeShift.ok){openModal('<h2>⚠ Кассын хүлээлгэнд '+parked.length+' баримт байна</h2><div>Ээлж хаавал эдгээр баримт самбарт <b>«⚠ үлдээсэн»</b> гэж харагдана. Үйлчлүүлэгч авахгүй бол цуцалж (ПИН), авах бол зарна уу.</div><div class="rowbtn"><button id="pkL">Хүлээлгийг харах</button><button class="pri" id="pkGo">Тэгсэн ч ээлж хаах</button></div>');
+    $('pkL').onclick=()=>{closeModal();showParked()};$('pkGo').onclick=()=>{closeModal();closeShift.ok=true;try{closeShift()}finally{closeShift.ok=false}};return}
   openModal('<h2>Ээлж хаах</h2><div class="small">Кассанд байгаа бэлэн мөнгөө <b>дэвсгэрт бүрээр</b> тоолж ширхэгийг нь оруулна уу (эхний бэлэн мөнгө орно). Системийн дүн дараа нь харагдана.</div>'+
     '<table class="den">'+DENOMS.map(d=>'<tr><td class="n">'+fmt(d)+' ₮</td><td>×</td><td><input data-den="'+d+'" inputmode="numeric" placeholder="0" style="width:90px"></td><td class="n" data-dsum="'+d+'"></td></tr>').join('')+'</table>'+
     '<label>Тоолсон бэлэн мөнгө (₮)</label><input id="cc1" inputmode="numeric" readonly style="font-weight:700;background:var(--soft)"><div class="rowbtn"><button id="cb">Болих</button><button class="pri" id="co1">Хаах</button></div>',true);
@@ -1284,7 +1314,7 @@ function closeShift(){
     const counted=num($('cc1').value),exp=S.shift.float+cashOf(list)+opsSum('in')-opsSum('out'),diff=counted-exp,pm=sumPays(list),cin=opsSum('in'),cout=opsSum('out'),dep=shOps().filter(o=>o.kind==='deposit').reduce((a,o)=>a+o.amount,0);
     const sh={...S.shift,store:S.user.store,reg:S.user.reg,closedBy:S.user.name,closed:now().toISOString(),den,counted,expected:exp,diff,receipts:list.filter(s=>s.type==='sale').length,total:list.reduce((a,s)=>a+s.total,0),pays:pm,cashSales:cashOf(list),cashIn:cin,cashOut:cout,deposit:dep,ops:shOps()};
     const hist=store.get('shifts',[]);hist.push(sh);store.set('shifts',hist);shiftOut(sh);store.set('shift_'+S.user.store+'-'+S.user.reg,null);
-    log('shift_close',{id:sh.id,counted,expected:exp,diff});try{if(sales.some(s=>!s.synced))backupDl('auto')}catch(e){}
+    log('shift_close',{id:sh.id,counted,expected:exp,diff});parked.forEach(p=>pkOut(p.id,{status:'left',leftAt:now().toISOString(),leftShift:sh.id},'left'));try{if(sales.some(s=>!s.synced))backupDl('auto')}catch(e){}
     const body=shiftBody(list,pm,denRows(den)+'<tr><td>Тоолсон</td><td class="n">'+fmt(counted)+'</td></tr><tr><td><b>Зөрүү</b></td><td class="n"><b style="color:'+(diff?'var(--red)':'var(--ok)')+'">'+fmt(diff)+'</b></td></tr>');
     {const H=store.get('shifts',[]);const i=H.findIndex(x=>x.id===sh.id&&x.closed===sh.closed);if(i>=0){H[i].zbody=body;H[i].storeName=STORES[S.user.store];store.set('shifts',H.slice(-200))}}
     openModal('<h2>Z тайлан — ээлж хаагдлаа</h2>'+body+'<div class="rowbtn"><button id="zp">Хэвлэх</button><button class="pri" id="zo">Дуусгах</button></div>',true);
@@ -1316,7 +1346,7 @@ async function report(){
   const today=dstr(now()),list=sales.filter(s=>s.date===today),pm=sumPays(list),bc={};
   list.forEach(s=>{const k=s.storeName+' · '+s.cashier;bc[k]=bc[k]||{n:0,t:0};bc[k].n++;bc[k].t+=s.total});
   const au=audit.filter(a=>dstr(new Date(a.t))===today),ac={};au.forEach(a=>ac[a.type]=(ac[a.type]||0)+1);
-  const AN={shift_continue:'Өөрийн биш ээлжийг үргэлжлүүлсэн',device_reg:'Касс № өөрчилсөн',move_send:'Шилжүүлэг илгээсэн',move_recv:'Шилжүүлэг хүлээн авсан',move_in:'Нийлүүлэгчээс орлого',cash_out:'Кассаас мөнгө гаргасан',cash_in:'Касст мөнгө нэмсэн',x_report:'X тайлан',exchange:'Солилт',paychange_request:'Төлбөр засах хүсэлт',history_unlock:'Бүх түүхийг менежер нээсэн',history_export:'Түүх Excel-ээр татсан',device_bind:'Кассыг дэлгүүрт бэхэлсэн',cloud_on:'Үүлэнд холбосон',cloud_off:'Үүлээс салгасан',gift_on:'Бэлэг өгсөн',gift_off:'Бэлэг цуцалсан',line_delete:'Мөр устгасан',qty_minus:'Тоо хассан',manual_discount:'Гар хөнгөлөлт',receipt_cancel:'Баримт цуцалсан',park:'Түр хадгалсан',unpark:'Түр хадгалснаас сэргээсэн',return:'Буцаалт',shift_open:'Ээлж нээсэн',shift_close:'Ээлж хаасан',login:'Нэвтэрсэн',promo_save:'Урамшуулал өөрчилсөн',promo_delete:'Урамшуулал устгасан',user_save:'Ажилтан өөрчилсөн',settings_save:'Тохиргоо өөрчилсөн',return_request:'Буцаалтын хүсэлт',disc5_on:'5% хөнгөлөлт өгсөн',reprint:'Баримт дахин хэвлэсэн',disc5_off:'5% хөнгөлөлт цуцалсан'};
+  const AN={shift_continue:'Өөрийн биш ээлжийг үргэлжлүүлсэн',device_reg:'Касс № өөрчилсөн',move_send:'Шилжүүлэг илгээсэн',move_recv:'Шилжүүлэг хүлээн авсан',move_in:'Нийлүүлэгчээс орлого',cash_out:'Кассаас мөнгө гаргасан',cash_in:'Касст мөнгө нэмсэн',x_report:'X тайлан',exchange:'Солилт',paychange_request:'Төлбөр засах хүсэлт',history_unlock:'Бүх түүхийг менежер нээсэн',history_export:'Түүх Excel-ээр татсан',device_bind:'Кассыг дэлгүүрт бэхэлсэн',cloud_on:'Үүлэнд холбосон',cloud_off:'Үүлээс салгасан',gift_on:'Бэлэг өгсөн',gift_off:'Бэлэг цуцалсан',line_delete:'Мөр устгасан',qty_minus:'Тоо хассан',manual_discount:'Гар хөнгөлөлт',receipt_cancel:'Баримт цуцалсан',park:'Хүлээлгэнд оруулсан',unpark:'Хүлээлгээс сэргээсэн',park_cancel:'Хүлээлгийн баримт цуцалсан',return:'Буцаалт',shift_open:'Ээлж нээсэн',shift_close:'Ээлж хаасан',login:'Нэвтэрсэн',promo_save:'Урамшуулал өөрчилсөн',promo_delete:'Урамшуулал устгасан',user_save:'Ажилтан өөрчилсөн',settings_save:'Тохиргоо өөрчилсөн',return_request:'Буцаалтын хүсэлт',disc5_on:'5% хөнгөлөлт өгсөн',reprint:'Баримт дахин хэвлэсэн',disc5_off:'5% хөнгөлөлт цуцалсан'};
   openModal('<h2>Өнөөдрийн тайлан — '+today+'</h2><div class="tiles"><div class="tile y"><div class="l">Нийт борлуулалт</div><div class="v">'+fmt(list.reduce((a,s)=>a+s.total,0))+'</div></div><div class="tile"><div class="l">Баримт</div><div class="v">'+list.filter(s=>s.type==='sale').length+'</div></div><div class="tile"><div class="l">Буцаалт</div><div class="v">'+list.filter(s=>s.type==='return').length+'</div></div><div class="tile"><div class="l">И-баримт өгсөн</div><div class="v">'+list.filter(s=>s.ebarimt).length+'</div></div></div>'+
   '<b>Төлбөрийн хэлбэрээр</b><table>'+(Object.entries(pm).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+fmt(v)+'</td></tr>').join('')||'<tr><td class="small">—</td></tr>')+'</table>'+
   '<b>Дэлгүүр · кассчин</b><table>'+(Object.entries(bc).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+v.n+' баримт</td><td class="n">'+fmt(v.t)+'</td></tr>').join('')||'<tr><td class="small">—</td></tr>')+'</table>'+
