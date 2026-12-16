@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.15.2">
+<meta name="vivi-ver" content="9.16.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -179,7 +179,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
     <button class="pri" id="bPay">Төлбөр <kbd>F5</kbd></button>
     <div class="grp"><h3>Сонгосон мөр</h3><div class="g">
       <button id="bPlus">Тоо +1 <kbd>+</kbd></button><button id="bMinus">Тоо −1 <kbd>−</kbd></button><button id="bQty" style="grid-column:1/-1">✎ Тоо оруулах <kbd>*</kbd></button>
-      <button id="bD5">Хөнгөлөлт 5% <kbd>F4</kbd></button><button id="bDel" class="warn">Мөр устгах <kbd>Del</kbd></button>
+      <button id="bD5">Хөнгөлөлт 5% <kbd>F4</kbd></button><button id="bDsc" style="grid-column:1/-1">🎟 Хөнгөлөлт: код · хүсэлт · ажилтан</button><button id="bDel" class="warn">Мөр устгах <kbd>Del</kbd></button>
     </div></div>
     <div class="grp"><h3>Баримт</h3><div class="g">
       <button id="bPark">Түр хадгалах <kbd>F6</kbd></button><button id="bParked">Хадгалсан <span id="pCnt"></span><kbd>F7</kbd></button>
@@ -522,12 +522,12 @@ async function cloudSync(){
 function cloudSoon(){clearTimeout(cloudSoon.h);cloudSoon.h=setTimeout(()=>{fb.err='';cloudSync()},400);cloudStatus()}
 function shiftOut(sh){shiftq=shiftq.filter(q=>q.id!==sh.id);shiftq.push(JSON.parse(JSON.stringify(sh)));store.set('shiftq',shiftq);cloudSoon()}
 function cloudListen(){
-  if(cloudListen.on)return;cloudListen.on=true;kfListen();movListen();itxListen();devListen();chatListen();cntListen();gdListen();isListen();
+  if(cloudListen.on)return;cloudListen.on=true;kfListen();movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();
   // Явуулын кассын одоогийн аян (самбараас тохируулна)
   fb.db.collection('pos_config').doc('trip').onSnapshot(d=>{const v=d.exists?String(d.data().name||'').trim():'';if(v!==TRIP){TRIP=v;store.set('trip',v);if(S.user)header()}},()=>{});
   fb.db.collection('pos_config').doc('partners').onSnapshot(d=>{try{const L=d.exists?JSON.parse(d.data().d||'[]'):null;if(L&&L.length){PARTNERS=L;PIDX=new Map(L.map(p=>[String(p[1]).toLowerCase(),p[0]]));store.set('partners',L)}}catch(e){}},()=>{});
   fb.db.collection('pos_catalog').doc('meta').onSnapshot(d=>{if(d.exists)catSync(d.data())},e=>{fb.err='каталог: '+(e&&e.code||e);cloudStatus()});
-  const rqFrom=new Date(Date.now()-30*864e5).toISOString(),rqSt=curAcc();(rqSt?fb.db.collection('pos_requests').where('store','==',rqSt):fb.db.collection('pos_requests').where('created','>=',rqFrom)).onSnapshot(s=>{requests=s.docs.map(d=>d.data()).filter(r=>(r.created||'')>=rqFrom);applyPayFix();try{rqBadge();if($('mqL'))myReqDraw()}catch(e){}if($('rqs')&&$('pq')&&!$('pq').value)openReturn()},e=>{fb.err=e&&e.code||String(e);cloudStatus()});
+  const rqFrom=new Date(Date.now()-30*864e5).toISOString(),rqSt=curAcc();(rqSt?fb.db.collection('pos_requests').where('store','==',rqSt):fb.db.collection('pos_requests').where('created','>=',rqFrom)).onSnapshot(s=>{requests=s.docs.map(d=>d.data()).filter(r=>(r.created||'')>=rqFrom);applyPayFix();dscRq();try{rqBadge();if($('mqL'))myReqDraw()}catch(e){}if($('rqs')&&$('pq')&&!$('pq').value)openReturn()},e=>{fb.err=e&&e.code||String(e);cloudStatus()});
   // 💲 шинэ үнийн жагсаалт: зөвхөн идэвхтэй (live) жагсаалтын мэдээлэл + үнэ (архив татахгүй); хуучин хадгалалт (pos_config/pricelists)-ийг шилжилтийн үед нэмж уншина
   let PLN=[],PLO=[];const PLC={},plSet=()=>{PLISTS=PLN.concat(PLO.filter(o=>!PLN.some(x=>x.id===o.id)));store.set('pricelists',PLISTS)};
   fb.db.collection('pos_pricelists').where('live','==',true).onSnapshot(async q=>{const out=[];
@@ -589,6 +589,7 @@ function computePromo(cart,ps){
       else if(p.type==='plist'){const v=plPrice(p,l);u=Math.min(l.price,Math.round(v));tx=fmt(v)+' ₮'}
       if(u!=null&&u<l.price&&(!best||u<best.u))best={u,p,tx}});
     if(best){l.pct=best.p.type==='pct'?best.p.pct:1;l.pu=best.u;l.ptxt=best.tx;l.promoName=best.p.name}
+    if(!l.pct&&l.rdp&&(String(l.rdk).slice(0,4)!=='emp:'||empLine(l))){l.pct=l.rdp;l.pu=Math.round(l.price*(1-l.rdp/100));l.ptxt='−'+l.rdp+'%';l.promoName=l.rdn}
     if(!l.pct&&l.d5&&!l.noPromo&&!l.no5){l.pct=5;l.pu=Math.round(l.price*0.95);l.ptxt='−5%';l.promoName='Кассын хөнгөлөлт'}
   });
   Object.values(byPair).forEach(({p,units})=>{
@@ -624,7 +625,7 @@ if(typeof module!=='undefined')module.exports={computePromo};
 function addItem(i){
   const it=item(i);
   const ex=S.cart.find(l=>l.code===it.code&&!l.disc&&!l.giftOn);
-  if(ex){ex.qty++;S.sel=S.cart.indexOf(ex)}else{S.cart.push({...it,qty:1,disc:0,d5:S.cart.some(l=>l.d5)});S.sel=S.cart.length-1}
+  if(ex){ex.qty++;S.sel=S.cart.indexOf(ex)}else{const rd=S.cart.find(l=>l.rdp);S.cart.push({...it,qty:1,disc:0,d5:S.cart.some(l=>l.d5),...(rd?{rdp:rd.rdp,rdn:rd.rdn,rdk:rd.rdk}:{}),...(S.cart.find(l=>l.rqd)?{rqd:S.cart.find(l=>l.rqd).rqd}:{})});S.sel=S.cart.length-1}
   if(it.price<=0)flash('Анхаар: «'+it.name+'» үнэ 0 байна');
   render();
   const L=S.cart[S.sel];if(L){const w=promoWhy(L);if(w.length)flash('Урамшуулал хэрэгжсэнгүй — '+w.join('; '))}
@@ -730,6 +731,64 @@ async function clearCart(){
   log('receipt_cancel',{lines:S.cart.map(l=>({code:l.code,qty:l.qty,price:l.price})),total:computePromo(S.cart).total,parked:!!S.fromPark});
   S.cart=[];S.sel=-1;S.fromPark=null;render();
 }
+/* ---------- 🎟 хөнгөлөлт (9.16): код · хүсэлт · ажилтан ----------
+   pos_config/disc {max:20, emp:{pct:20, limit:500000, sup, adGrp}}; pos_dcodes/{КОД}; pos_emps/{id} {name,code,active,cashier}; pos_empuse/{id_YYYYMM} {sum,disc,n}
+   Мөрд rdp (хувь), rdn (нэр), rdk ('code:X' | 'rq:uid' | 'emp:id'). Бусад урамшуулалтай (1+1, тусгай үнэ, бэлэг) мөрөнд орохгүй, 5%-ийг орлоно. */
+let DCFG=store.get('dcfg',{});
+const dMax=()=>+(DCFG.max||20),dEmp=()=>Object.assign({pct:20,limit:500000,sup:'orion|network|lpp',adGrp:['Хувцас.']},DCFG.emp||{});
+function dscListen(){if(dscListen.on||!(fb.ready&&fb.user))return;dscListen.on=true;
+  fb.db.collection('pos_config').doc('disc').onSnapshot(d=>{DCFG=d.exists?d.data():{};store.set('dcfg',DCFG)},()=>{});}
+function empLine(l){const E=dEmp();let re;try{re=new RegExp(E.sup,'i')}catch(e){re=/orion|network|lpp/i}return re.test(l.sup||'')&&adultCloth({adGrp:E.adGrp},l)}
+// ажилтан = «Харилцагч» жагсаалтын «ажилтан» төрөлтэй (Kontrola-тай холбоотой, зээлээр авахад ашигладаг жагсаалт)
+const empList=()=>PARTNERS.filter(p=>p[2]==='ажилтан'),empDoc=c=>String(c).replace(/[\/]/g,'_'),
+  nmCore=n=>String(n||'').toLowerCase().replace(/^[а-яөүёa-z]{1,3}\.\s*/i,'').replace(/\s+(fc|dr|ns|food city|драгон|нийслэл)$/i,'').replace(/[^а-яөүёa-z]/gi,''),
+  sameP=(a,b)=>{a=nmCore(a);b=nmCore(b);return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a))))};
+const ymNow=()=>{const d=now();return d.getFullYear()+pad(d.getMonth()+1,2)};
+function dscSet(p,n,k){S.cart.forEach(l=>{if(p){l.rdp=p;l.rdn=n;l.rdk=k}else{delete l.rdp;delete l.rdn;delete l.rdk}});render()}
+function dscCur(){const l=S.cart.find(x=>x.rdp);return l?{p:l.rdp,n:l.rdn,k:l.rdk}:null}
+function dscVal(cart){computePromo(cart);return cart.filter(l=>l.rdp&&l.promoName===l.rdn).reduce((a,l)=>a+(l.price*l.qty-l.total),0)}
+async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээд бараа уншуулна уу');if(S.exch)return flash('Солилтын үед боломжгүй');
+  const cur=dscCur(),rq=S.cart.find(l=>l.rqd),rr=rq&&requests.find(r=>r.uid===rq.rqd);
+  openModal('<h2>🎟 Хөнгөлөлт</h2>'+(cur?'<div class="small" style="margin-bottom:8px">Одоо: <b>'+esc(cur.n)+' −'+cur.p+'%</b> · '+fmt(dscVal(S.cart))+' ₮ <button id="dxR" class="ghost">Арилгах</button></div>':'')+
+    (rr&&rr.status==='pending'?'<div class="small" style="margin-bottom:8px;color:var(--blue)">⏳ Хүсэлт ('+rr.pct+'%) зөвшөөрөл хүлээж байна — зөвшөөрөгдөхөд энэ баримтад автоматаар орно.</div>':'')+
+    '<div class="small" style="margin-bottom:8px">Хамгийн ихдээ '+dMax()+'%. 1+1, тусгай үнэ, бэлэг зэрэг урамшуулалтай бараанд орохгүй, 5%-ийг орлоно.</div>'+
+    '<label>1) Хөнгөлөлтийн код</label><div style="display:flex;gap:6px"><input id="dxC" placeholder="ж: HN-4821" style="text-transform:uppercase"><button class="pri" id="dxCo">Хэрэглэх</button></div>'+
+    '<label style="margin-top:12px">2) Хүсэлт илгээх (захирал / нягтлан батлана)</label><div style="display:flex;gap:6px"><input id="dxP" inputmode="numeric" placeholder="%" style="max-width:80px"><input id="dxW" placeholder="Шалтгаан *"><button id="dxRq">Илгээх</button></div>'+
+    '<label style="margin-top:12px">3) 👤 Ажилтны хөнгөлөлт '+dEmp().pct+'% (LPP том хүний хувцас)</label><div style="display:flex;gap:6px"><input id="dxE" list="elist" autocomplete="off" placeholder="Ажилтны нэрээр хайх"><datalist id="elist">'+empList().map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><button id="dxEo">Хэрэглэх</button></div>'+
+    '<div id="dxM" class="small" style="color:var(--red);min-height:18px;margin-top:8px"></div><div class="rowbtn"><button id="dxX">Хаах</button></div>');
+  const M=t=>$('dxM').textContent=t;$('dxX').onclick=closeModal;if($('dxR'))$('dxR').onclick=()=>{dscSet(0);log('dsc_clear',{});closeModal()};
+  $('dxCo').onclick=async()=>{const c=$('dxC').value.trim().toUpperCase();if(!c)return;M('Шалгаж байна…');
+    let d;try{d=await fb.db.collection('pos_dcodes').doc(c).get()}catch(e){return M('Код шалгаж чадсангүй (интернэт?): '+(e.code||e))}
+    if(!d.exists)return M('Код олдсонгүй');const x=d.data(),t=dstr(now()).replace(/\//g,'-');
+    if(x.active===false)return M('Код идэвхгүй');if(x.exp&&t>x.exp)return M('Кодын хугацаа дууссан ('+x.exp+')');if((x.uses||0)>=(x.max||1))return M('Код ашиглагдсан');
+    const p=Math.min(+x.pct||0,dMax());if(!(p>0))return M('Кодын хувь буруу');dscSet(p,'Код '+c,'code:'+c);const v=dscVal(S.cart);
+    if(!v){dscSet(0);return M('Энэ баримтын бараанд хөнгөлөлт орохгүй (урамшуулалтай бараа)')}log('dsc_code',{code:c,pct:p,value:v});closeModal();flash('Код '+c+': −'+p+'% ('+fmt(v)+' ₮)')};
+  $('dxRq').onclick=async()=>{const p=Math.round(num($('dxP').value)),w=$('dxW').value.trim();if(!(p>0&&p<=dMax()))return M('Хувь 1–'+dMax()+' байна');if(!w)return M('Шалтгаан бичнэ үү');
+    const t=computePromo(S.cart),uid=uuid(),rq={uid,kind:'disc',status:'pending',created:now().toISOString(),store:S.user.store,storeName:STORES[S.user.store],reg:S.user.reg,cashier:S.user.name,pct:p,why:w,total:t.total,base:t.base,
+      lines:S.cart.map(l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,promo:l.promoName||''}))};
+    M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){return M('Илгээгдсэнгүй: '+(e.code||e))}
+    S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Түр хадгалах» хийж болно.')};
+  $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M('Жагсаалтаас ажилтан сонгоно уу («Харилцагч» — төрөл «ажилтан»)');const e={id:empDoc(p[0]),code:p[0],name:p[1]};
+    if(sameP(e.name,S.user.name))return M('Кассчин өөртөө ажилтны хөнгөлөлт хийх боломжгүй — өөр кассчинд хандана уу');
+    const E=dEmp();dscSet(E.pct,'Ажилтны хөнгөлөлт · '+e.name,'emp:'+e.id);computePromo(S.cart);const amt=S.cart.filter(l=>l.promoName===l.rdn).reduce((a,l)=>a+l.total,0);
+    if(!amt){dscSet(0);return M('Энэ баримтад ажилтны хөнгөлөлт орох бараа алга (LPP том хүний хувцас; 1+1-д орохгүй)')}
+    M('Сарын лимит шалгаж байна…');let used=0;try{const d=await fb.db.collection('pos_empuse').doc(e.id+'_'+ymNow()).get();used=d.exists?+d.data().sum||0:0}catch(er){dscSet(0);return M('Лимит шалгаж чадсангүй (интернэт?): '+(er.code||er))}
+    if(E.limit&&used+amt>E.limit){dscSet(0);return M('Сарын лимит хэтэрнэ: энэ сард '+fmt(used)+' ₮, үлдсэн '+fmt(Math.max(0,E.limit-used))+' ₮, энэ баримт '+fmt(amt)+' ₮')}
+    log('dsc_emp',{emp:e.id,name:e.name,amount:amt});closeModal();flash('👤 '+e.name+': −'+E.pct+'% ('+fmt(dscVal(S.cart))+' ₮)')};
+}
+// зөвшөөрөгдсөн хүсэлтийг одоогийн/түр хадгалсан баримтад хэрэглэнэ
+function dscRq(){const ok=requests.filter(r=>r.kind==='disc'&&(r.status==='approved'||r.status==='rejected'));if(!ok.length)return;let ch=false;
+  const ap=(cart,r)=>{const L=cart.filter(l=>l.rqd===r.uid);if(!L.length)return false;cart.forEach(l=>{if(l.rqd===r.uid){delete l.rqd;if(r.status==='approved'){l.rdp=Math.min(+r.pct||0,dMax());l.rdn='Зөвшөөрсөн хөнгөлөлт'+(r.decidedBy?' · '+String(r.decidedBy).split('@')[0]:'');l.rdk='rq:'+r.uid}}});return true};
+  ok.forEach(r=>{if(ap(S.cart,r)){ch=true;flash(r.status==='approved'?'✓ Хөнгөлөлт '+r.pct+'% зөвшөөрөгдлөө':'✗ Хөнгөлөлтийн хүсэлт татгалзсан'+(r.note?': '+r.note:''))}parked.forEach(p=>{if(ap(p.cart,r)){ch=true;store.set('parked',parked)}})});
+  if(ch&&S.user&&!modalOpen())render()}
+// баримт бүртгэгдэхэд: эх тэмдэглэнэ + код/лимит/хүсэлтийг үүлэнд
+function dscStamp(sale,cart){const l=cart.find(x=>x.rdp&&x.promoName===x.rdn);if(!l)return;const k=String(l.rdk||''),v=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+(x.price*x.qty-x.total),0),amt=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+x.total,0);
+  sale.dscK=k.split(':')[0];sale.dsc={kind:k.split(':')[0],ref:k.slice(k.indexOf(':')+1),pct:l.rdp,name:l.rdn,value:v};
+  if(k.startsWith('code:'))sale.dcode=k.slice(5);if(k.startsWith('rq:'))sale.drq=k.slice(3);if(k.startsWith('emp:')){sale.empId=k.slice(4);sale.empName=(l.rdn||'').replace('Ажилтны хөнгөлөлт · ','');const p=empList().find(x=>String(x[1])===sale.empName);if(p)sale.empCode=p[0]}
+  if(!(fb.ready&&fb.user))return;const FV=firebase.firestore.FieldValue,at=sale.iso;
+  try{if(sale.dcode)fb.db.collection('pos_dcodes').doc(sale.dcode).update({uses:FV.increment(1),lastAt:at,log:FV.arrayUnion({at,store:sale.store,reg:sale.reg,cashier:sale.cashier,id:sale.id,uid:sale.uid,val:v})}).catch(e=>console.warn('dcode',e));
+    if(sale.empId)fb.db.collection('pos_empuse').doc(sale.empId+'_'+ymNow()).set({emp:sale.empId,code:sale.empCode||sale.empId,name:sale.empName,ym:ymNow(),sum:FV.increment(amt),disc:FV.increment(v),cred:FV.increment((sale.payments||[]).filter(p=>p.form==='Зээлээр').reduce((x,p)=>x+(+p.amount||0),0)),n:FV.increment(1),lastAt:at},{merge:true}).catch(e=>console.warn('empuse',e));
+    if(sale.drq)fb.db.collection('pos_requests').doc(sale.drq).update({status:'done',doneAt:at,doneBy:sale.cashier}).catch(()=>{})}catch(e){console.warn('dscStamp',e)}}
 /* ---------- park ---------- */
 function park(){if(S.exch)return flash('Солилтын үед түр хадгалах боломжгүй');
   if(!S.cart.length)return;
@@ -774,6 +833,7 @@ function openPay(){
   };
   const credit=()=>{const a=$('pa').value;
     openModal('<h2>Зээлээр</h2><label>Харилцагч / ажилтан (жагсаалтаас сонгоно)</label><input id="cn" autofocus list="plist" autocomplete="off" placeholder="Нэрээр хайх"><datalist id="plist">'+PARTNERS.map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><div id="cm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="cc">Болих</button><button class="pri" id="co">Нэмэх</button></div>',true);
+    {const em=S.cart.find(l=>String(l.rdk||'').startsWith('emp:'));if(em)$('cn').value=(em.rdn||'').replace('Ажилтны хөнгөлөлт · ','')}
     $('cc').onclick=draw;$('co').onclick=()=>{const n=$('cn').value.trim(),code=PIDX.get(n.toLowerCase());if(!code)return $('cm').textContent='Жагсаалтад байгаа харилцагчийг сонгоно уу';draw();$('pa').value=a;add('Зээлээр',null,{name:n,code})};
   };
   // Ваучер: кодоор үүлнээс шалгана; бүртгэлгүй бол ваучер дээрх дүн, хугацааг оруулж бүртгэнэ. Хасалт нь «Хадгалах» үед хийгдэнэ.
@@ -849,6 +909,7 @@ function makeSale(cart,t,pays,change,ebar,type,ref,pre){
   for(const p of net){if(p.form==='Бэлнээр'&&ch>0){const x=Math.min(ch,p.amount);p.tendered=p.amount;p.amount-=x;ch-=x}}
   const sale={uid:pre&&pre.uid||uuid(),ver:APP_VER,dev:typeof DEVID!=='undefined'?DEVID:'',id:n.no,dayNo:n.day,type,ref:ref||null,date:dstr(d),time:tstr(d),iso:d.toISOString(),store:S.user.store,storeName:STORES[S.user.store],stockFrom:STOCK_SRC[S.user.store]||S.user.store,trip:tripNow(),reg:S.user.reg,cashier:S.user.name,cashierId:S.user.uid,shift:S.shift.id,
     lines,qty:t.qty,base:t.base,discount:t.disc,total:t.total,payments:net,change,ebarimt:!!ebar,synced:false};
+  if(type==='sale')dscStamp(sale,cart);
   sales.push(sale);store.set('sales',sales);cloudSoon();return sale;
 }
 /* ---------- receipt ---------- */
@@ -1758,7 +1819,7 @@ function logout(){if(S.cart.length)return flash('Эхлээд баримтаа �
 $('scan').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();onScan()}};
 $('bSearch').onclick=()=>openSearch($('scan').value.trim());
 $('bPay').onclick=openPay;$('bPlus').onclick=()=>chgQty(1);$('bQty').onclick=()=>qtyAsk();$('bMinus').onclick=()=>chgQty(-1);$('bDel').onclick=delLine;
-$('bHist').onclick=openHist;$('bDlv').onclick=addDelivery;$('bMov').onclick=()=>openMov();$('bCash').onclick=openCash;$('bExch').onclick=openExch;$('bPfix').onclick=openPayFix;$('bOver').onclick=openOver;$('bStk').onclick=openStock;$('bPark').onclick=park;$('bRep1').onclick=reprint;$('bD5').onclick=disc5;$('bParked').onclick=showParked;$('bRet').onclick=openReturn;$('bRep').onclick=report;$('bClear').onclick=clearCart;$('bClose').onclick=closeShift;$('bOut').onclick=logout;$('bSet').onclick=settings;$('bCust').onclick=openCust;
+$('bHist').onclick=openHist;$('bDlv').onclick=addDelivery;$('bMov').onclick=()=>openMov();$('bCash').onclick=openCash;$('bExch').onclick=openExch;$('bPfix').onclick=openPayFix;$('bOver').onclick=openOver;$('bStk').onclick=openStock;$('bPark').onclick=park;$('bRep1').onclick=reprint;$('bD5').onclick=disc5;$('bDsc').onclick=openDsc;$('bParked').onclick=showParked;$('bRet').onclick=openReturn;$('bRep').onclick=report;$('bClear').onclick=clearCart;$('bClose').onclick=closeShift;$('bOut').onclick=logout;$('bSet').onclick=settings;$('bCust').onclick=openCust;
 document.addEventListener('keydown',e=>{
   if($('sale').classList.contains('hide'))return;
   const m=modalOpen(),pay=m&&$('psave');
