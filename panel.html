@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.32.3">
+<meta name="vivi-ver" content="24.33">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -170,6 +170,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     </div>
     <div class="kpi" id="fKpi" style="margin-top:10px"></div>
     <div id="fCat" class="hide" style="margin-top:10px"><div class="kpi" id="fCatK"></div>
+      <h3 style="margin:12px 0 4px;font-size:14px">Байршлаар <span class="small" style="font-weight:400">(мөр дээр дарвал тэр байршлаар шүүнэ)</span></h3><div class="scroll" id="fCatLoc"></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:10px"><div><h3 style="margin:0 0 4px;font-size:14px">Нас, хүйсээр</h3><div class="scroll" id="fCatSeg" style="max-height:340px;overflow:auto"></div></div><div><h3 style="margin:0 0 4px;font-size:14px">Барааны төрлөөр</h3><div class="scroll" id="fCatTyp" style="max-height:340px;overflow:auto"></div></div></div>
       <h3 style="margin:12px 0 0;font-size:14px">Дэлгэрэнгүй: төрөл × нас, хүйс <span class="small" style="font-weight:400">(мөр дээр дарвал тэр бараанууд гарна)</span></h3></div>
     <div class="scroll" id="fTbl" style="max-height:520px;overflow:auto;margin-top:8px"></div>
@@ -5927,10 +5928,10 @@ $('calAdd').onclick=()=>calEdit(null);document.addEventListener('click',e=>{cons
 /* ---- борлуулалт бараагаар / нийлүүлэгчээр ---- */
 const ORION='ORION WOJCIECH BARANKIEWICZ';
 // Нэгж өртөг: Smart-ын өртөг; ORION бараа өртөггүй (0) бол 6 500 ₮ гэж тооцно
-function unitCost(l){const c=costMap.get(l.code);if(c>0)return c;if(l.sup===ORION)return 6500;return c==null?null:c}
+function unitCost(l){if(l._h)return l.qty&&l._hc>0?l._hc/l.qty:null;const c=costMap.get(l.code);if(c>0)return c;if(l.sup===ORION)return 6500;return c==null?null:c}
 let fRows=[],fHead=[];
 ['fSt','fSup','fGrp'].forEach(id=>$(id).onchange=drawSup);$('fMode').onchange=()=>{fStack=[];fCatF=null;drawSup()};let fStack=[],fCatF=null;
-$('fBack').onclick=()=>{const d=fStack.pop();if(!d)return;$('fSup').value=d.sup||'';$('fMode').value=d.mode||'sup';fCatF=d.cat||null;drawSup();const t=$('fTbl');if(t)t.scrollTop=d.top||0};
+$('fBack').onclick=()=>{const d=fStack.pop();if(!d)return;$('fSup').value=d.sup||'';if(d.fst!=null)$('fSt').value=d.fst;$('fMode').value=d.mode||'sup';fCatF=d.cat||null;drawSup();const t=$('fTbl');if(t)t.scrollTop=d.top||0};
 /* Ангилал барааны нэрээс: LPP нэр «БРЭНД АРТИКУЛ Төрөл Хүйс Өнгө Хэмжээ» → нас/хүйс ба төрөл */
 const SEGR=[[/нярай/i,'Нярай','Хүүхэд'],[/охид|охины/i,'Охид','Хүүхэд'],[/хөвгүүд|хөвгүүн/i,'Хөвгүүд','Хүүхэд'],[/хүүхэд|хүүхдийн/i,'Хүүхэд (ерөнхий)','Хүүхэд'],[/эмэгтэй/i,'Эмэгтэй','Том хүн'],[/эрэгтэй/i,'Эрэгтэй','Том хүн'],[/unisex|унисекс/i,'Унисекс','Том хүн']];
 const TYPR=[[/усны хувцас|усны/i,'Усны хувцас','Хувцас'],[/унтлагын|пажама/i,'Унтлагын хувцас','Хувцас'],[/дотуур/i,'Дотуур хувцас','Хувцас'],[/цасны өмд|комбинзон/i,'Цасны өмд, комбинзон','Хувцас'],
@@ -5947,11 +5948,15 @@ function drawSup(){
   // 24.20: нийлүүлэгч, нэр, бүлэг барааны жагсаалтаас — утсан дээр эхлэхэд ачаалагддаггүй тул эхлээд ачаална
   if(!PCAT&&!drawSup.no){$('fTbl').innerHTML='<div class="small" style="padding:10px">Барааны жагсаалт ачаалж байна…</div>';$('fKpi').innerHTML='';if(!drawSup.ld){drawSup.ld=1;loadPCat().catch(()=>{}).then(()=>{drawSup.ld=0;if(!PCAT)drawSup.no=1;drawSup()})}return}
   const st=$('fSt').value,q=$('fQ').value.trim().toLowerCase(),mode=$('fMode').value;
-  const all=[];if(!sumRawOk()){// олон өдөр: өдрийн нэгтгэлийн бараа бүрээс «мөр» үүсгэнэ (баримтын тоо — баримтаас л)
-    sumDays().filter(D=>(!gSt||D.store===gSt)&&(!st||D.store===st)).forEach(D=>Object.entries(D.item||{}).forEach(([code,it])=>{const r=itRow(code)||{},q=+it[0]||0,g=+it[3]||0,nq=q-g,b={code,name:r.name||code,sup:r.sup||'',grp:r.grp||''};
-      if(nq||+it[1]||+it[2]||+it[5])all.push({s:null,l:{...b,qty:nq,sum:+it[1]||0,base:0,_b:+it[2]||0,_k:+it[5]||0,_fq:+it[6]||0}});
-      if(g||+it[4]||+it[7])all.push({s:null,l:{...b,qty:g,sum:0,base:0,_b:+it[7]||0,_k:+it[4]||0,promo:'gift'}})}))}
-  else sales.forEach(s=>{if(st&&s.store!==st)return;(s.lines||[]).forEach(l=>all.push({s,l}))});
+  const all=[];let hSkip=0;
+  // 24.33: Smart-ын түүхийн өдөр (POS-оос өмнө) — барааны мөргүй, зөвхөн байршил × нийлүүлэгчийн дүн (pos_hist ss) → «Нийлүүлэгчээр» горимд нэмнэ
+  const addHist=D=>{if(mode!=='sup'){hSkip++;return}const k=String(D.date).replace(/\//g,'-'),H=(HIST[k.slice(0,7)]||{})[k]||{};
+    Object.entries((H.ss||{})[D.sloc]||{}).forEach(([sp,x])=>{const q=+x[0]||0,v=+x[1]||0;if(q||v)all.push({s:null,st:D.store,l:{code:'',name:'',sup:sp==='—'?'':sp,grp:'',qty:q,sum:v,base:0,_b:v,_k:v,_h:1,_hc:+x[2]||0}})})};
+  if(!sumRawOk()){// олон өдөр: өдрийн нэгтгэлийн бараа бүрээс «мөр» үүсгэнэ (баримтын тоо — баримтаас л)
+    sumDays().filter(D=>(!gSt||D.store===gSt)&&(!st||D.store===st)).forEach(D=>D.src==='smart'?addHist(D):Object.entries(D.item||{}).forEach(([code,it])=>{const r=itRow(code)||{},q=+it[0]||0,g=+it[3]||0,nq=q-g,b={code,name:r.name||code,sup:r.sup||'',grp:r.grp||''};
+      if(nq||+it[1]||+it[2]||+it[5])all.push({s:null,st:D.store,l:{...b,qty:nq,sum:+it[1]||0,base:0,_b:+it[2]||0,_k:+it[5]||0,_fq:+it[6]||0}});
+      if(g||+it[4]||+it[7])all.push({s:null,st:D.store,l:{...b,qty:g,sum:0,base:0,_b:+it[7]||0,_k:+it[4]||0,promo:'gift'}})}))}
+  else{sales.forEach(s=>{if(st&&s.store!==st)return;(s.lines||[]).forEach(l=>all.push({s,l,st:s.store}))});((SUMM&&SUMM.hd)||[]).filter(D=>(!gSt||D.store===gSt)&&(!st||D.store===st)).forEach(addHist)}
   const keep=(id,vals,cur,lbl)=>{const v=$(id).value||cur;$(id).innerHTML='<option value="">'+lbl+'</option>'+[...new Set(vals)].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')};
   keep('fSup',all.map(x=>x.l.sup),'','Бүх нийлүүлэгч');keep('fGrp',all.map(x=>x.l.grp),'','Бүх бүлэг');
   const sup=$('fSup').value,grp=$('fGrp').value;
@@ -5964,7 +5969,7 @@ function drawSup(){
   const pr=covRev-cost,pct=covRev?Math.round(pr/covRev*1000)/10:null;
   $('fKpi').innerHTML=[['Борлуулалт',money(rev),1],['Тоо',qty.toLocaleString('en-US')+' ш'+(gq?' <span class="small">(бэлэг '+gq+')</span>':'')],['Хөнгөлөлт',money(disc)],['Өртөг (борлуулсан)',money(cost)],['Борлуулалтын ашиг',money(pr)+' <span class="small">'+(pct==null?'':pct+'%')+'</span>'],
     ['Бэлэг',gq?gq+' ш · өртөг '+money(gc):'—'],['Ашиг (бэлэг хассан)',money(pr-gc)]].map(k=>'<div class="k'+(k[2]?' main':'')+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('');
-  const agg=key=>{const m=new Map();L.forEach(({s,l})=>{const k=key(l);let r=m.get(k);if(!r){r={k,name:l.name,sup:l.sup||'',grp:l.grp||'',qty:0,rev:0,base:0,cost:0,cov:0,kas:0,free:0,gift:0,gc:0,uc:null,rec:new Set()};m.set(k,r)}const c=unitCost(l);r.qty+=l.qty;r.kas+=(l._k!=null?l._k:kassP(l)*l.qty);if(l.promo==='free')r.free+=l.qty;else if(l._fq)r.free+=l._fq;r.rev+=l.sum;r.base+=(l._b!=null?l._b:l.base*l.qty);if(s)r.rec.add(s.id);if(c!=null)r.uc=c;
+  const agg=key=>{const m=new Map();L.forEach(({s,l,st})=>{const k=key(l,st);let r=m.get(k);if(!r){r={k,st,name:l.name,sup:l.sup||'',grp:l.grp||'',qty:0,rev:0,base:0,cost:0,cov:0,kas:0,free:0,gift:0,gc:0,uc:null,rec:new Set()};m.set(k,r)}const c=unitCost(l);r.qty+=l.qty;r.kas+=(l._k!=null?l._k:kassP(l)*l.qty);if(l.promo==='free')r.free+=l.qty;else if(l._fq)r.free+=l._fq;r.rev+=l.sum;r.base+=(l._b!=null?l._b:l.base*l.qty);if(s)r.rec.add(s.id);if(c!=null)r.uc=c;
     if(l.promo==='gift'){r.gift+=l.qty;if(c!=null)r.gc+=c*l.qty;return}if(c!=null){r.cost+=c*l.qty;r.cov+=l.sum}});return [...m.values()].sort((a,b)=>b.rev-a.rev)};
   const pc=r=>r.cov?Math.round((r.cov-r.cost)/r.cov*1000)/10:null,n=v=>Math.round(v);
   if(mode==='sup'){const A=agg(l=>l.sup||'—');fHead=['Нийлүүлэгч','Баримт','Тоо','Үндсэн дүн','Борлуулалт','Хувь (борлуулалтад)','Өртөг','Ашиг','Ашгийн хувь','Бэлэг (ш)','Бэлгийн өртөг','Ашиг (бэлэг хассан)'];
@@ -5974,6 +5979,10 @@ function drawSup(){
     const AG=agg(l=>catOf(l.name).age);
     $('fCatK').innerHTML=['Том хүн','Хүүхэд','Тодорхойгүй'].map(k=>{const r=AG.find(x=>x.k===k);if(!r&&k==='Тодорхойгүй')return '';r||0;const q2=r?r.qty:0,v=r?r.rev:0,m=r?pc(r):null;
       return '<div class="k'+(k==='Том хүн'?' main':'')+'" data-age="'+k+'" style="cursor:pointer"><div class="l">'+(k==='Том хүн'?'👤 Том хүн (эрэгтэй, эмэгтэй)':k==='Хүүхэд'?'🧒 Хүүхэд (охид, хөвгүүд, нярай)':'❔ Нэрээс тодорхойгүй')+'</div><div class="v">'+money(v)+'</div><div class="small">'+q2.toLocaleString('en-US')+' ш · '+sh(v)+'%'+(m!=null?' · ашиг '+m+'%':'')+'</div></div>'}).join('');
+    {const M=new Map();L.forEach(({l,st})=>{const a=catOf(l.name).age,o=M.get(st)||{st,aq:0,av:0,kq:0,kv:0,uq:0,uv:0};if(a==='Том хүн'){o.aq+=l.qty;o.av+=l.sum}else if(a==='Хүүхэд'){o.kq+=l.qty;o.kv+=l.sum}else{o.uq+=l.qty;o.uv+=l.sum}M.set(st,o)});
+     const HL=['Байршил','Том хүн ₮','Том хүн (ш)','Хүүхэд ₮','Хүүхэд (ш)','Тодорхойгүй ₮','Нийт ₮','Нийт (ш)','Хувь (борлуулалтад)'];
+     xtable('fCatLoc','sup:catloc',HL,[...M.values()].map(o=>[STN[o.st]||LOC[o.st]||o.st||'—',n(o.av),o.aq,n(o.kv),o.kq,n(o.uv)||null,n(o.av+o.kv+o.uv),o.aq+o.kq+o.uq,sh(o.av+o.kv+o.uv)]).sort((a,b)=>b[6]-a[6]),
+       {rowAttr:r=>{const c=[...M.values()].find(o=>(STN[o.st]||LOC[o.st]||o.st||'—')===r[0]);return c?' class="pr" data-cloc="'+esc(c.st)+'"':''},cell:(r,i)=>{const v=r[i];return v==null||v===''?'':typeof v==='number'?(/Хувь/.test(HL[i])?v+'%':v.toLocaleString('en-US').replace(/,/g,' ')):esc(v)}})}
     const SG=agg(l=>catOf(l.name).seg),cc=hd=>(r,i)=>{const v=r[i];return v==null||v===''?'':typeof v==='number'?(/хувь/i.test(hd[i])?v+'%':v.toLocaleString('en-US').replace(/,/g,' ')):esc(v)};
     const HS=['Нас, хүйс','Бүлэг','Баримт','Тоо','Борлуулалт','Хувь (борлуулалтад)','Ашиг','Ашгийн хувь'],HT=['Төрөл','Бүлэг','Тоо','Борлуулалт','Хувь (борлуулалтад)','Том хүн (ш)','Хүүхэд (ш)','Ашгийн хувь'];
     xtable('fCatSeg','sup:catseg',HS,SG.map(r=>[r.k,catOf(r.name).age,(r.rec.size||'—'),r.qty,n(r.rev),sh(r.rev),n(r.cov-r.cost),pc(r)]),{rowAttr:r=>' class="pr" data-cseg="'+esc(r[0])+'"',cell:cc(HS)});
@@ -5982,8 +5991,8 @@ function drawSup(){
     const A=agg(l=>{const c=catOf(l.name);return c.typ+'\t'+c.seg});
     fHead=['Том хүн / хүүхэд','Нас, хүйс','Бүлэг','Төрөл','Баримт','Тоо','Үндсэн дүн','Борлуулалт','Хувь (борлуулалтад)','Өртөг','Ашиг','Ашгийн хувь','Бэлэг (ш)'];
     fRows=A.map(r=>{const c=catOf(r.name);return [c.age,c.seg,c.tg,c.typ,(r.rec.size||'—'),r.qty,n(r.base),n(r.rev),sh(r.rev),n(r.cost),n(r.cov-r.cost),pc(r),r.gift||'']});}
-  else if(mode==='item'){const A=agg(l=>l.code);fHead=['Код','Нэр','Нийлүүлэгч','Тоо','Үүнээс 1+1 үнэгүй','Үүнээс бэлэг','Кассын үнэ','Төлсөн дундаж үнэ','Борлуулалт','Нэгж өртөг','Өртөг','Ашиг','Ашгийн хувь','Бэлгийн өртөг','Ашиг (бэлэг хассан)'];
-    fRows=A.map(r=>[r.k,r.name,r.sup,r.qty,r.free||'',r.gift||'',r.qty?n(r.kas/r.qty):0,r.qty?n(r.rev/r.qty):0,n(r.rev),r.uc!=null?n(r.uc):'',n(r.cost),n(r.cov-r.cost),pc(r),r.gc?n(r.gc):'',n(r.cov-r.cost-r.gc)]);}
+  else if(mode==='item'){const A=agg((l,st)=>l.code+'\t'+st);fHead=['Код','Нэр','Байршил','Нийлүүлэгч','Тоо','Үүнээс 1+1 үнэгүй','Үүнээс бэлэг','Кассын үнэ','Төлсөн дундаж үнэ','Борлуулалт','Нэгж өртөг','Өртөг','Ашиг','Ашгийн хувь','Бэлгийн өртөг','Ашиг (бэлэг хассан)'];
+    fRows=A.map(r=>[r.k.split('\t')[0],r.name,STN[r.st]||LOC[r.st]||r.st||'',r.sup,r.qty,r.free||'',r.gift||'',r.qty?n(r.kas/r.qty):0,r.qty?n(r.rev/r.qty):0,n(r.rev),r.uc!=null?n(r.uc):'',n(r.cost),n(r.cov-r.cost),pc(r),r.gc?n(r.gc):'',n(r.cov-r.cost-r.gc)]);}
   else if(!sumRawOk()){fHead=[];fRows=[]}
   else{fHead=['Баримт','Огноо','Дэлгүүр','Кассчин','Нийлүүлэгч','Код','Нэр','Тоо','Үндсэн үнэ','Кассын үнэ','Төлсөн үнэ','Хөнгөлөлт','Дүн','Өртөг','Ашиг','Ашгийн хувь','Урамшуулал'];
     fRows=L.slice().sort((a,b)=>a.s.iso<b.s.iso?1:-1).map(({s,l})=>{const c=unitCost(l),co=c==null?'':n(c*l.qty);return [s.id,s.date+' '+(s.time||'').slice(0,5),s.storeName,s.cashier,l.sup||'',l.code,l.name,l.qty,l.base,kassP(l),l.unit,n((l._b!=null?l._b:l.base*l.qty)-l.sum),l.sum,co,co===''?'':n(l.sum-co),co===''||!l.sum?'':Math.round((l.sum-co)/l.sum*1000)/10,promoLbl(l)]})}
@@ -6001,13 +6010,13 @@ function drawSup(){
   const isN=v=>typeof v==='number',fmtc=(v,i)=>v==null||v===''?'':isN(v)?(/хувь/.test(fHead[i])?v+'%':/Тоо|Баримт/.test(fHead[i])?v.toLocaleString('en-US'):v.toLocaleString('en-US').replace(/,/g,' ')):esc(v);
   $('fBack').classList.toggle('hide',!fStack.length);$('fCat').classList.toggle('hide',mode!=='cat');
   if((mode==='line'||mode==='pair')&&sumRawNote('fTbl'));else xtable('fTbl','sup:'+mode,fHead,fRows,{rowAttr:r=>mode==='sup'?' class="pr" data-sup="'+esc(r[0])+'"':mode==='cat'?' class="pr" data-cseg="'+esc(r[1])+'" data-ctyp="'+esc(r[3])+'"':'',cell:(r,i)=>{const v=r[i];if(fHead[i]==='Шалгалт')return v==='Зөв'?'<span style="color:var(--green,#1a7f37)">Зөв</span>':'<span class="hot">'+esc(v)+'</span>';return v==null||v===''?'':isN(v)?(/Ашгийн хувь/.test(fHead[i])&&v<10?'<span style="color:var(--red);font-weight:650">'+fmtc(v,i)+'</span>':fmtc(v,i)):esc(v)}});
-  $('fNote').innerHTML=(fCatF?'<b>Шүүлт: '+esc([fCatF.age,fCatF.seg,fCatF.typ].filter(Boolean).join(' · '))+'</b> · ':'')+(mode==='cat'?'Ангиллыг барааны нэрээс (Эрэгтэй, Эмэгтэй, Охид, Хөвгүүд, Нярай; Куртик, Өмд, Малгай…) автоматаар тодорхойлсон. ':'')+(costMap.size?'':'<span class="hot">'+esc(costInfo||'Өртөг ачаалагдаагүй')+'</span> ')+(miss?miss+' мөрт өртөг алга (ашигт ороогүй). ':'')+'ORION бараа өртөггүй бол 6 500 ₮ гэж тооцсон. Огноо, дэлгүүрийг дээрх шүүлтүүрээр сонгоно.';
+  $('fNote').innerHTML=(hSkip?'<span class="hot">📥 Smart-ын түүхийн '+hSkip+' өдөр-байршил (POS-оос өмнө) энэ горимд ороогүй — Smart-ын түүхэнд барааны нэр, код хадгалагдаагүй; тэдгээрийн борлуулалт зөвхөн «Нийлүүлэгчээр нэгтгэх» горимд харагдана.</span> ':'')+(fCatF?'<b>Шүүлт: '+esc([fCatF.age,fCatF.seg,fCatF.typ].filter(Boolean).join(' · '))+'</b> · ':'')+(mode==='cat'?'Ангиллыг барааны нэрээс (Эрэгтэй, Эмэгтэй, Охид, Хөвгүүд, Нярай; Куртик, Өмд, Малгай…) автоматаар тодорхойлсон. ':'')+(costMap.size?'':'<span class="hot">'+esc(costInfo||'Өртөг ачаалагдаагүй')+'</span> ')+(miss?miss+' мөрт өртөг алга (ашигт ороогүй). ':'')+'ORION бараа өртөггүй бол 6 500 ₮ гэж тооцсон. Огноо, дэлгүүрийг дээрх шүүлтүүрээр сонгоно.';
 }
 // Нийлүүлэгч дээр дарвал → ангиллаар; ангилал (мөр, хавтан) дээр дарвал → тэр бараанууд
-const fPush=()=>fStack.push({mode:$('fMode').value,sup:$('fSup').value,cat:fCatF,top:($('fTbl')||{}).scrollTop||0});
+const fPush=()=>fStack.push({mode:$('fMode').value,sup:$('fSup').value,fst:$('fSt').value,cat:fCatF,top:($('fTbl')||{}).scrollTop||0});
 $('fTbl').onclick=e=>{if(e.target.closest('button'))return;const tr=e.target.closest('tr[data-sup]');if(tr){fPush();$('fSup').value=tr.dataset.sup;$('fMode').value='cat';fCatF=null;drawSup();return}
   const tc=e.target.closest('tr[data-cseg]');if(tc){fPush();fCatF={seg:tc.dataset.cseg,typ:tc.dataset.ctyp};$('fMode').value='item';drawSup()}};
-$('fCat').onclick=e=>{if(e.target.closest('button'))return;const a=e.target.closest('[data-age]'),sg=e.target.closest('tr[data-cseg]'),ty=e.target.closest('tr[data-ctyp]');if(!a&&!sg&&!ty)return;
+$('fCat').onclick=e=>{if(e.target.closest('button')||e.target.closest('.xfb'))return;const lc=e.target.closest('tr[data-cloc]');if(lc){if(![...$('fSt').options].some(o=>o.value===lc.dataset.cloc))return;fPush();$('fSt').value=lc.dataset.cloc;drawSup();return}const a=e.target.closest('[data-age]'),sg=e.target.closest('tr[data-cseg]'),ty=e.target.closest('tr[data-ctyp]');if(!a&&!sg&&!ty)return;
   fPush();fCatF=a?{age:a.dataset.age}:sg?{seg:sg.dataset.cseg}:{typ:ty.dataset.ctyp};$('fMode').value='item';drawSup()};
 $('fXl').onclick=()=>{if(!fRows.length)return;xtXlsx('sup:'+$('fMode').value,'borluulalt_'+$('fMode').value+'_'+($('fSt').value||'buh')+'_'+$('d1').value+'_'+$('d2').value,'Борлуулалт')};
 /* ==== Харилцагч (зээлээр) — pos_config/partners {d: JSON [[код, нэр]]} ==== */
