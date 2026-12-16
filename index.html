@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.17.2">
+<meta name="vivi-ver" content="9.17.3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -734,14 +734,16 @@ async function clearCart(){
 /* ---------- 🎟 хөнгөлөлт (9.16): код · хүсэлт · ажилтан ----------
    pos_config/disc {max:20, emp:{pct:20, limit:500000, sup, adGrp}}; pos_dcodes/{КОД}; pos_emps/{id} {name,code,active,cashier}; pos_empuse/{id_YYYYMM} {sum,disc,n}
    Мөрд rdp (хувь), rdn (нэр), rdk ('code:X' | 'rq:uid' | 'emp:id'). Бусад урамшуулалтай (1+1, тусгай үнэ, бэлэг) мөрөнд орохгүй, 5%-ийг орлоно. */
-let DCFG=store.get('dcfg',{});
+let DCFG=store.get('dcfg',{}),HRE=store.get('hre',[]);
 const dMax=()=>+(DCFG.max||20),dEmp=()=>Object.assign({pct:20,limit:500000,sup:'orion|network|lpp',adGrp:['Хувцас.']},DCFG.emp||{});
 function dscListen(){if(dscListen.on||!(fb.ready&&fb.user))return;dscListen.on=true;
-  fb.db.collection('pos_config').doc('disc').onSnapshot(d=>{DCFG=d.exists?d.data():{};store.set('dcfg',DCFG)},()=>{});}
+  fb.db.collection('pos_config').doc('disc').onSnapshot(d=>{DCFG=d.exists?d.data():{};store.set('dcfg',DCFG)},()=>{});
+  // Kontrola HR-ын идэвхтэй ажилтнууд (серверээс 30 мин тутам) — pos_config/hremp
+  fb.db.collection('pos_config').doc('hremp').onSnapshot(d=>{try{HRE=d.exists?JSON.parse(d.data().d||'[]'):[]}catch(e){HRE=[]}store.set('hre',HRE)},()=>{});}
 function empLine(l){const E=dEmp();let re;try{re=new RegExp(E.sup,'i')}catch(e){re=/orion|network|lpp/i}return re.test(l.sup||'')&&adultCloth({adGrp:E.adGrp},l)}
 // ажилтан = «Харилцагч» жагсаалтын «ажилтан» төрөлтэй (Kontrola-тай холбоотой, зээлээр авахад ашигладаг жагсаалт)
-// зөвхөн ажилтан (хамтран ажиллагч, гэр бүл, байгууллага биш): «Харилцагч» жагсаалтад төрөл «ажилтан»
-const empList=()=>PARTNERS.filter(p=>p[2]==='ажилтан'),empDoc=c=>String(c).replace(/[\/]/g,'_'),
+// зөвхөн ажилтан (хамтран ажиллагч, гэр бүл, байгууллага биш): VIVI Kontrola HR-ын идэвхтэй ажилтан (РД-ээр) + «Харилцагч»-д төрөл «ажилтан»
+const empList=()=>{const M=new Map();HRE.forEach(h=>M.set(String(h[0]),[h[0],h[1],'ажилтан']));PARTNERS.forEach(p=>{if(p[2]==='ажилтан'&&!M.has(String(p[0])))M.set(String(p[0]),p)});return [...M.values()]},empDoc=c=>String(c).replace(/[\/]/g,'_'),
   nmCore=n=>String(n||'').toLowerCase().replace(/^[а-яөүёa-z]{1,3}\.\s*/i,'').replace(/\s+(fc|dr|ns|food city|драгон|нийслэл)$/i,'').replace(/[^а-яөүёa-z]/gi,''),
   sameP=(a,b)=>{a=nmCore(a);b=nmCore(b);return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a))))};
 const ymNow=()=>{const d=now();return d.getFullYear()+pad(d.getMonth()+1,2)};
@@ -769,7 +771,7 @@ async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээ�
       lines:S.cart.map(l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,promo:l.promoName||''}))};
     M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){return M('Илгээгдсэнгүй: '+(e.code||e))}
     S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Түр хадгалах» хийж болно.')};
-  $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M(empList().length?'Жагсаалтаас ажилтан сонгоно уу':'Ажилтны жагсаалт хоосон — самбарын «Тохиргоо → Харилцагч»-д ажилтнуудыг «ажилтан» төрөлтэй тэмдэглэнэ');
+  $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M(empList().length?'Жагсаалтаас ажилтан сонгоно уу':'Ажилтны жагсаалт хоосон — VIVI Kontrola HR-аас ирээгүй байна (интернэт?) эсвэл самбарын «Тохиргоо → Харилцагч»-д «ажилтан» төрөлтэй хүн алга');
     if(await empApply(p,M)){closeModal();flash('👤 '+p[1]+': −'+dEmp().pct+'% ('+fmt(dscVal(S.cart))+' ₮)')}};
 }
 // ажилтны хөнгөлөлт: шалгаад хэрэглэнэ (амжилттай бол true). M = алдааны мэдэгдэл
@@ -892,7 +894,7 @@ function openPay(){
   };
   const credit=()=>{const a=$('pa').value;
     openModal('<h2>Зээлээр</h2><label>Харилцагч / ажилтан (жагсаалтаас сонгоно)</label><input id="cn" autofocus list="plist" autocomplete="off" placeholder="Нэрээр хайх"><datalist id="plist">'+PARTNERS.map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><div id="cm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="cc">Болих</button><button class="pri" id="co">Нэмэх</button></div>',true);
-    {const em=S.cart.find(l=>String(l.rdk||'').startsWith('emp:'));if(em)$('cn').value=(em.rdn||'').replace('Ажилтны хөнгөлөлт · ','')}
+    {const em=S.cart.find(l=>String(l.rdk||'').startsWith('emp:'));if(em){const k=String(em.rdk).slice(4),pp=PARTNERS.find(p=>empDoc(p[0])===k);$('cn').value=pp?pp[1]:(em.rdn||'').replace('Ажилтны хөнгөлөлт · ','')}}
     $('cc').onclick=draw;$('co').onclick=()=>{const n=$('cn').value.trim(),code=PIDX.get(n.toLowerCase());if(!code)return $('cm').textContent='Жагсаалтад байгаа харилцагчийг сонгоно уу';
       const ep=empList().find(p=>String(p[0])===String(code));
       if(ep&&!credit.no&&!S.cart.some(l=>l.rdp||l.rqd)&&S.cart.some(l=>!l.disc&&empLine(l))&&!sameP(ep[1],S.user.name)){

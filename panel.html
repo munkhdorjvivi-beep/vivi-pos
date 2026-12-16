@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.31.2">
+<meta name="vivi-ver" content="24.31.3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -225,7 +225,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div><label class="f">Хэдэн удаа ашиглах</label><input id="dcU" class="inp" type="number" value="1" style="width:90px"></div><div><label class="f">Хэдэн код</label><input id="dcN" class="inp" type="number" value="1" style="width:80px"></div>
     <div style="flex:1;min-width:160px"><label class="f">Тайлбар</label><input id="dcT" class="inp" style="width:100%" placeholder="ж: VIP үйлчлүүлэгч"></div><button class="btn pri" id="dcGo">Үүсгэх</button></div><div id="dcNew" class="small" style="margin-top:6px"></div>
   <div id="dcL" class="scroll" style="max-height:40vh;overflow:auto;margin-top:6px"></div>
-  <div style="margin-top:14px"><b>👤 Ажилтны хөнгөлөлт — энэ сар</b> <span class="small">Ажилтны жагсаалт тусдаа биш: «Тохиргоо» → «Харилцагч — зээлээр борлуулах» (зээлээр авахад ашигладаг, Kontrola-тай холбоотой жагсаалт). Зөвхөн төрөл <b>«ажилтан»</b> тэмдэглэсэн хүн (хамтран ажиллагч, гэр бүл, байгууллагад хөнгөлөлт орохгүй). Шинэ ажилтныг тэнд нэмнэ. Мөр дээр дарвал доорх тайланд тэр ажилтны баримтууд гарна.</span></div>
+  <div style="margin-top:14px"><b>👤 Ажилтны хөнгөлөлт — энэ сар</b> <span class="small">Ажилтан = <b>VIVI Kontrola HR</b>-ын идэвхтэй ажилтан (регистрийн дугаараар; ажлаас гарвал автоматаар хасагдана) + «Тохиргоо → Харилцагч»-д төрөл «ажилтан». Хамтран ажиллагч, гэр бүл, байгууллагад хөнгөлөлт орохгүй.</span><div id="deHr" class="small" style="margin-top:4px"></div><button class="btn" id="deHrGo" style="margin-top:4px;min-height:28px;padding:1px 10px">↻ HR-аас одоо шинэчлэх</button><span class="small"> Мөр дээр дарвал доорх тайланд тэр ажилтны баримтууд гарна.</span></div>
   <div id="deL" class="scroll" style="max-height:40vh;overflow:auto;margin-top:6px"></div>
   <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>📊 Хөнгөлөлттэй баримтууд</b>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:10px"><span>Огноо</span><input type="date" id="drA" class="inp" style="width:auto"><span>→</span><input type="date" id="drB" class="inp" style="width:auto"><select id="drE" class="inp" style="width:auto"><option value="">Бүх төрөл, ажилтан</option></select><button class="btn pri dgo" id="drGo">Харах</button><button class="btn" id="drXl">⬇ Excel</button><span id="drM" class="small"></span></div>
@@ -1075,11 +1075,12 @@ $('cReq').onclick=async e=>{const b=e.target.closest('button[data-u]');if(!b)ret
     rqDoneMsg(r,b.dataset.a,note);reqs=reqs.filter(x=>x.uid!==r.uid);drawReq();
   }catch(er){b.disabled=false;alert('Алдаа: '+(er.code||er.message||er))}};
 /* ==== 🎟 Хөнгөлөлт (24.30): pos_config/disc, pos_dcodes, pos_empuse; ажилтан = pos_config/partners төрөл «ажилтан» ==== */
-let DSC={cfg:{},codes:[],emps:[],use:{},on:false};
+let DSC={cfg:{},codes:[],emps:[],use:{},on:false,hr:null};
 const dsYm=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')};
 function dsInit(){if(!discOk())return;if(!DSC.on){DSC.on=true;
     db.collection('pos_config').doc('disc').onSnapshot(d=>{DSC.cfg=d.exists?d.data():{};$('dsMax').value=DSC.cfg.max||20;const e=DSC.cfg.emp||{};$('dsEP').value=e.pct||20;$('dsEL').value=e.limit!=null?e.limit:500000;dsDraw()},()=>{});
     db.collection('pos_dcodes').onSnapshot(q=>{DSC.codes=q.docs.map(d=>d.data());dcDraw()},()=>{});
+    db.collection('pos_config').doc('hremp').onSnapshot(d=>{DSC.hr=d.exists?d.data():null;deDraw()},()=>{});
     db.collection('pos_empuse').where('ym','==',dsYm()).onSnapshot(q=>{DSC.use={};q.docs.forEach(d=>{const x=d.data();DSC.use[x.emp]=x});deDraw()},()=>{});
     $('dcE').value=iso(new Date(Date.now()+30*864e5));$('drB').value=iso(new Date());$('drA').value=iso(new Date(Date.now()-30*864e5));
     $('dsSv').onclick=async()=>{const mx=Math.round(+$('dsMax').value||0),ep=Math.round(+$('dsEP').value||0),el=Math.round(+$('dsEL').value||0);if(!(mx>0&&mx<=100&&ep>0&&ep<=100))return $('dsSM').textContent='Хувь буруу';
@@ -1087,6 +1088,7 @@ function dsInit(){if(!discOk())return;if(!DSC.on){DSC.on=true;
     $('dcGo').onclick=dcGen;$('drGo').onclick=drLoad;$('drXl').onclick=()=>xtXlsx('dscrep','hongololt_'+$('drA').value+'_'+$('drB').value,'Хөнгөлөлт').catch(e=>alert(e.message||e));
     $('dcL').addEventListener('click',async e=>{const b=e.target.closest('[data-dcx]');if(!b)return;const c=b.dataset.dcx,x=DSC.codes.find(y=>y.code===c);if(!x)return;
       try{await db.collection('pos_dcodes').doc(c).update({active:x.active===false,by:auth.currentUser.email||'',at:new Date().toISOString()});await auditCfg('dcode_'+(x.active===false?'on':'off'),{code:c})}catch(er){alert(er.code||er.message||er)}});
+    $('deHrGo').onclick=async()=>{try{await db.collection('pos_config').doc('hremp').set({req:true},{merge:true});$('deHr').insertAdjacentHTML('beforeend',' <span class="chip">Хүсэлт илгээлээ — хэдэн секундэд шинэчлэгдэнэ</span>')}catch(e){alert('Алдаа: '+(e.code||e.message||e))}};
     $('deL').addEventListener('click',e=>{const r=e.target.closest('tr[data-row]');if(!r)return;const n=r.querySelector('td')&&r.querySelector('td').textContent.trim();if(!n)return;$('drE').value='emp:'+n;const d=new Date();$('drA').value=iso(new Date(d.getFullYear(),d.getMonth(),1));$('drB').value=iso(d);drLoad();$('drL').scrollIntoView({behavior:'smooth',block:'start'})})}
   drLoad()}
 function dsDraw(){dcDraw();deDraw()}
@@ -1101,11 +1103,13 @@ function dcDraw(){if(!$('dcL'))return;const t=iso(new Date());const L=DSC.codes.
     return [x.code,x.pct,x.exp||'',(x.uses||0)+' / '+(x.max||1),st,x.note||'',(x.byName||x.by||'')+' · '+lt(x.at),lg?(STN[lg.store]||lg.store)+' · '+lg.cashier+' · '+lg.id+' · −'+fmtN(lg.val):'',x.code]});
   xtable('dcL','dcodes',['Код','%','Хүчинтэй','Ашигласан','Төлөв','Тайлбар','Үүсгэсэн','Сүүлд ашигласан',''],L,{noSum:[1,8],cell:(r,c)=>c===8?(r[4]==='идэвхтэй'||r[4]==='идэвхгүй'?'<button class="btn" data-dcx="'+esc(r[8])+'" style="min-height:26px;padding:1px 8px">'+(r[4]==='идэвхгүй'?'Идэвхжүүлэх':'Идэвхгүй болгох')+'</button>':''):c===4?'<span class="chip'+(r[4]==='идэвхтэй'?' b':r[4]==='ашигласан'?'':' r')+'">'+esc(r[4])+'</span>':c===0?'<b class="mono">'+esc(r[0])+'</b>':r[c]==null?'':esc(String(r[c]))})}
 const empDoc=c=>String(c).replace(/[\/]/g,'_');
-function deDraw(){if(!$('deL'))return;const lim=+((DSC.cfg.emp||{}).limit||0),E=partList().filter(p=>p[2]==='ажилтан');
+function deDraw(){if(!$('deL'))return;const lim=+((DSC.cfg.emp||{}).limit||0),H=DSC.hr,HL=(()=>{try{return H?JSON.parse(H.d||'[]'):[]}catch(e){return []}})(),M=new Map();
+  HL.forEach(h=>M.set(String(h[0]),[h[0],h[1],'HR'+(h[2]==='m'?' · декрет':'')]));partList().forEach(p=>{if(p[2]==='ажилтан'&&!M.has(String(p[0])))M.set(String(p[0]),[p[0],p[1],'Харилцагч'])});const E=[...M.values()];
+  if($('deHr'))$('deHr').innerHTML=H?'VIVI Kontrola HR-аас <b>'+HL.length+'</b> идэвхтэй ажилтан · шинэчилсэн '+esc(lt(H.at||H.checked))+(H.checked?' · шалгасан '+esc(lt(H.checked)):'')+((H.nr||[]).length?'<div class="hot">РД бүртгэлгүй тул хөнгөлөлт авахгүй ('+H.nr.length+'): '+esc(H.nr.join(', '))+' — HR-ын картад регистрийн дугаар оруулна уу</div>':'')+(H.err?'<div class="hot">Алдаа: '+esc(H.err)+'</div>':''):'VIVI Kontrola HR-аас жагсаалт хараахан ирээгүй (сервер 30 мин тутам шинэчилнэ).';
   if($('drE')){const v=$('drE').value;$('drE').innerHTML='<option value="">Бүх төрөл, ажилтан</option><option value="k:emp">Зөвхөн ажилтны хөнгөлөлт</option><option value="k:code">Зөвхөн код</option><option value="k:rq">Зөвхөн хүсэлт</option>'+E.map(p=>'<option value="emp:'+esc(p[1])+'">👤 '+esc(p[1])+'</option>').join('');$('drE').value=v}
   if(!E.length)return $('deL').innerHTML='<div class="small">«Тохиргоо» → «Харилцагч — зээлээр борлуулах» жагсаалтад «ажилтан» төрөлтэй хүн алга — тэнд нэмнэ.</div>';
-  const L=E.map(p=>{const u=DSC.use[empDoc(p[0])]||{};return [p[1],String(p[0]),u.sum||0,u.disc||0,u.cred||0,lim?Math.max(0,lim-(u.sum||0)):null,u.n||0]}).sort((a,b)=>b[2]-a[2]||String(a[0]).localeCompare(String(b[0])));
-  xtable('deL','emps',['Нэр','Код','Хөнгөлөлттэй авсан ₮','Хөнгөлөлт ₮','Зээлээр төлсөн ₮','Лимитээс үлдсэн ₮','Баримт'],L,{noSum:[1,5],rowAttr:()=>' data-row="1" style="cursor:pointer"',cell:(r,c)=>(c>=2)?(r[c]==null?'—':fmtN(r[c])):esc(String(r[c]))})}
+  const L=E.map(p=>{const u=DSC.use[empDoc(p[0])]||{};return [p[1],String(p[0]),u.sum||0,u.disc||0,u.cred||0,lim?Math.max(0,lim-(u.sum||0)):null,u.n||0,p[2]]}).sort((a,b)=>b[2]-a[2]||String(a[0]).localeCompare(String(b[0])));
+  xtable('deL','emps',['Нэр','Код (РД)','Хөнгөлөлттэй авсан ₮','Хөнгөлөлт ₮','Зээлээр төлсөн ₮','Лимитээс үлдсэн ₮','Баримт','Эх сурвалж'],L,{noSum:[1,5],rowAttr:()=>' data-row="1" style="cursor:pointer"',cell:(r,c)=>(c>=2&&c<=6)?(r[c]==null?'—':fmtN(r[c])):esc(String(r[c]))})}
 async function drLoad(){if(!$('drL'))return;const A=$('drA').value,B=$('drB').value;if(!A||!B)return;$('drM').textContent='Ачаалж байна…';
   try{const q=await db.collection('pos_sales').where('dscK','>','').get(),KN={code:'Код',rq:'Хүсэлт',emp:'Ажилтан'};
     const F=$('drE')?$('drE').value:'',cr=s=>(s.payments||[]).filter(p=>p.form==='Зээлээр').reduce((a,p)=>a+(+p.amount||0),0);
