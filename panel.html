@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.32.1">
+<meta name="vivi-ver" content="24.32.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -234,7 +234,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
 <div data-rsub="pk" class="card" hidden><h2>⏸ Кассын хүлээлгэ</h2>
   <div class="small" style="margin:-4px 0 8px">Кассаар «Хүлээлгэнд оруулах» хийсэн баримт бүрийн хувь заяа: <b>✅ зарсан</b>, <b>✂ хэсэгчлэн</b> (сэргээсний дараа бараа хассан), <b>❌ цуцалсан</b> (шалтгаан, ПИН өгсөн хүн), <b>⚠ үлдээсэн</b> (ээлж хаахад хүлээлгэнд байсан), <b>🟡 хүлээлгэнд</b>. Мөр дээр дарвал бараа, түүх. Улаан тоо — <span id="pkHh">2</span> цагаас удаан хүлээлгэнд байгаа (хугацааг «Касс, ажилтан → ⚙ Буцаалтын тохиргоо»-нд өөрчилнө).</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--soft);border-radius:10px"><span>Хүлээлгэнд оруулсан огноо</span><input type="date" id="pkA" class="inp" style="width:auto"><span>→</span><input type="date" id="pkB" class="inp" style="width:auto"><button class="btn pri dgo" id="pkGo">Харах</button>
-    <label class="inl"><input type="checkbox" id="pkOpen"> Зөвхөн дуусаагүй (бүх огноо)</label><label class="inl" title="Касс 9.18-аас өмнөх хүлээлгийг «Кассчны үйлдэл»-ийн бүртгэлээс сэргээнэ — барааны жагсаалт, баримтын дугааргүй, төлөв тооцоолсон"><input type="checkbox" id="pkOld"> 📜 Хуучин (9.18-аас өмнө)</label><button class="btn" id="pkXl">⬇ Excel</button><span id="pkM" class="small"></span></div>
+    <label class="inl"><input type="checkbox" id="pkOpen"> Зөвхөн дуусаагүй (бүх огноо)</label><label class="inl" title="Касс 9.18-аас өмнөх хүлээлгийг «Кассчны үйлдэл»-ийн бүртгэлээс сэргээнэ — барааны жагсаалт, баримтын дугааргүй, төлөв тооцоолсон"><input type="checkbox" id="pkOld"> 📜 Хуучин (9.18-аас өмнө)</label><button class="btn" id="pkXl">⬇ Excel</button><button class="btn" id="pkXlL" title="Шүүсэн баримт бүрийн бараа мөр мөрөөр: хүлээлгэнд байсан, хассан, зарсан">⬇ Excel (бараагаар)</button><span id="pkM" class="small"></span></div>
   <div id="pkNote" class="small" hidden style="margin:8px 0;padding:8px 10px;border-left:3px solid var(--red);background:var(--soft)">📜 Касс 9.18-аас өмнө хүлээлгэ зөвхөн кассын санах ойд байсан. Энэ жагсаалтыг «Кассчны үйлдэл»-ийн бүртгэлээс (хүлээлгэнд оруулсан, сэргээсэн, сэргээсний дараа мөр устгасан/тоо хассан, цуцалсан) сэргээсэн. <b>Барааны жагсаалт, зарсан баримтын дугаар байхгүй</b>; «✅ зарсан», «✂ хэсэгчлэн» — тооцоолсон төлөв (сэргээсний дараа мөр устгаагүй бол зарсан гэж үзнэ). «❌ Мөр бүрээр устгасан» — сэргээгээд бүх мөрийг нэг нэгээр устгасан (цуцлах товчгүйгээр).</div>
   <div id="pkKpi" class="kpi" style="margin:8px 0"></div>
   <div id="pkL" class="scroll" style="max-height:55vh;overflow:auto"></div>
@@ -1129,6 +1129,7 @@ function pkWatch(){if(PKW)return;PKW=true;db.collection('pos_parked').where('sta
 function pkBadge(){badge('till','pk',pkCan()?PKO.filter(pkLate).length:0);if($('pkHh'))$('pkHh').textContent=String(pkH()).replace('.',',')}
 function pkInit(){pkWatch();if(!$('pkA').value){$('pkB').value=iso(new Date());$('pkA').value=iso(new Date(Date.now()-6*864e5))}
   if(!pkInit.on){pkInit.on=true;$('pkGo').onclick=pkLoad;$('pkOpen').onchange=()=>{if($('pkOpen').checked)$('pkOld').checked=false;pkDraw()};$('pkOld').onchange=()=>{if($('pkOld').checked)$('pkOpen').checked=false;pkDraw()};$('pkXl').onclick=()=>xtXlsx($('pkOld').checked?'pkold':'pkrep',($('pkOld').checked?'kassyn_huleelge_huuchin_':'kassyn_huleelge_')+$('pkA').value+'_'+$('pkB').value,'Хүлээлгэ').catch(e=>alert(e.message||e));
+    $('pkXlL').onclick=()=>{if($('pkOld').checked)return alert('9.18-аас өмнөх хүлээлгэд барааны жагсаалт хадгалагдаагүй — бараагаар татах боломжгүй');const {L}=xtData('pkrep'),ids=new Set(L.map(r=>r[16]));pkLinesXl(PKR.concat(PKO).filter((x,i,a)=>ids.has(x.id)&&a.findIndex(y=>y.id===x.id)===i),'kassyn_huleelge_baraagaar_'+$('pkA').value+'_'+$('pkB').value).catch(e=>alert(e.message||e))};
     $('pkL').addEventListener('click',e=>{const r=e.target.closest('tr[data-pk]');if(!r||e.target.closest('.xfb'))return;const x=($('pkOld').checked?(PKOLD||[]):PKR.concat(PKO)).find(y=>y.id===r.dataset.pk);if(x)($('pkOld').checked?pkShowOld:pkShow)(x)})}
   pkLoad()}
 async function pkLoad(){const A=$('pkA').value,B=$('pkB').value;if(!A||!B)return;if($('pkOld').checked)return pkDraw();$('pkM').textContent='Ачаалж байна…';
@@ -1181,6 +1182,10 @@ function pkShowOld(x){const tb=(h,L,f)=>'<table class="xt"><thead><tr>'+h.map(z=
     '<h3 style="font-size:14px;margin:10px 0 4px">Түүх</h3>'+tb(['Цаг','Үйлдэл','Хэн','Тайлбар'],x.hist,h=>'<tr><td>'+esc(lt(h.t))+'</td><td>'+esc(PK_EV[h.e]||h.e)+'</td><td>'+esc(h.by||'')+'</td><td class="small">'+esc([h.appr?'ПИН: '+h.appr:'',h.code?h.code+' × '+h.qty:'',h.total!=null?money(h.total):''].filter(Boolean).join(' · '))+'</td></tr>')+
     '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="pkX">Хаах</button></div>';
   $('pm').classList.remove('hide');$('pkX').onclick=pClose}
+async function pkLinesXl(X,name){await xlsx();const H=['Хүлээлгэнд оруулсан','Дэлгүүр','Касс','Кассчин','Төлөв','ID','Баримт','Хэсэг','Код','Нэр','Тоо','Үнэ ₮','Дүн ₮'],R=[];
+  X.forEach(x=>{const b=[lt(x.t),STN[x.store]||x.store,x.reg||'',x.cashier||'',PK_ST[x.status]||x.status,x.id,x.soldId||''],add=(k,L)=>(L||[]).forEach(y=>R.push(b.concat([k,String(y[0]),y[1],+y[2]||0,+y[3]||0,(+y[2]||0)*(+y[3]||0)])));
+    add('Хүлээлгэнд байсан',x.lines);add('Хассан / зарагдаагүй',pkMiss(x));add('Зарсан баримтад',x.soldLines);add('Цуцлах үед кассанд',x.cancelLines)});
+  if(!R.length)return alert('Барааны мөр алга');const ws=XLSX.utils.aoa_to_sheet([H].concat(R));ws['!cols']=H.map((h,i)=>({wch:i===9?40:i===7?20:14}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Бараагаар');XLSX.writeFile(wb,name+'.xlsx')}
 function pkShow(x){const tb=(h,L,f)=>'<table class="xt"><thead><tr>'+h.map(z=>'<th>'+z+'</th>').join('')+'</tr></thead><tbody>'+(L||[]).map(f).join('')+'</tbody></table>',ln=y=>'<tr><td>'+esc(y[0])+'</td><td>'+esc(y[1])+'</td><td class="n">'+y[2]+'</td><td class="n">'+money(y[3])+'</td></tr>',H=['Код','Нэр','Ш','Үнэ'];
   $('pbox').innerHTML='<h2 style="margin:0 0 6px">⏸ '+esc(PK_ST[x.status]||x.status)+' · '+esc(STN[x.store]||x.store)+' касс '+esc(x.reg||'')+'</h2><div class="small">'+esc(lt(x.t))+' · '+esc(x.cashier||'')+' · '+money(x.total||0)+(x.soldId?' → баримт <b>'+esc(x.soldId)+'</b> '+money(x.soldTotal||0):'')+(x.reason?' · шалтгаан: <b>'+esc(x.reason)+'</b>':'')+(x.cancelAppr?' · ПИН: '+esc(x.cancelAppr):'')+'</div>'+
     '<h3 style="font-size:14px;margin:10px 0 4px">Хүлээлгэнд байсан бараа</h3>'+tb(H,x.lines,ln)+
@@ -1188,8 +1193,8 @@ function pkShow(x){const tb=(h,L,f)=>'<table class="xt"><thead><tr>'+h.map(z=>'<
     (x.soldLines?'<h3 style="font-size:14px;margin:10px 0 4px">Зарсан баримтын бараа</h3>'+tb(H,x.soldLines,ln):'')+
     (x.cancelLines?'<h3 style="font-size:14px;margin:10px 0 4px">Цуцлах үед кассанд байсан бараа</h3>'+tb(H,x.cancelLines,ln):'')+
     '<h3 style="font-size:14px;margin:10px 0 4px">Түүх</h3>'+tb(['Цаг','Үйлдэл','Хэн','Тайлбар'],x.hist,h=>'<tr><td>'+esc(lt(h.t))+'</td><td>'+esc(PK_EV[h.e]||h.e)+'</td><td>'+esc(h.by||'')+'</td><td class="small">'+esc([h.why,h.appr?'ПИН: '+h.appr:'',h.id,h.code?h.code+' × '+h.qty:'',h.total!=null?money(h.total):''].filter(Boolean).join(' · '))+'</td></tr>')+
-    '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="pkX">Хаах</button></div>';
-  $('pm').classList.remove('hide');$('pkX').onclick=pClose}
+    '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:10px"><button class="btn" id="pkX1">⬇ Excel (бараагаар)</button><button class="btn" id="pkX">Хаах</button></div>';
+  $('pm').classList.remove('hide');$('pkX').onclick=pClose;$('pkX1').onclick=()=>pkLinesXl([x],'huleelge_'+x.id).catch(e=>alert(e.message||e))}
 async function drLoad(){if(!$('drL'))return;const A=$('drA').value,B=$('drB').value;if(!A||!B)return;$('drM').textContent='Ачаалж байна…';
   try{const q=await db.collection('pos_sales').where('dscK','>','').get(),KN={code:'Код',rq:'Хүсэлт',emp:'Ажилтан'};
     const F=$('drE')?$('drE').value:'',cr=s=>(s.payments||[]).filter(p=>p.form==='Зээлээр').reduce((a,p)=>a+(+p.amount||0),0);
