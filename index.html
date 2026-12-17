@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.18.1">
+<meta name="vivi-ver" content="9.18.3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -389,7 +389,7 @@ sales.forEach(s=>{if(!s.uid)s.uid=uuid()});audit.forEach(a=>{if(!a.uid)a.uid=uui
  Борлуулалт эхлээд энэ касс дээр хадгалагдаж, дараа нь үүл рүү илгээгдэнэ (uid-аар давхардахгүй). Тохиргоо (урамшуулал, ажилтан) үүлнээс бүх кассад ирнэ. */
 const FB_CONFIG={apiKey:"AIzaSyCk8Y3Orec0FPOlB0Nco95Z9DqJFUivElg",authDomain:"vivi-pos-test.firebaseapp.com",projectId:"vivi-pos-test",storageBucket:"vivi-pos-test.firebasestorage.app",messagingSenderId:"578097542957",appId:"1:578097542957:web:c11efc01987985df9e45a4"};
 const FB_VER='10.12.2';
-const fb={ready:false,user:null,db:null,auth:null,err:''};let syncing=false,syncAt=0,shiftq=store.get('shiftq',[]);
+const fb={ready:false,user:null,db:null,auth:null,err:'',errC:{}};let syncing=false,syncAt=0,shiftq=store.get('shiftq',[]);
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('SDK ачаалагдсангүй'));document.head.appendChild(s)})}
 async function cloudInit(){
   try{
@@ -490,9 +490,12 @@ function cloudStatus(){
   if(!fb.ready)t='Үүлгүй · өгөгдөл энэ касс дээр';
   else if(!fb.user)t='Үүлэнд холбоогүй · '+n+' хүлээгдэж байна';
   else if(!navigator.onLine)t='Офлайн · '+n+' хүлээгдэж байна';
+  else if(n&&Object.keys(fb.errC).length)t='Үүлийн алдаа — '+syncErrTxt()+' · '+n+' хүлээгдэж байна';
   else if(n&&fb.err)t='Үүлийн алдаа ('+fb.err+') · '+n+' хүлээгдэж байна';
   else if(n)t='Үүл рүү илгээж байна · '+n;
   else{t='Үүл: бүгд илгээгдсэн';ok=true;lastOk=Date.now();store.set('lastOk',lastOk)}
+  if(n&&!pendFrom){pendFrom=Date.now();store.set('pendFrom',pendFrom)}else if(!n&&pendFrom){pendFrom=0;store.set('pendFrom',0)}
+  {const k=(n?1:0)+'|'+syncErrTxt();if(k!==cloudStatus.k){cloudStatus.k=k;clearTimeout(cloudStatus.h);cloudStatus.h=setTimeout(devBeat,(n?60000:3000))}}
   if(!ok)t+=offlineNote();
   $('tSync').textContent=t;$('tSync').className='tag'+(ok?' ok':'');try{offGuard()}catch(e){}
   $('lCloud').textContent=fb.ready?(fb.user?'Үүлэнд холбогдсон: '+(fb.user.email||''):'Үүлэнд холбоогүй'):'Үүлгүй горим'+(fb.err?' ('+fb.err+')':'');
@@ -502,9 +505,15 @@ function cloudStatus(){
 }
 async function push(col,id,obj){
   const data=JSON.parse(JSON.stringify(obj));delete data.synced;const ref=fb.db.collection(col).doc(id);
-  try{await ref.set(data);return true}
-  catch(e){if(e&&e.code==='permission-denied'){try{const d=await ref.get();if(d.exists)return true}catch(_){}}fb.err=e&&e.code||String(e);return false}
+  try{await ref.set(data);delete fb.errC[col];return true}
+  catch(e){if(e&&e.code==='permission-denied'){try{const d=await ref.get();if(d.exists){delete fb.errC[col];return true}}catch(_){}}fb.err=e&&e.code||String(e);fb.errC[col]=fb.err;return false}
 }
+/* 9.18.3: аль төрлийн өгөгдөл илгээгдэхгүй байгааг тодорхой харуулна; нэг төрөл гацвал бусад нь (баримт) үргэлжлэн илгээгдэнэ */
+var SYNC_LBL={pos_sales:'Баримт',pos_audit:'Үйлдлийн бүртгэл',pos_shifts:'Ээлж',pos_requests:'Хүсэлт',pos_stock_docs:'Бараа хөдөлгөөн',pos_parked:'Хүлээлгэ'};
+function syncErrTxt(){return Object.entries(fb.errC||{}).map(([c,e])=>((SYNC_LBL||{})[c]||c)+': '+e).join(', ')}
+function pendBy(){return {pos_sales:sales.filter(s=>!s.synced).length,pos_audit:audit.filter(a=>!a.synced).length,pos_shifts:shiftq.length,pos_requests:reqq.length,pos_stock_docs:movq.length,pos_parked:parkq.length}}
+// илгээгдээгүй өгөгдөл хэзээнээс байгаа (0 болмогц арилна) — самбарт «X минутаас удаан» анхааруулга
+var pendFrom=store.get('pendFrom',0);
 async function cloudSync(){
   if(syncing&&Date.now()-syncAt>90000)syncing=false;
   if(!fb.ready||!fb.user||syncing||!navigator.onLine)return cloudStatus();
@@ -516,8 +525,8 @@ async function cloudSync(){
     shiftq.slice().forEach(q=>jobs.push(push('pos_shifts',q.id,q).then(ok=>{if(ok)shiftq=shiftq.filter(x=>x!==q)})));
     reqq.slice().forEach(q=>jobs.push(push('pos_requests',q.uid,q).then(ok=>{if(ok)reqq=reqq.filter(x=>x!==q)})));
     movq.slice().forEach(q=>jobs.push(push('pos_stock_docs',q.uid,q).then(ok=>{if(ok)movq=movq.filter(x=>x!==q)})));
-    parkq.slice().forEach(q=>jobs.push(push('pos_parked',q.id,q).then(ok=>{if(ok)parkq=parkq.filter(x=>x!==q)})));
-    if(jobs.length){await Promise.all(jobs);store.set('sales',sales);store.set('audit',audit);store.set('shiftq',shiftq);store.set('reqq',reqq);store.set('movq',movq);store.set('parkq',parkq)}
+    parkq.slice().forEach(q=>jobs.push(push('pos_parked',q.id,pkWire(q)).then(ok=>{if(ok)parkq=parkq.filter(x=>x!==q)})));
+    if(jobs.length){await Promise.all(jobs);const pb=pendBy();Object.keys(fb.errC).forEach(c=>{if(!pb[c])delete fb.errC[c]});store.set('sales',sales);store.set('audit',audit);store.set('shiftq',shiftq);store.set('reqq',reqq);store.set('movq',movq);store.set('parkq',parkq)}
   }finally{syncing=false;pruneLocal();storeCheck();cloudStatus();if(pending()&&fb.user&&navigator.onLine&&!fb.err)cloudSoon()}
 }
 function cloudSoon(){clearTimeout(cloudSoon.h);cloudSoon.h=setTimeout(()=>{fb.err='';cloudSync()},400);cloudStatus()}
@@ -866,6 +875,9 @@ function pkOut(id,patch,ev,info){try{const P=store.get('pkdoc',{}),at=now().toIS
   Object.assign(d,patch);d.upd=at;d.hist=(d.hist||[]).concat([{e:ev,t:at,by,...(info||{})}]).slice(-40);
   if(['sold','part','cancel'].includes(d.status))delete P[id];else P[id]=d;store.set('pkdoc',P);
   parkq=parkq.filter(q=>q.id!==id);parkq.push(JSON.parse(JSON.stringify(d)));store.set('parkq',parkq);cloudSoon()}catch(e){console.warn('pkOut',e)}}
+// 9.18.2: Firestore массив доторх массивыг хүлээн авдаггүй (invalid-argument) — барааны мөрүүдийг JSON текстээр илгээнэ
+const PK_ARR=['lines','rem','miss','soldLines','cancelLines'];
+function pkWire(q){const o={...q};PK_ARR.forEach(k=>{if(Array.isArray(o[k]))o[k]=JSON.stringify(o[k])});return o}
 const pkDoc=id=>(store.get('pkdoc',{})[id])||{};
 // 9.18.1: 9.18-аас өмнө хүлээлгэнд орсон (энэ кассанд одоо байгаа) баримтыг нэг удаа самбарт илгээнэ
 function pkMig(){try{if(store.get('pkmig',0))return;parked.forEach(p=>{if(!pkDoc(p.id).id)pkOut(p.id,{status:'wait',t:p.t,parkAt:p.t,cashier:p.cashier||'',lines:pkLines(p.cart||[]),total:computePromo(p.cart||[]).total,qty:pkQty(p.cart||[]),nPark:1,old:true},'park_old')});store.set('pkmig',1)}catch(e){console.warn('pkMig',e)}}
@@ -1900,7 +1912,10 @@ function devStop(){try{devListen.u&&devListen.u()}catch(e){}devListen.on=false;D
 function devApply(){const r=DEVDOC&&DEVDOC.reg?String(DEVDOC.reg):'';if(!r||r===String(device.reg))return regNext=null;
   if(S.user&&S.shift){if(regNext!==r){regNext=r;flash('Самбараас касс № '+r+' болгосон — ээлж хаасны дараа хэрэгжинэ')}return}
   const b=device.reg;device={...device,reg:r};store.set('device',device);regNext=null;log('device_reg',{before:b,reg:r,how:'panel'});counterSync(device.store,r);if(S.user)S.user.reg=r;applyDevice()}
-function devBeat(){if(!(fb.ready&&fb.user&&DEVDOC&&navigator.onLine))return;fb.db.collection('pos_devices').doc(DEVID).update({ver:APP_VER,lastSeen:now().toISOString(),pending:pending(),syncedAt:lastOk?new Date(lastOk).toISOString():null,user:S.user?S.user.name:'',account:fb.user.email||''}).catch(()=>{})}
+function devBeat(){if(!(fb.ready&&fb.user&&DEVDOC&&navigator.onLine))return;const ref=fb.db.collection('pos_devices').doc(DEVID),b={ver:APP_VER,lastSeen:now().toISOString(),pending:pending(),syncedAt:lastOk?new Date(lastOk).toISOString():null,user:S.user?S.user.name:'',account:fb.user.email||''};
+  // 9.18.3: илгээгдээгүй хэзээнээс, алдаа юу (шинэ дүрэм хараахан нийтлэгдээгүй бол хуучин талбаруудаар)
+  ref.update({...b,pendFrom:pendFrom?new Date(pendFrom).toISOString():null,syncErr:syncErrTxt()||null}).catch(e=>{if(e&&e.code==='permission-denied')ref.update(b).catch(()=>{})})}
+setInterval(devBeat,5*60000);
 setInterval(devBeat,120000);
 $('sGo').onclick=async()=>{
   const busy=await regBusy();

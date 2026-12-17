@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.33">
+<meta name="vivi-ver" content="24.33.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -841,7 +841,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   <div class="card"><h2>Ажилтнууд, ПИН (бүх кассад)</h2><div class="scroll" id="cUsers"></div><div style="margin-top:10px"><button id="uNew" class="btn pri">+ Шинэ ажилтан</button></div></div>
   <div class="card"><h2>Буцаалтын тохиргоо</h2>
     <div class="frm"><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Буцаалт, солилт хийх хугацаа (хоног)</label><input type="number" id="r_days" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Хүсэлт шаардах дүнгийн босго (₮)</label><input type="number" id="r_lim" class="inp"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Давхар баримт хайх хугацаа (минут)</label><input type="number" id="r_dup" class="inp" min="1" max="240" title="«Баримтууд»-д ижил кассын ижил бараатай 2 баримт энэ хугацаанд байвал «давхар байж магадгүй» гэж харуулна"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">Төлбөрийн хэлбэр засах хугацаа (цаг)</label><input type="number" id="r_pfh" class="inp" min="0" max="720" title="Кассчин баримтын төлбөрийн хэлбэрийг засах хүсэлтийг баримтаас хойш хэдэн цагийн дотор илгээж болох вэ. 0 = хязгааргүй"><div class="small" style="color:var(--mut)">0 = хязгааргүй</div></div></div>
-    <div class="frm" style="margin-top:8px"><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">⏸ Кассын хүлээлгэ — анхааруулах хугацаа (цаг)</label><input type="number" id="r_pkh" class="inp" min="0.25" max="72" step="0.25" title="Баримт кассын хүлээлгэнд үүнээс удаан байвал «⏸ Кассын хүлээлгэ» цэсэнд улаан тоо гарна"></div></div>
+    <div class="frm" style="margin-top:8px"><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">⏸ Кассын хүлээлгэ — анхааруулах хугацаа (цаг)</label><input type="number" id="r_pkh" class="inp" min="0.25" max="72" step="0.25" title="Баримт кассын хүлээлгэнд үүнээс удаан байвал «⏸ Кассын хүлээлгэ» цэсэнд улаан тоо гарна"></div><div><label class="f" style="font-size:12.5px;font-weight:650;color:var(--mut)">📡 Касс үүл рүү илгээгээгүй — анхааруулах хугацаа (мин)</label><input type="number" id="r_hbm" class="inp" min="5" max="1440" step="5" title="Кассад илгээгдээгүй өгөгдөл үүнээс удаан байвал «Касс, ажилтан» цэсэнд улаан тоо, кассын жагсаалтад «ИЛГЭЭГДЭХГҮЙ» гарна"></div></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="r_all"> <b>Бүх буцаалтыг эхлээд самбар зөвшөөрнө</b> <span class="small" style="color:var(--mut)">— касс хугацаа, дүнгээс үл хамааран хүсэлт илгээнэ; интернэтгүй үед буцаалт хийхгүй. Солилт өмнөх шигээ (хийгээд дараа нь баталгаажуулна).</span></label>
     <label class="inl" style="margin-top:10px"><input type="checkbox" id="r_pin"> Энгийн буцаалтад ч менежерийн ПИН шаардах</label>
     <div class="small" style="margin-top:6px">Хугацаандаа, босгоос бага буцаалтыг кассчин өөрөө хийнэ. Бусад нь энэ самбарт хүсэлтээр ирнэ.</div>
@@ -1125,12 +1125,14 @@ const pkCan=()=>can('till.pk')||can('till.aud'),pkH=()=>Math.max(0.25,+rcfg.park
 const PK_ST={wait:'🟡 Хүлээлгэнд',open:'🔵 Кассанд нээсэн',sold:'✅ Зарсан',part:'✂ Хэсэгчлэн',cancel:'❌ Цуцалсан',left:'⚠ Үлдээсэн'};
 const PK_EV={park_old:'Хүлээлгэнд байсан (9.18-аас өмнө)',minus:'Тоо хассан',park:'Хүлээлгэнд оруулсан',unpark:'Хүлээлгээс сэргээсэн',del:'Бараа хассан',sold:'Зарсан',cancel:'Цуцалсан',left:'Ээлж хаахад үлдсэн'};
 let PKO=[],PKR=[],PKW=false;
+// касс 9.18.2: барааны мөрүүд JSON текстээр ирнэ
+const pkParse=x=>{['lines','rem','miss','soldLines','cancelLines'].forEach(k=>{if(typeof x[k]==='string'){try{x[k]=JSON.parse(x[k])}catch(e){x[k]=[]}}});return x};
 let PKF='';
 const PKFP={sold:x=>x.status==='sold',part:x=>x.status==='part',cancel:x=>x.status==='cancel',open:x=>pkOpenSt(x),osold:x=>x.status==='osold',opart:x=>x.status==='opart',odel:x=>x.status==='odel'||x.status==='cancel',onever:x=>x.status==='onever'};
 // 24.32.3: KPI хавтан дээр дарвал доорх хүснэгт зөвхөн тэр төлөвөөр шүүгдэнэ (дахин дарвал / «Хүлээлгэнд оруулсан» — бүгд)
 const pkTile=k=>{const on=(PKF||'')===k[3];return '<div data-pkf="'+k[3]+'" title="Дарвал доор зөвхөн эдгээрийг харуулна" style="cursor:pointer;border-radius:10px;padding:6px 8px;'+(on?'outline:2px solid var(--red);background:var(--soft)':'')+'"><div class="small">'+k[0]+(on&&k[3]?' · ✓ шүүсэн':'')+'</div><b>'+k[1]+'</b><div class="small">'+k[2]+'</div></div>'};
 const pkOpenSt=x=>['wait','open','left'].includes(x.status),pkLate=x=>pkOpenSt(x)&&Date.now()-new Date(x.parkAt||x.t)>pkH()*36e5;
-function pkWatch(){if(PKW)return;PKW=true;db.collection('pos_parked').where('status','in',['wait','open','left']).onSnapshot(q=>{PKO=q.docs.map(d=>d.data());pkBadge();if($('pkOpen')&&$('pkOpen').checked&&!$('pkL').closest('[data-tsub]').hidden)pkDraw()},e=>{PKW=false;console.warn('pos_parked',e)});setInterval(pkBadge,5*60000)}
+function pkWatch(){if(PKW)return;PKW=true;db.collection('pos_parked').where('status','in',['wait','open','left']).onSnapshot(q=>{PKO=q.docs.map(d=>pkParse(d.data()));pkBadge();if($('pkOpen')&&$('pkOpen').checked&&!$('pkL').closest('[data-tsub]').hidden)pkDraw()},e=>{PKW=false;console.warn('pos_parked',e)});setInterval(pkBadge,5*60000)}
 function pkBadge(){badge('till','pk',pkCan()?PKO.filter(pkLate).length:0);if($('pkHh'))$('pkHh').textContent=String(pkH()).replace('.',',')}
 function pkInit(){pkWatch();if(!$('pkA').value){$('pkB').value=iso(new Date());$('pkA').value=iso(new Date(Date.now()-6*864e5))}
   if(!pkInit.on){pkInit.on=true;$('pkGo').onclick=pkLoad;$('pkKpi').onclick=e=>{const t=e.target.closest('[data-pkf]');if(!t)return;const k=t.dataset.pkf;PKF=PKF===k?'':k;pkDraw()};
@@ -1139,7 +1141,7 @@ function pkInit(){pkWatch();if(!$('pkA').value){$('pkB').value=iso(new Date());$
     $('pkL').addEventListener('click',e=>{const r=e.target.closest('tr[data-pk]');if(!r||e.target.closest('.xfb'))return;const x=($('pkOld').checked?(PKOLD||[]):PKR.concat(PKO)).find(y=>y.id===r.dataset.pk);if(x)($('pkOld').checked?pkShowOld:pkShow)(x)})}
   pkLoad()}
 async function pkLoad(){const A=$('pkA').value,B=$('pkB').value;if(!A||!B)return;if($('pkOld').checked)return pkDraw();$('pkM').textContent='Ачаалж байна…';
-  try{const q=await db.collection('pos_parked').where('t','>=',new Date(A+'T00:00:00').toISOString()).where('t','<=',new Date((B>=A?B:A)+'T23:59:59.999').toISOString()).get();PKR=q.docs.map(d=>d.data());$('pkM').textContent='';pkDraw()}
+  try{const q=await db.collection('pos_parked').where('t','>=',new Date(A+'T00:00:00').toISOString()).where('t','<=',new Date((B>=A?B:A)+'T23:59:59.999').toISOString()).get();PKR=q.docs.map(d=>pkParse(d.data()));$('pkM').textContent='';pkDraw()}
   catch(e){$('pkM').innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}}
 const pkMin=x=>Math.max(0,Math.round((new Date(x.soldAt||x.cancelAt||(pkOpenSt(x)?new Date().toISOString():x.upd||x.t))-new Date(x.t))/60000));
 const pkMiss=x=>x.status==='sold'||x.status==='part'?(x.miss||[]):(x.rem||[]);
@@ -4253,7 +4255,7 @@ function editUser(i){
     catch(e){$('u_ok').disabled=false;err('Хадгалсангүй: '+(e.code||e))}
   };
 }
-function watchCfg(){db.collection('pos_config').doc('settings').onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().list)&&d.data().list[0])rcfg=Object.assign(rcfg,d.data().list[0]);$('r_days').value=rcfg.returnDays;$('r_lim').value=rcfg.returnLimit;$('r_pfh').value=rcfg.payFixHours==null?24:rcfg.payFixHours;if($('r_dup'))$('r_dup').value=rcfg.dupMin||15;if($('r_pkh'))$('r_pkh').value=pkH();try{pkBadge()}catch(e){}$('r_pin').checked=!!rcfg.returnPin;if($('r_all'))$('r_all').checked=!!rcfg.returnAllReq;dlDraw()},()=>{})}
+function watchCfg(){db.collection('pos_config').doc('settings').onSnapshot(d=>{if(d.exists&&Array.isArray(d.data().list)&&d.data().list[0])rcfg=Object.assign(rcfg,d.data().list[0]);$('r_days').value=rcfg.returnDays;$('r_lim').value=rcfg.returnLimit;$('r_pfh').value=rcfg.payFixHours==null?24:rcfg.payFixHours;if($('r_dup'))$('r_dup').value=rcfg.dupMin||15;if($('r_pkh'))$('r_pkh').value=pkH();if($('r_hbm'))$('r_hbm').value=hbMin();try{pkBadge()}catch(e){}try{if(DEVS.length)drawDevs()}catch(e){}$('r_pin').checked=!!rcfg.returnPin;if($('r_all'))$('r_all').checked=!!rcfg.returnAllReq;dlDraw()},()=>{})}
 /* ---- Хүргэлтийн бүс, үнэ: pos_config/settings.list[0].delivery=[{n,p}], dlvStores=['ON',…] ---- */
 const DLV_DEF=[{n:'А бүс',p:8000},{n:'Б бүс',p:10000},{n:'Алслагдсан бүс',p:12000}];
 function dlDraw(rows){const Z=rows||(Array.isArray(rcfg.delivery)&&rcfg.delivery.length?rcfg.delivery:DLV_DEF),S=Array.isArray(rcfg.dlvStores)?rcfg.dlvStores:['ON'];
@@ -4269,7 +4271,7 @@ $('dlOk').onclick=async()=>{const m=$('dlMsg'),Z=dlRead().filter(z=>z.n||z.p),st
 $('r_ok').onclick=async()=>{const d=Number($('r_days').value),l=Number($('r_lim').value),ph=$('r_pfh').value===''?24:Number($('r_pfh').value),m=$('r_msg');
   if(!(ph>=0&&ph<=720))return m.innerHTML='<span class="hot">Төлбөр засах хугацаа 0–720 цаг байна</span>';
   if(!(d>=0&&d<=365))return m.innerHTML='<span class="hot">Хоног 0–365 байна</span>';if(!(l>=0))return m.innerHTML='<span class="hot">Босго 0-ээс бага байж болохгүй</span>';
-  const before={...rcfg},after={...rcfg,returnDays:Math.floor(d),returnLimit:Math.round(l),returnPin:$('r_pin').checked,payFixHours:Math.floor(ph),returnAllReq:!!($('r_all')&&$('r_all').checked),dupMin:Math.max(1,Math.min(240,Math.round(+$('r_dup').value||15))),parkHours:Math.max(0.25,Math.min(72,+$('r_pkh').value||2))};
+  const before={...rcfg},after={...rcfg,returnDays:Math.floor(d),returnLimit:Math.round(l),returnPin:$('r_pin').checked,payFixHours:Math.floor(ph),returnAllReq:!!($('r_all')&&$('r_all').checked),dupMin:Math.max(1,Math.min(240,Math.round(+$('r_dup').value||15))),parkHours:Math.max(0.25,Math.min(72,+$('r_pkh').value||2)),syncWarnMin:Math.max(5,Math.min(1440,Math.round(+$('r_hbm').value||15)))};
   try{await db.collection('pos_config').doc('settings').set({list:[after],updated:new Date().toISOString(),by:auth.currentUser.email||''});await auditCfg('settings_save',{by:auth.currentUser.email,before,after});m.innerHTML='<span class="chip">Хадгаллаа</span>'}
   catch(e){m.innerHTML='<span class="hot">Хадгалсангүй: '+esc(e.code||e)+'</span>'}};
 /* ---- баримт устгах: эхлээд pos_sales_deleted архивт, дараа нь pos_sales-аас (дүрэм энэ дарааллыг шаардана) ---- */
@@ -6050,19 +6052,22 @@ $('bkGo').onclick=async()=>{const m=$('bkMsg'),out={exported:new Date().toISOStr
   catch(e){m.innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}};
 /* ==== Кассын төхөөрөмжүүд (pos_devices) ==== */
 let DEVS=[];
-function watchDevs(){db.collection('pos_devices').onSnapshot(s=>{DEVS=s.docs.map(d=>d.data());drawDevs()},()=>{})}
+const hbMin=()=>Math.max(5,+((typeof rcfg!=='undefined'&&rcfg)||{}).syncWarnMin||15);
+// касс 9.18.3+: pendFrom = илгээгдээгүй өгөгдөл хэзээнээс, syncErr = аль төрөл ямар алдаагаар
+const devStuck=(d,now_)=>!!(d.pending>0&&d.pendFrom&&now_-new Date(d.pendFrom)>hbMin()*60000);
+function watchDevs(){db.collection('pos_devices').onSnapshot(s=>{DEVS=s.docs.map(d=>d.data());drawDevs()},()=>{});if(!watchDevs.t)watchDevs.t=setInterval(()=>{if(DEVS.length)drawDevs()},5*60000)}
 // Анхаарах касс: идэвхтэй боловч ХУУЧИН хувилбартай (шинэ урамшууллын тохиргоог мэдэхгүй — жишээ нь «Бусдыг түр зогсоох») эсвэл 36+ цаг холбогдоогүй (баримт илгээгддэггүй)
 const verN=v=>{const m=String(v||'').match(/(\d+)\.(\d+)/);return m?(+m[1])*1000+(+m[2]):0};
 function devIssues(){const A=DEVS.filter(d=>d.active!==false),mx=Math.max(0,...A.map(d=>verN(d.ver))),now_=Date.now(),R={};
   A.forEach(d=>{const x=[],age=d.lastSeen?now_-new Date(d.lastSeen):1e15,off=age>36*3600000;
     // хуучин хувилбар: онлайн байгаа боловч шинэчлэгдээгүй, эсвэл удаан холбогдоогүй (саяхан унтарсан касс дараагийн нээлтэд өөрөө шинэчлэгдэнэ)
-    if(verN(d.ver)&&verN(d.ver)<mx&&(age<30*60000||off))x.push('old');if(off)x.push('off');if(x.length)R[d.dev]=x});return {R,mx}}
+    if(verN(d.ver)&&verN(d.ver)<mx&&(age<30*60000||off))x.push('old');if(off)x.push('off');if(devStuck(d,now_))x.push('sync');if(x.length)R[d.dev]=x});return {R,mx}}
 function drawDevs(){const now_=Date.now(),ago=t=>{if(!t)return '';const m=Math.round((now_-new Date(t))/60000);return m<3?'одоо онлайн':m<60?m+' мин өмнө':m<1440?Math.round(m/60)+' цаг өмнө':Math.round(m/1440)+' өдөр өмнө'};
   const L=DEVS.slice().sort((a,b)=>(a.store+a.reg)<(b.store+b.reg)?-1:1),dup=k=>L.filter(x=>x.active!==false&&x.store+'-'+x.reg===k).length>1;
   const {R:IS,mx}=devIssues(),n=Object.keys(IS).length,mv=mx?Math.floor(mx/1000)+'.'+(mx%1000):'';badge('till','_',n);
-  const bn=$('devBan');if(bn){bn.classList.toggle('hide',!n);bn.innerHTML=n?'<b>⚠ '+n+' касс анхаарах</b> — хуучин хувилбартай касс шинэ тохиргоог (жишээ нь Black Friday-ийн «Бусдыг түр зогсоох») мэдэхгүй тул <b>буруу үнээр</b> зарж болно; удаан холбогдоогүй касс баримтаа илгээдэггүй.<br>→ Ашигладаг бол: интернетэд холбоод <b>Ctrl+F5</b> (хувилбар '+mv+' болно). Ашигладаггүй бол: <b>«Засах» → идэвхгүй</b>.':''}
-  xtable('cDevs','devs',['Дэлгүүр','Касс №','Нэр','Сүүлд','Илгээгээгүй','Кассчин','Хувилбар','Бүртгэл','Төлөв',''],L.map(d=>{const x=IS[d.dev]||[];return [STN[d.store]||d.store,String(d.reg||''),d.name||'',ago(d.lastSeen),d.pending||0,d.user||'',d.ver||'',d.account||'',d.active===false?'идэвхгүй':dup(d.store+'-'+d.reg)?'ДАВХАР №':x.length?(x.includes('old')?'ХУУЧИН ХУВИЛБАР':'')+(x.length>1?' · ':'')+(x.includes('off')?'ХОЛБОГДООГҮЙ':''):'идэвхтэй',d.dev]}),
-    {cell:(r,c)=>c===8?'<span class="chip'+(r[8]==='идэвхтэй'?' b':r[8]==='идэвхгүй'?'':' r')+'">'+esc(r[8])+'</span>':c===6&&(IS[r[9]]||[]).includes('old')?'<b class="hot">'+esc(r[6])+'</b> <span class="small hot">→ '+mv+'</span>':c===3&&(IS[r[9]]||[]).includes('off')?'<span class="small hot">'+esc(r[3])+'</span>':c===4&&r[4]?'<span class="hot">'+r[4]+'</span>':c===3?'<span class="small">'+esc(r[3])+'</span>':c===9?'<button class="btn" data-dev="'+esc(r[9])+'" style="min-height:30px;padding:2px 10px">Засах</button>':esc(r[c]),
+  const bn=$('devBan');if(bn){bn.classList.toggle('hide',!n);const XS=Object.values(IS).flat(),hasOld=XS.includes('old')||XS.includes('off'),hasSync=XS.includes('sync');bn.innerHTML=n?'<b>⚠ '+n+' касс анхаарах</b>'+(hasOld?' — хуучин хувилбартай касс шинэ тохиргоог (жишээ нь Black Friday-ийн «Бусдыг түр зогсоох») мэдэхгүй тул <b>буруу үнээр</b> зарж болно; удаан холбогдоогүй касс баримтаа илгээдэггүй.<br>→ Ашигладаг бол: интернетэд холбоод <b>Ctrl+F5</b> (хувилбар '+mv+' болно). Ашигладаггүй бол: <b>«Засах» → идэвхгүй</b>.':'')+(hasSync?'<br><b>📡 ИЛГЭЭГДЭХГҮЙ</b> — кассад өгөгдөл '+hbMin()+' минутаас удаан үүл рүү явахгүй байна. «Алдаа» баганаас аль төрөл гацсаныг харна уу; интернет, бүртгэлийг шалгаад Ctrl+F5. Алдаа арилахгүй бол кассын дээд мөрийн зургийг авч илгээнэ үү.':''):''}
+  xtable('cDevs','devs',['Дэлгүүр','Касс №','Нэр','Сүүлд','Илгээгээгүй','Хэзээнээс','Алдаа','Кассчин','Хувилбар','Бүртгэл','Төлөв','',''],L.map(d=>{const x=IS[d.dev]||[];return [STN[d.store]||d.store,String(d.reg||''),d.name||'',ago(d.lastSeen),d.pending||0,d.pending>0&&d.pendFrom?ago(d.pendFrom):'',d.pending>0?(d.syncErr||''):'',d.user||'',d.ver||'',d.account||'',d.active===false?'идэвхгүй':dup(d.store+'-'+d.reg)?'ДАВХАР №':x.length?[x.includes('sync')?'ИЛГЭЭГДЭХГҮЙ':'',x.includes('old')?'ХУУЧИН ХУВИЛБАР':'',x.includes('off')?'ХОЛБОГДООГҮЙ':''].filter(Boolean).join(' · '):'идэвхтэй',d.dev,d.dev]}),
+    {noSum:[4],cell:(r,c)=>c===10?'<span class="chip'+(r[10]==='идэвхтэй'?' b':r[10]==='идэвхгүй'?'':' r')+'">'+esc(r[10])+'</span>':c===8&&(IS[r[11]]||[]).includes('old')?'<b class="hot">'+esc(r[8])+'</b> <span class="small hot">→ '+mv+'</span>':c===3&&(IS[r[11]]||[]).includes('off')?'<span class="small hot">'+esc(r[3])+'</span>':c===4&&r[4]?'<span class="hot">'+r[4]+'</span>':(c===5||c===6)&&r[c]?'<span class="'+((IS[r[11]]||[]).includes('sync')?'hot':'small')+'">'+esc(r[c])+'</span>':c===3?'<span class="small">'+esc(r[3])+'</span>':c===11?'<button class="btn" data-dev="'+esc(r[11])+'" style="min-height:30px;padding:2px 10px">Засах</button>':c===12?'':esc(r[c]),
      after:el=>el.querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>editDev(b.dataset.dev))})}
 function editDev(id){const d=DEVS.find(x=>x.dev===id);if(!d)return;
   $('pbox').innerHTML='<h2 style="margin:0 0 6px">Касс (компьютер)</h2><div class="small">'+esc(STN[d.store]||d.store)+' · бүртгэл '+esc(d.account||'')+' · хувилбар '+esc(d.ver||'')+'</div>'+
