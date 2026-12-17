@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.33.2">
+<meta name="vivi-ver" content="24.35">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2982,10 +2982,11 @@ function spZ(x){const nm=String(x.name||'').trim(),mf=String(x.model==null?'':x.
   if(mf&&(/\d/.test(f)||!nm))return {m:f,mc:mf,lb:mf.replace(' ','-'),sz:''};return {m:'',mc:'',lb:'',sz:''}}
 function spV(p,x){const P=p.prices;if(!P)return null;if(P[x.code]!=null)return P[x.code];if(x.bc&&P[x.bc]!=null)return P[x.bc];
   if(p.key==='m'||p.key==='mc'){const z=spZ(x),k=p.key==='m'?z.m:z.mc;if(k&&P[p.key+':'+k]!=null)return P[p.key+':'+k]}return null}
-function spFor(PLISTS,x,st,t){if(!PLISTS.length)return null;let pm=null,tp=null;
+function spFor(PLISTS,x,st,t){if(!PLISTS.length)return null;let pm=null,tp=null,mm=null;
   const nb=(p,b)=>!b||(p.start||'')>(b.p.start||'')||((p.start||'')===(b.p.start||'')&&(p.at||'')>(b.p.at||''));
   for(const p of PLISTS){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(p.stores||[]).includes(st))continue;
-    const v=spV(p,x);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(nb(p,tp))tp=o}else if(nb(p,pm))pm=o}
+    const v=spV(p,x);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(nb(p,tp))tp=o}else if(p.src==='manual'){if(nb(p,mm))mm=o}else if(nb(p,pm))pm=o}
+  if(mm)pm=mm;   // 9.18.4/24.35: «✍ Гар засвар» — эцсийн кассын үнэ, дараагийн трак/Excel-ээс үл хамааран
   const c=pm?pm.v:(x.price!=null&&x.price!==''&&+x.price>0?Math.round(+x.price):null);if(tp&&(c==null||tp.v<c))return tp;return pm}
 
 /* ---------- урамшуулал: Онлайн дэлгүүрт (ON) өнөөдөр хүчинтэй; кассын promoMatch-тай ижил ---------- */
@@ -3432,12 +3433,12 @@ async function spPut(p,prices){const sz=new TextEncoder().encode(JSON.stringify(
 function lppFind(e,BI){const r=itRow(e);if(r)return r;const c=BI.get(e);return c?itRow(c):null}
 function lppBcIdx(){const M=new Map();(PCAT||[]).forEach(r=>{if(r[1])M.set(String(r[1]),r[0])});Object.values(PITX).forEach(x=>{if(x.bc)M.set(String(x.bc),x.code)});return M}
 function lppCur(r){const v=spPerm(r,null);return v!=null?v:Math.round(+r.base||0)}   // 24.13: тогтмол үнэ (хугацаатай урамшууллыг тооцохгүй)
-window.posLppPriceCheck=async rows=>{try{await loadPCat()}catch(e){}const BI=lppBcIdx(),ch=[],nw=[],bd=[];let same=0;
-  const sameL=[],tmp=[];rows.forEach(x=>{if(!(+x.kas>0))return;const r=lppFind(x.e,BI);if(!r){nw.push(x);return}const cur=lppCur(r);if(cur!==Math.round(x.kas))ch.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:Math.round(x.kas)});else{same++;sameL.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:cur})}
+window.posLppPriceCheck=async rows=>{try{await loadPCat()}catch(e){}const BI=lppBcIdx(),ch=[],nw=[],bd=[],man=[],MC=spManCodes();let same=0;
+  const sameL=[],tmp=[];rows.forEach(x=>{if(!(+x.kas>0))return;const r=lppFind(x.e,BI);if(!r){nw.push(x);return}if(MC.has(String(r.code))||MC.has(String(x.e))){man.push({e:x.e,code:r.code,n:r.name||x.n,cur:lppCur(r),kas:Math.round(x.kas)});return}   // 24.35: гар засвар — эцсийн үнэ, трак солихгүйconst cur=lppCur(r);if(cur!==Math.round(x.kas))ch.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:Math.round(x.kas)});else{same++;sameL.push({e:x.e,code:r.code,n:r.name||x.n,cur,kas:cur})}
     {const sp=spFor(r,null);if(sp&&sp.p.end)tmp.push({e:x.e,v:sp.v,end:sp.p.end,name:sp.p.name})}
     if(+x.base>0&&+r.base>0&&Math.round(+r.base)!==Math.round(x.base))bd.push({e:x.e,n:r.name||x.n,cur:Math.round(+r.base),base:Math.round(x.base)})});
   // 24.12: бага нь хүчинтэй — хямдрах (dn) автоматаар, үнэ өсөх (up) зөвхөн тусдаа сонголтоор
-  return {ch,dn:ch.filter(x=>x.kas<x.cur),up:ch.filter(x=>x.kas>x.cur),sameL,tmp,nw,bd,same,canFix:can('items')||can('items.sp')||can('promo'),canNew:can('items')||can('items.cat')||can('stock')||can('stock.in')}};
+  return {ch,dn:ch.filter(x=>x.kas<x.cur),up:ch.filter(x=>x.kas>x.cur),sameL,tmp,nw,bd,same,man,canFix:can('items')||can('items.sp')||can('promo'),canNew:can('items')||can('items.cat')||can('stock')||can('stock.in')}};
 window.posLppPriceApply=async({name,file,rows,fix,fixUp,addNew})=>{const C=await window.posLppPriceCheck(rows),by=auth.currentUser.email||'',at=new Date().toISOString(),out={fixed:0,added:0,err:''};
   C.ch=(fix?C.dn.concat(C.sameL||[]):[]).concat(fixUp?C.up:[]);out.dn=fix?C.dn.length:0;   // ижил үнэ ч трак жагсаалтад — бусад жагсаалт зогсоход трак үнэ хадгалагданаout.up=fixUp?C.up.length:0;out.keep=fixUp?0:C.up.length;
   try{if(C.ch.length){if(!C.canFix)throw new Error('кассын үнэ солих эрх алга («Бараа, үнэ» эсвэл «Урамшуулал»)');
@@ -3799,9 +3800,10 @@ const SPK={bc:'Баркод',m:'Загвар',mc:'Загвар+өнгө'};
 // 24.13 (касс 9.10-тай ижил): тогтмол үнэ = сүүлд эхэлсэн дуусах огноогүй жагсаалт, эсвэл барааны кассын үнэ;
 //   хугацаатай жагсаалт (урамшуулал) — зөвхөн тогтмолоос хямд бол; дуусмагц тогтмол үнэ рүү (LPP: үндсэн үнэ рүү биш)
 const spNb=(p,b)=>!b||(p.start||'')>(b.p.start||'')||((p.start||'')===(b.p.start||'')&&(p.at||'')>(b.p.at||''));
-function spPick(l,st,day,L){const t=day||todayIso();let pm=null,tp=null;
+function spPick(l,st,day,L){const t=day||todayIso();let pm=null,tp=null,mm=null;
   for(const p of (L||PLISTS)){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(st&&(p.stores||[]).includes(st)))continue;
-    const v=spV(p,l);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(spNb(p,tp))tp=o}else if(spNb(p,pm))pm=o}
+    const v=spV(p,l);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(spNb(p,tp))tp=o}else if(p.src==='manual'){if(spNb(p,mm))mm=o}else if(spNb(p,pm))pm=o}
+  if(mm)pm=mm;   // 24.35: «✍ Гар засвар» — эцсийн кассын үнэ
   return {pm,tp}}
 const spCash=l=>l.price!=null&&l.price!==''&&+l.price>0?Math.round(+l.price):null;
 function spFor(l,st,day,L){const {pm,tp}=spPick(l,st,day,L),c=pm?pm.v:spCash(l);if(tp&&(c==null||tp.v<c))return tp;return pm}
@@ -6125,22 +6127,39 @@ async function itSearch(){try{await loadPCat()}catch(e){return $('itMsg').innerH
   const ex=PCATi.get($('itQs').value.trim());if(ex!=null){const m=PCAT[ex][7];res.push(PCAT[ex][0]);if(m)PCAT.forEach(r=>{if(r[7]===m&&r[0]!==PCAT[ex][0]&&res.length<200)res.push(r[0])})}
   else{Object.values(PITX).forEach(x=>{if(w.every(t=>(x.code+' '+x.name+' '+x.model).toLowerCase().includes(t)))res.push(x.code)});for(const r of PCAT){if(res.length>=200)break;if(w.every(t=>(r[0]+' '+(r[1]||'')+' '+r[2]+' '+(r[7]||'')).toLowerCase().includes(t))&&!res.includes(r[0]))res.push(r[0])}}
   const L=res.map(itRow).filter(Boolean);
-  xtable('itRes','itres',['','Код','Нэр','Модель','Хэмжээ','Нийлүүлэгч','Үндсэн үнэ','Кассын үнэ','Өртөг',''],L.map(x=>[x.code,x.code,x.name,x.model,x.size,x.sup,x.base,x.price,costMap.get(x.code)||null,x.code]),{cell:(r,c)=>c===9?'<button class="btn" data-ited="'+esc(r[0])+'" style="min-height:28px;padding:1px 10px">Засах</button>':c===0?'<input type="checkbox" class="itck2" value="'+esc(r[0])+'" checked>':r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])});
+  xtable('itRes','itres',['','Код','Нэр','Модель','Хэмжээ','Нийлүүлэгч','Үндсэн үнэ','Кассын үнэ','Өртөг','','Касс дээр одоо (жагсаалтаар)'],L.map(x=>{let e=null;try{const sp=spFor(x,null);e=sp?sp.v:null}catch(_){}return [x.code,x.code,x.name,x.model,x.size,x.sup,x.base,x.price,costMap.get(x.code)||null,x.code,e!=null&&e!==Math.round(+x.price||0)?e:null]}),{cell:(r,c)=>c===10?(r[10]!=null?'<b class="hot" title="Үнийн жагсаалт (LPP трак, Excel) барааны кассын үнээс дээгүүр байна">'+nfx(r[10])+'</b>':''):c===9?'<button class="btn" data-ited="'+esc(r[0])+'" style="min-height:28px;padding:1px 10px">Засах</button>':c===0?'<input type="checkbox" class="itck2" value="'+esc(r[0])+'" checked>':r[c]==null?'':typeof r[c]==='number'?nfx(r[c]):esc(r[c])});
   $('itAct').classList.toggle('hide',!L.length)}
 const itSel=cls=>[...document.querySelectorAll('.'+cls+':checked')].map(x=>x.value);
+/* 24.34: ГАРААР өөрчилсөн кассын үнэ («Бараа хайх, үнэ өөрчлөх», «Засах») НЭН ДАРУЙ хүчинтэй.
+   Кассын үнийн жагсаалт (LPP трак, «Шинэ үнэ (Excel)») барааны кассын үнээс дээгүүр тул гар засвар дангаараа үйлчилдэггүй байсан.
+   Өдөр бүр нэг «✍ Гар засвар YYYY-MM-DD» жагсаалт (src:'manual'). 24.35 (касс 9.18.4, вэб): гар засвар бол ЭЦСИЙН үнэ — өмнөх БА дараагийн
+   LPP трак, «Шинэ үнэ (Excel)» жагсаалтаас үл хамааран хүчинтэй (хугацаатай урамшуулал хямд бол түүн дээр). Цуцлах: «⏸ Идэвхгүй болгох / үнийн өөрчлөлт цуцлах» эсвэл «🗑 Устгах». */
+// гар засварыг цуцлах: бүх «✍ Гар засвар» жагсаалтаас тэр кодуудыг хасна (хоосон жагсаалт идэвхгүй болно)
+async function spManualDrop(codes){const C=new Set(codes.map(String));let n=0;
+  for(const p of PLISTS.filter(x=>x.src==='manual'&&x.active)){const pr=Object.assign({},p.prices||await spPrices(p.id,p.at).catch(()=>({})));let ch=false;C.forEach(c=>{if(pr[c]!=null){delete pr[c];ch=true;n++}});
+    if(!ch)continue;const m=Object.assign({},p,{at:new Date().toISOString(),by:auth.currentUser.email||''});m.n=m.nsku=Object.keys(pr).length;if(!m.n)m.active=false;delete m.prices;await spPut(m,pr)}return n}
+const spManCodes=()=>{const S=new Set();PLISTS.filter(p=>p.src==='manual'&&spLive(p)).forEach(p=>Object.keys(p.prices||{}).forEach(c=>S.add(c)));return S};
+async function spManual(items){if(!items.length)return 0;const t=todayIso(),id='spman'+t.replace(/-/g,''),by=auth.currentUser.email||'',at=new Date().toISOString();
+  const p=PLISTS.find(x=>x.id===id),pr=Object.assign({},p?(p.prices||await spPrices(id,p.at).catch(()=>({}))):{});
+  items.forEach(x=>{pr[String(x.code)]=Math.round(x.price)});
+  const m=Object.assign({},p||{},{id,name:'✍ Гар засвар '+t,all:true,stores:[],start:(p&&p.start)||t,end:'',active:true,file:'',col:'Кассын үнэ (гараар)',key:'bc',src:'manual',by,at});
+  m.n=m.nsku=Object.keys(pr).length;delete m.prices;await spPut(m,pr);return items.length}
 $('itPr').onclick=async()=>{const codes=itSel('itck2'),m=$('itMsg');if(!codes.length)return m.innerHTML='<span class="hot">Бараа сонгоно уу</span>';
   const mode=$('itMode').value,val=num0($('itVal').value);if(!(val>0)&&mode!=='reset')return m.innerHTML='<span class="hot">Утга оруулна уу</span>';
-  if(!confirm(codes.length+' барааны үнийг өөрчлөх үү?'))return;let n=0;
-  try{for(const c of codes){const x={...itRow(c)};if(!x)continue;
+  if(!confirm(codes.length+' барааны үнийг өөрчлөх үү?'))return;let n=0;const man=[];
+  try{for(const c of codes){const x={...itRow(c)};if(!x)continue;const p0=Math.round(+x.price||0);
       if(mode==='price')x.price=Math.min(val,x.base);else if(mode==='pct')x.price=Math.round(x.base*(1-val/100));else if(mode==='base'){x.base=val;if(x.price>val||!$('itKeep').checked)x.price=val}else if(mode==='reset')x.price=x.base;
-      await itSave(x,{price:'кассын үнэ '+val,pct:'үндсэн үнээс −'+val+'%',base:'үндсэн үнэ '+val,reset:'кассын үнэ = үндсэн'}[mode]);n++}
-    await auditCfg('price_change',{by:auth.currentUser.email,codes,mode,val});m.innerHTML='<span class="chip">'+n+' барааны үнэ өөрчлөгдлөө</span> Кассууд автоматаар авна.';itSearch()}
+      await itSave(x,{price:'кассын үнэ '+val,pct:'үндсэн үнээс −'+val+'%',base:'үндсэн үнэ '+val,reset:'кассын үнэ = үндсэн'}[mode]);n++;
+      if(mode!=='base'||Math.round(+x.price)!==p0)man.push({code:x.code,price:x.price})}
+    let mm='';try{if(await spManual(man))mm=' <b>Эцсийн үнэ</b> — LPP трак, Excel жагсаалтаас (дараагийнхаас ч) дээгүүр («✍ Гар засвар '+todayIso()+'»).'}catch(e){mm=' <span class="hot">⚠ «✍ Гар засвар» жагсаалт хадгалагдсангүй ('+esc(e.code||e.message||e)+') — LPP трак/Excel-ийн үнэтэй бараанд кассын үнэ хуучнаараа үлдэж болно.</span>'}
+    await auditCfg('price_change',{by:auth.currentUser.email,codes,mode,val});m.innerHTML='<span class="chip">'+n+' барааны үнэ өөрчлөгдлөө</span> Кассууд автоматаар авна.'+mm;itSearch()}
   catch(e){m.innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}};
 $('spRule').onclick=spRuleCheck;$('spNew').onclick=()=>spForm(null);
 $('itLbl').onclick=()=>{const q=Math.max(1,Math.round(num0($('itLq').value)||1));itSel('itck2').forEach(c=>{const x=itRow(c);if(x)lblAdd(x,q)})};
 $('itLbl2').onclick=()=>{const q=Math.max(1,Math.round(num0($('itLq2').value)||1));itSel('itck').forEach(c=>{const x=PITX[c];if(x)lblAdd(x,q)})};
 $('itOff').onclick=async()=>{const codes=itSel('itck');if(!codes.length||!confirm(codes.length+' бараа: үнийн өөрчлөлтийг цуцлах (шинэ бараа бол касс дээр идэвхгүй болно) уу?'))return;
   for(const c of codes){const x=PITX[c];if(!x)continue;if(x.isNew)await db.collection('pos_items').doc(c).update({active:false,updated:new Date().toISOString(),by:auth.currentUser.email||''});else await db.collection('pos_items').doc(c).delete()}
+  try{await spManualDrop(codes)}catch(e){alert('⚠ «✍ Гар засвар»-аас хасаж чадсангүй: '+(e.code||e.message||e))}
   await auditCfg('item_off',{by:auth.currentUser.email,codes})};
 
 /* ==== Бараа засах, идэвхжүүлэх, устгах ==== */
@@ -6152,7 +6171,7 @@ function itEdit(code){const x0=itRow(code);if(!x0)return;const x={...x0,active:x
   $('pm').classList.remove('hide');$('ie_x').onclick=pClose;
   $('ie_ok').onclick=async()=>{const v=id=>$(id).value.trim(),n={...x,name:v('ie_n'),model:v('ie_m'),size:v('ie_z'),sup:v('ie_s'),grp:v('ie_g'),base:num0(v('ie_b')),price:num0(v('ie_p'))||num0(v('ie_b')),cost:num0(v('ie_c')),active:$('ie_a').checked};
     if(!n.name||!(n.base>0))return $('ie_msg').textContent='Нэр, үндсэн үнэ заавал';if(n.price>n.base)return $('ie_msg').textContent='Кассын үнэ үндсэн үнээс их байж болохгүй';
-    $('ie_ok').disabled=true;try{await itSave(n,'засвар');await auditCfg('item_edit',{by:auth.currentUser.email,code,name:n.name,base:n.base,price:n.price,active:n.active});pClose();$('itMsg').innerHTML='<span class="chip">Хадгаллаа</span> '+esc(code)+' — кассууд автоматаар авна.';if($('itQs').value.trim())itSearch()}
+    $('ie_ok').disabled=true;try{await itSave(n,'засвар');if(Math.round(n.price)!==Math.round(+x0.price||0))try{await spManual([{code:n.code||code,price:n.price}])}catch(e){alert('⚠ «✍ Гар засвар» жагсаалт хадгалагдсангүй: '+(e.code||e.message||e))}await auditCfg('item_edit',{by:auth.currentUser.email,code,name:n.name,base:n.base,price:n.price,active:n.active});pClose();$('itMsg').innerHTML='<span class="chip">Хадгаллаа</span> '+esc(code)+' — кассууд автоматаар авна.';if($('itQs').value.trim())itSearch()}
     catch(e){$('ie_ok').disabled=false;$('ie_msg').textContent='Алдаа: '+(e.code||e.message||e)}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ited]');if(b){loadPCat().catch(()=>{}).then(()=>itEdit(b.dataset.ited))}});
 $('itOn').onclick=async()=>{const codes=itSel('itck').filter(c=>PITX[c]&&PITX[c].active===false);if(!codes.length)return $('itMsg').innerHTML='<span class="hot">Идэвхгүй бараа сонгоно уу</span>';
@@ -6161,6 +6180,7 @@ $('itOn').onclick=async()=>{const codes=itSel('itck').filter(c=>PITX[c]&&PITX[c]
 $('itDel').onclick=async()=>{const codes=itSel('itck');if(!codes.length)return;const nw=codes.filter(c=>PITX[c]&&PITX[c].isNew),ch=codes.filter(c=>PITX[c]&&!PITX[c].isNew);
   if(!confirm((nw.length?nw.length+' шинэ барааг бүрмөсөн устгана (касс дээрээс алга болно). Борлуулалт хийгдсэн бол «Идэвхгүй болгох»-ыг ашиглана уу.\n':'')+(ch.length?ch.length+' барааны үнийн өөрчлөлтийг устгаж Smart-ын үнэ рүү буцаана.\n':'')+'Үргэлжлүүлэх үү?'))return;
   for(const c of codes){await db.collection('pos_items').doc(c).delete();if(PITX[c]&&PITX[c].isNew)await db.collection('pos_itemcost').doc(c).delete().catch(()=>{})}
+  try{await spManualDrop(codes)}catch(e){alert('⚠ «✍ Гар засвар»-аас хасаж чадсангүй: '+(e.code||e.message||e))}
   await auditCfg('item_delete',{by:auth.currentUser.email,codes});$('itMsg').innerHTML='<span class="chip">'+codes.length+' устгалаа</span>'};
 
 /* ==== Ваучер (pos_vouchers/{код}) — касс ашиглахдаа transaction-оор үлдэгдэл хасна ==== */

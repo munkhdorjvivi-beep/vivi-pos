@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.18.3">
+<meta name="vivi-ver" content="9.18.4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -375,10 +375,11 @@ function spZ(x){const nm=String(x.name||'').trim(),mf=String(x.model==null?'':x.
 function spV(p,x){const P=p.prices;if(!P)return null;if(P[x.code]!=null)return P[x.code];if(x.bc&&P[x.bc]!=null)return P[x.bc];
   if(p.key==='m'||p.key==='mc'){const z=spZ(x),k=p.key==='m'?z.m:z.mc;if(k&&P[p.key+':'+k]!=null)return P[p.key+':'+k]}return null}
 // 9.10: тогтмол үнэ = сүүлд эхэлсэн ДУУСАХ ОГНООГҮЙ жагсаалт, эсвэл барааны кассын үнэ; хугацаатай жагсаалт (урамшуулал) зөвхөн тогтмолоос хямд бол
-function spFor(x){if(!PLISTS.length||!S.user)return null;const st=S.user.store,t=today();let pm=null,tp=null;
+function spFor(x){if(!PLISTS.length||!S.user)return null;const st=S.user.store,t=today();let pm=null,tp=null,mm=null;
   const nb=(p,b)=>!b||(p.start||'')>(b.p.start||'')||((p.start||'')===(b.p.start||'')&&(p.at||'')>(b.p.at||''));
   for(const p of PLISTS){if(!p.active||(p.start&&t<p.start)||(p.end&&t>p.end))continue;if(!p.all&&!(p.stores||[]).includes(st))continue;
-    const v=spV(p,x);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(nb(p,tp))tp=o}else if(nb(p,pm))pm=o}
+    const v=spV(p,x);if(v==null)continue;const o={p,v:Math.round(v)};if(p.end){if(nb(p,tp))tp=o}else if(p.src==='manual'){if(nb(p,mm))mm=o}else if(nb(p,pm))pm=o}
+  if(mm)pm=mm;   // 9.18.4/24.35: «✍ Гар засвар» — эцсийн кассын үнэ, дараагийн трак/Excel-ээс үл хамааран
   const c=pm?pm.v:(x.price!=null&&x.price!==''&&+x.price>0?Math.round(+x.price):null);if(tp&&(c==null||tp.v<c))return tp;return pm}
 /* ---------- state ---------- */
 let S={user:null,shift:null,cart:[],sel:-1,fromPark:null};
