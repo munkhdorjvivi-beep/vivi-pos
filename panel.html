@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.35">
+<meta name="vivi-ver" content="24.35.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -5694,22 +5694,26 @@ let FC={day:'',sales:[],unsub:null,prof:{},loaded:'',timer:null,last:null,snap:{
 function fcProfile(list){const o={};list.forEach(s=>{if(s.type!=='sale'&&s.type!=='return')return;const st=s.store||'?',x=o[st]||(o[st]={tot:0,c:new Array(FC_N).fill(0)});x.c[fcSlot(s.time)]+=s.total||0;x.tot+=s.total||0});
   Object.values(o).forEach(x=>{for(let i=1;i<FC_N;i++)x.c[i]+=x.c[i-1];x.c=x.c.map(Math.round);x.tot=Math.round(x.tot)});return o}
 async function fcLoadHist(){const t=todayIso();if(FC.loaded===t)return;const A=addD(t,-56);
-  const q=await db.collection('pos_fc_day').where('d','>=',A).get();const P={};q.docs.forEach(d=>{const x=d.data();if(x.d<t)P[x.d]=JSON.parse(x.st||'{}')});
+  const q=await db.collection('pos_fc_day').where('d','>=',A).get();const P={};q.docs.forEach(d=>{const x=d.data();if(x.d<t){let v={};try{v=JSON.parse(x.st||'{}')}catch(e){}
+    // 24.35.1: хоосон профиль ('{}') — сүлжээ тасарсан үед (лифт г.м.) кэшээс хоосон уншаад хадгалсан байж болно → дахин тооцно
+    if(x.srv||Object.values(v).some(y=>y&&y.tot>0))P[x.d]=v}});   // srv = серверээс баталгаатай тооцсон (борлуулалтгүй өдөр ч)
   // профильгүй өнгөрсөн өдрүүд: POS баримтаас нэг удаа тооцож хадгална
   const miss=[];for(let d=A;d<t;d=addD(d,1))if(!P[d])miss.push(d);
   // 19.3: эхлээд өдрийн нэгтгэлээс (pos_day.mn — минут бүрийн дүн, ~3 баримт/өдөр); нэгтгэлгүй өдрийг л баримтаас. Борлуулалтгүй өдрийг ч хадгална — дахин татахгүй (өмнө нь удаа бүр ~8 000 баримт, 21 с)
-  if(miss.length){const pq=await db.collection('pos_day').where('date','>=',miss[0].replace(/-/g,'/')).where('date','<',t.replace(/-/g,'/')).get(),pd={},raw=[];
+  // 24.35.1: зөвхөн серверээс (кэшээс биш) — офлайн үед хоосон профайл хадгалахгүй; сүлжээгүй бол энэ удаа түүхгүй, дараа нь дахин
+  if(miss.length&&navigator.onLine!==false)try{const pq=await db.collection('pos_day').where('date','>=',miss[0].replace(/-/g,'/')).where('date','<',t.replace(/-/g,'/')).get({source:'server'}),pd={},raw=[];
     pq.docs.forEach(x=>{const D=x.data(),d=dIso(D.date);if(miss.includes(d))(pd[d]=pd[d]||[]).push(D)});
     const fromMn=L=>{const o={};L.forEach(D=>{const st=D.store||'?',x=o[st]||(o[st]={tot:0,c:new Array(FC_N).fill(0)});Object.entries(D.mn||{}).forEach(([k,v])=>{const w=+(v&&v[1])||0;x.c[fcSlot(k.slice(0,2)+':'+k.slice(2))]+=w;x.tot+=w})});
       Object.values(o).forEach(x=>{for(let i=1;i<FC_N;i++)x.c[i]+=x.c[i-1];x.c=x.c.map(Math.round);x.tot=Math.round(x.tot)});return o};
     for(const d of miss){const L=pd[d]||[];if(!L.length||L.some(D=>(+D.v||0)<3||!D.mn&&((+D.n||0)+(+D.nr||0))))raw.push(d);else P[d]=fromMn(L)}
-    if(raw.length){const by={};(await Promise.all(raw.map(d=>db.collection('pos_sales').where('date','==',d.replace(/-/g,'/')).get()))).forEach((q,i)=>by[raw[i]]=q.docs.map(x=>x.data()));raw.forEach(d=>P[d]=fcProfile(by[d]||[]))}
-    for(const d of miss)db.collection('pos_fc_day').doc(d).set({d,st:JSON.stringify(P[d]||{}),at:new Date().toISOString()}).catch(()=>{})}
+    if(raw.length){const by={};(await Promise.all(raw.map(d=>db.collection('pos_sales').where('date','==',d.replace(/-/g,'/')).get({source:'server'})))).forEach((q,i)=>by[raw[i]]=q.docs.map(x=>x.data()));raw.forEach(d=>P[d]=fcProfile(by[d]||[]))}
+    for(const d of miss)db.collection('pos_fc_day').doc(d).set({d,st:JSON.stringify(P[d]||{}),at:new Date().toISOString(),srv:true}).catch(()=>{})}
+  catch(e){console.warn('fc hist (offline?)',e);miss.forEach(d=>delete P[d]);FC.histErr=e.code||e.message||String(e)}
   // өдрийн нийт дүн: POS-ын профиль + Smart-ын түүх (POS-оос өмнөх өдрүүд; шилжилтийн өдөр хоёулаа нэмэгдэнэ)
   const TT={},SM={};for(let m=A.slice(0,7);m<=t.slice(0,7);m=nextM(m)){try{await histMonth(m)}catch(e){}}
   for(let d=A;d<t;d=addD(d,1)){const o=TT[d]={},sm=SM[d]={},H=(HIST[d.slice(0,7)]||{})[d]||{};Object.entries(H.st||{}).forEach(([nm,x])=>{const l=smartLoc(nm);if(l){o[l]=(o[l]||0)+(x[1]||0);sm[l]=(sm[l]||0)+(x[1]||0)}});Object.entries(P[d]||{}).forEach(([st,x])=>o[st]=(o[st]||0)+x.tot)}
   try{FC.promos=(typeof promos!=='undefined'&&promos.length)?promos:(((await db.collection('pos_config').doc('promos').get()).data()||{}).list||[])}catch(e){FC.promos=[]}
-  FC.prof=P;FC.tot=TT;FC.smt=SM;FC.loaded=t}
+  FC.prof=P;FC.tot=TT;FC.smt=SM;FC.loaded=FC.histErr?null:t;FC.histErr=null}
 function fcListenToday(){const t=todayIso();if(FC.day===t&&FC.unsub)return;if(FC.unsub)FC.unsub();FC.day=t;FC.sales=[];FC.ready=false;const dd=t.replace(/-/g,'/');
   FC.unsub=db.collection('pos_sales').where('date','==',dd).onSnapshot(s=>{FC.sales=s.docs.map(d=>d.data()).filter(x=>x.date===dd);FC.ready=true;fcDraw()},e=>$('fcMsg').textContent='Алдаа: '+(e.code||e))}
 // нэг дэлгүүрийн загвар (хуучин өдрүүдээр): муруй, хүлээлт, хүрээ
