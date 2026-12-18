@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.35.1">
+<meta name="vivi-ver" content="24.36">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -5717,6 +5717,12 @@ async function fcLoadHist(){const t=todayIso();if(FC.loaded===t)return;const A=a
 function fcListenToday(){const t=todayIso();if(FC.day===t&&FC.unsub)return;if(FC.unsub)FC.unsub();FC.day=t;FC.sales=[];FC.ready=false;const dd=t.replace(/-/g,'/');
   FC.unsub=db.collection('pos_sales').where('date','==',dd).onSnapshot(s=>{FC.sales=s.docs.map(d=>d.data()).filter(x=>x.date===dd);FC.ready=true;fcDraw()},e=>$('fcMsg').textContent='Алдаа: '+(e.code||e))}
 // нэг дэлгүүрийн загвар (хуучин өдрүүдээр): муруй, хүлээлт, хүрээ
+/* 24.36: суурь (урамшуулалгүй) өдрийн хүлээлт. TD = урамшуулалгүй өдрүүд, T(d) = өдрийн нийт */
+function fcBase(d,TD,T,o){o=o||{};const win=o.win||21,dw=x=>new Date(x+'T12:00:00').getDay(),S=new Set(TD),L=TD.filter(x=>x<d&&x>=addD(d,-win));if(L.length<5)return null;
+  const R={};L.forEach(x=>{let s=0,n=0;for(let j=-3;j<=3;j++){const y=addD(x,j);if(S.has(y)&&y<d){s+=T(y);n++}}if(n>=4)(R[dw(x)]=R[dw(x)]||[]).push(T(x)/(s/n))});
+  const med=a=>{const b=a.slice().sort((p,q)=>p-q);return b[Math.floor(b.length/2)]},f={};for(let w=0;w<7;w++)f[w]=R[w]&&R[w].length?med(R[w]):1;const fm=[0,1,2,3,4,5,6].reduce((a,w)=>a+f[w],0)/7;for(let w=0;w<7;w++)f[w]/=fm;
+  const mean=a=>a.reduce((p,q)=>p+q,0)/a.length,ds=x=>T(x)/f[dw(x)],last=L.filter(x=>x>=addD(d,-7)),prev=L.filter(x=>x<addD(d,-7)&&x>=addD(d,-14));if(!last.length)return null;
+  const l7=mean(last.map(ds)),p7=prev.length?mean(prev.map(ds)):l7,g=Math.max(-.3,Math.min(.3,l7/p7-1))*(o.tr==null?.5:o.tr);return l7*(1+g)*f[dw(d)]}
 function fcModel(st,t){const days=Object.keys(FC.prof).filter(d=>d<t).sort(),wd=new Date(t+'T12:00:00').getDay(),has=days.filter(d=>(FC.prof[d][st]||{}).tot>0);
   if(!has.length)return null;const first=has[0],xf=FC.prof[first][st],half=first!==days[0]&&xf.c[72]<xf.tot*.05?first:null,ok=has.filter(d=>d!==half);// POS-ын анхны өдөр 12:00 хүртэл борлуулалтгүй (хагас өдөр) бол хасна
   // өдрийн төрөл: Да–Пү ажлын өдөр, Баасан тусдаа (амралтын өмнөх өдөр), Бя–Ня амралтын өдөр
@@ -5735,27 +5741,35 @@ function fcModel(st,t){const days=Object.keys(FC.prof).filter(d=>d<t).sort(),wd=
     let grp=L.filter(sameB);if(!grp.length)grp=L.filter(typeB);if(!grp.length&&wk(bw)==='f')grp=L.filter(d=>wk(dw(d))==='d');const w1=mean(grp.slice(-4)),last7=L.filter(d=>d>=addD(before,-7)),l7=mean(last7);
     const all=mean(L),gAll=mean(grp),f=all&&gAll?gAll/all:1;
     // 7 хоногийн түвшинг гарагийн бүтцээр засна: сүүлийн 7 хоногийн дундаж × (энэ төрлийн өдрийн дундаж / бүх өдрийн дундаж)
-    const lv=l7!=null?l7*(gAll&&all?gAll/all:1):null,a=[w1,lv].filter(v=>v!=null);prior0.last={w1,lv,nG:Math.min(4,grp.length),same:grp.some(sameB)};return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+    const lv=l7!=null?l7*(gAll&&all?gAll/all:1):null,a=[w1,lv].filter(v=>v!=null);prior0.last={w1,lv,nG:Math.min(4,grp.length),same:grp.some(sameB)};
+    // 24.36: суурь хүлээлт = сүүлийн 7 хоногийн «гарагаас цэвэрлэсэн» түвшин × тухайн гарагийн коэффициент (сүүлийн 21 хоног, медиан) × чиг хандлага (½).
+    //  Буцаан шалгалтаар (2026-12) өглөөний алдаа 36% → 23%: хуучин дундаж Black Friday-ийн өндөр өдрүүд, 12 сарын өсөлтөд хоцорч байсан
+    if(!SET){const v=fcBase(before,TD,T);if(v!=null){prior0.last.lv=v;return v}}
+    return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
   // урамшуулал үргэлжилж байгаа бол (ижил урамшууллын ≥2 өдөр байвал) тэр өдрүүдийг шууд жишээ болгоно; эс бөгөөс суурь × өсөлт
   const prior=before=>{const k=key(before),R=k?TD0.filter(d=>key(d)===k&&d<before&&d>=addD(before,-56)):[];
     if(R.length>=2){const b=prior0(before,R);prior.last=Object.assign(prior.last||{},{u:1,pk:k,seen:1,reg:R.length});return b}
     const b=prior0(before),U=upl(before);prior.last=Object.assign(prior.last||{},{u:U.u,pk:U.k,seen:U.seen,reg:0});return b==null?null:b*U.u};
-  const est=(S,p,P)=>{if(P==null)return p>.02?S/p:null;const r=p>0?S/(P*p):1,rs=(p*r+FC_L)/(p+FC_L);return S+(1-p)*P*rs};
+  // өглөөний хүлээлт ба өнөөдрийн хурдны жин: L=FC_L (24.36 буцаан шалгалтаар цаг бүрээр тохируулах нь хэт тохирч (overfit) муудсан тул тогтмол)
+  const estL=(S,p,P,L)=>{if(P==null)return p>.02?S/p:null;const r=p>0?S/(P*p):1,rs=(p*r+L)/(p+L);return S+(1-p)*P*rs};
+  const est=(S,p,P)=>estL(S,p,P,FC_L);
   // буцаан шалгалт: өдөр бүрийн өмнөх өдрүүдээс хүлээлт, цаг бүрт алдаа
   const E=Array.from({length:FC_N},()=>[]);ok.forEach(d=>{const P=prior(d);if(P==null||(key(d)&&!(prior.last||{}).reg))return;// урамшууллын эхний өдрүүдийг (жишээгүй) алдааны тооцоонд оруулахгүй
-    const x=FC.prof[d][st];for(let i=0;i<FC_N;i++){const F=est(x.c[i],curve[i],P);if(F)E[i].push(Math.abs(F/x.tot-1))}});
+    const x=FC.prof[d][st];for(let i=0;i<FC_N;i++){const F=est(x.c[i],curve[i],P,i);if(F)E[i].push(Math.abs(F/x.tot-1))}});
   const hw=E.map((e,i)=>{if(e.length>=5){const a=e.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*.8))]}return .35*(1-curve[i])+.04});
-  prior0.last=null;const P=prior(t),det=Object.assign({},prior0.last||{},prior.last||{});return {curve,P,det,prior,upl,hw,est,n:ok.length,nSame:ok.filter(same).length,UK,UI}}
+  const mae=E.map(e=>e.length>=5?e.reduce((a,b)=>a+b,0)/e.length:null);   // дундаж алдаа цаг бүрт (сүүлийн өдрүүдээр)
+  prior0.last=null;const P=prior(t),det=Object.assign({},prior0.last||{},prior.last||{});return {curve,P,det,prior,upl,hw,mae,est,n:ok.length,nSame:ok.filter(same).length,UK,UI}}
 // тухайн өдөр, дэлгүүрт хүчинтэй түр урамшуулал (дуусах огноотой, идэвхтэй)
 function fcPromos(d,st){return (FC.promos||[]).filter(p=>p&&p.end&&p.start&&p.active!==false&&p.start<=d&&d<=p.end&&(!p.stores||!p.stores.length||p.stores.includes(st)))}
 function fcDraw(){const box=$('fcKpi');if(!box||!FC.loaded||!FC.ready)return;const t=todayIso(),now=new Date(),slot=fcSlot(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'));
   const today=fcProfile(FC.sales),stores=[...new Set([...Object.keys(today),...Object.values(FC.prof).flatMap(o=>Object.keys(o))])].filter(st=>!gSt||st===gSt).filter(st=>LOC[st]||st==='ON').sort();
   const rows=[];let SS=0,FF=0,PP=0,var2=0,Y=0,L=0;const yd=addD(t,-1),lw=addD(t,-7);
-  stores.forEach(st=>{const M=fcModel(st,t),x=today[st],S=x?x.c[slot]:0;if(!M&&!S)return;const p=M?M.curve[slot]:0,F=M?(M.est(S,p,M.P)||S):S,hw=M?M.hw[slot]:.5,y=(FC.prof[yd]||{})[st],yT=((FC.tot||{})[yd]||{})[st]||null,wT=((FC.tot||{})[lw]||{})[st]||null;
-    rows.push({st,S,p,F,lo:Math.max(S,F*(1-hw)),hi:F*(1+hw),hw,P:M&&M.P,det:M?M.det:{},y:yT,yNow:y?y.c[slot]:null,w:wT,n:M?M.n:0});SS+=S;FF+=F;PP+=(M&&M.P)||0;var2+=Math.pow(F*hw,2);Y+=yT||0;L+=wT||0});
+  stores.forEach(st=>{const M=fcModel(st,t),x=today[st],S=x?x.c[slot]:0;if(!M&&!S)return;const p=M?M.curve[slot]:0,F=M?(M.est(S,p,M.P)||S):S,hw=M?M.hw[slot]:.5,mae=M?M.mae[slot]:null,y=(FC.prof[yd]||{})[st],yT=((FC.tot||{})[yd]||{})[st]||null,wT=((FC.tot||{})[lw]||{})[st]||null;
+    rows.push({st,S,p,F,mae,lo:Math.max(S,F*(1-hw)),hi:F*(1+hw),hw,P:M&&M.P,det:M?M.det:{},y:yT,yNow:y?y.c[slot]:null,w:wT,n:M?M.n:0});SS+=S;FF+=F;PP+=(M&&M.P)||0;var2+=Math.pow(F*hw,2);Y+=yT||0;L+=wT||0});
   if(!rows.length){box.innerHTML='';$('fcMsg').textContent='Өгөгдөл алга';return}
+  const mW=rows.filter(r=>r.mae!=null),maeT=mW.length?mW.reduce((a,r)=>a+r.mae*r.F,0)/mW.reduce((a,r)=>a+r.F,0):null;   // 24.36: энэ цагт сүүлийн өдрүүдийн дундаж алдаа
   const hwT=FF?Math.sqrt(var2)/FF:0,nm=st=>st==='ON'?'Онлайн дэлгүүр':LOC[st]||st,pT=FF?SS/FF:0;FC.last={t,slot,F:Math.round(FF),lo:Math.round(Math.max(SS,FF*(1-hwT))),hi:Math.round(FF*(1+hwT)),S:Math.round(SS),st:Object.fromEntries(rows.map(r=>[r.st,Math.round(r.F)]))};
-  box.innerHTML=[['Өнөөдрийн таамаг · '+(gSt?nm(gSt):'бүх дэлгүүр'),money(FF)+'<div class="small">'+money(Math.max(SS,FF*(1-hwT)))+' – '+money(FF*(1+hwT))+' (±'+Math.round(hwT*100)+'%)</div>',1],
+  box.innerHTML=[['Өнөөдрийн таамаг · '+(gSt?nm(gSt):'бүх дэлгүүр'),money(FF)+'<div class="small">'+money(Math.max(SS,FF*(1-hwT)))+' – '+money(FF*(1+hwT))+' (±'+Math.round(hwT*100)+'%)'+(maeT!=null?'<br>🎯 сүүлийн өдрүүдэд энэ цагийн таамаг дунджаар ±'+Math.round(maeT*100)+'% зөрсөн':'')+'</div>',1],
     ['Одоо хүртэл ('+now.toTimeString().slice(0,5)+')',money(SS)+'<div class="small">өдрийн ~'+Math.round(pT*100)+'% нь өнгөрсөн</div>'],
     ['Өглөөний хүлээлт',PP?money(PP)+'<div class="small">хурд: '+pctS(PP&&pT?SS/(PP*pT)-1:null)+'</div>':'—'],
     ['Өчигдөр ('+WD[new Date(yd+'T12:00:00').getDay()]+')',Y?money(Y)+'<div class="small">'+(rows.every(r=>r.y)?'таамаг: '+pctS(FF/Y-1):'зарим дэлгүүрийн өгөгдөлгүй')+'</div>':'—'],
