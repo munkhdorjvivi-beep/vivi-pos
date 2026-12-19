@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.36">
+<meta name="vivi-ver" content="24.36.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1261,8 +1261,12 @@ function combo(id,src,onPick,ensure){const inp=$(id);if(inp.closest('.cb'))retur
   inp.addEventListener('input',()=>{full=false;act=-1;render();pan.hidden=false;sx();clearTimeout(inp._t);inp._t=setTimeout(onPick,300)});
   inp.addEventListener('keydown',e=>{if(pan.hidden&&e.key==='ArrowDown'){open(true);return}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=Math.max(0,Math.min(shown.length-1,act+(e.key==='ArrowDown'?1:-1)));render();const el=pan.querySelector('.o.act');if(el)el.scrollIntoView({block:'nearest'})}
     else if(e.key==='Enter'){e.preventDefault();if(act>=0&&shown[act])pick(shown[act]);else{close();onPick()}}else if(e.key==='Escape')close()});
-  pan.onmousedown=e=>{e.preventDefault();const o=e.target.closest('.o');if(o)pick(shown[+o.dataset.i])};
-  inp.addEventListener('blur',()=>setTimeout(close,120));sx();return {refresh:()=>{sx();if(!pan.hidden)render()}}}
+  // 24.36.1: утсан дээр жагсаалтыг гүйлгэх гэж хүрэхэд талбар blur болж жагсаалт хаагддаг байсан → жагсаалтад хүрсэн бол нээлттэй үлдэнэ; гадна хүрвэл хаана
+  let keep=false;pan.addEventListener('pointerdown',()=>{keep=true});
+  document.addEventListener('pointerdown',e=>{if(!pan.hidden&&!w.contains(e.target)){keep=false;close()}},true);
+  pan.onmousedown=e=>{e.preventDefault()};pan.onclick=e=>{const o=e.target.closest('.o');if(o){keep=false;pick(shown[+o.dataset.i])}};
+  inp.addEventListener('focus',()=>{keep=false});
+  inp.addEventListener('blur',()=>setTimeout(()=>{if(!keep)close()},150));sx();return {refresh:()=>{sx();if(!pan.hidden)render()}}}
 let SLO={cat:null,key:null,o:{}};
 function slCatOpts(){if(!PCAT||SLO.cat===PCAT)return;SLO.cat=PCAT;const g=new Set(),su=new Set(),br=new Set(),ca=new Set();
   PCAT.forEach(r=>{if(r[6])g.add(r[6]);if(r[5])su.add(r[5]);const b=slBrand(r[2]);if(b)br.add(b);const c=catOf(r[2]).typ;if(c)ca.add(c)});SLO.base={grp:g,sup:su,br,ca}}
