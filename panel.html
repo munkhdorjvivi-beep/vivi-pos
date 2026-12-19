@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.36.1">
+<meta name="vivi-ver" content="24.36.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -57,7 +57,12 @@ main{padding:14px 16px;display:grid;gap:12px;max-width:1200px;margin:0 auto}
 .slf{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 14px;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:12px}
 .slf label.f{margin:6px 0 3px}.cb{position:relative}.cb .inp{padding-right:58px}.cb .cbb{position:absolute;top:5px;bottom:5px;border:0;background:none;cursor:pointer;color:#5b6472;font-size:13px;width:26px;border-radius:6px}.cb .cbb:hover{background:var(--soft)}.cb .ar{right:4px}.cb .xx{right:30px;font-size:16px}.cb .xx.hide{display:none}
 .cbp{position:absolute;z-index:60;left:0;min-width:100%;width:max-content;max-width:480px;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(21,24,29,.18);max-height:330px;overflow:auto;padding:4px}
-.cbp .o{padding:7px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:14px;font-size:14px;line-height:1.25}.cbp .o:hover,.cbp .o.act{background:#fdecee}.cbp .o b{font-weight:600}.cbp .o small{color:#8a93a0;white-space:nowrap}.cbp .o.dim{color:#9aa3ae}.cbp .more{padding:6px 10px;font-size:12px;color:#8a93a0;border-top:1px solid var(--line);margin-top:4px}
+.cbp .o{padding:7px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:14px;font-size:14px;line-height:1.25}.cbp .o:hover,.cbp .o.act{background:#fdecee}.cbp .o b{font-weight:600}.cbp .o small{color:#8a93a0;white-space:nowrap}.cbp .o.dim{color:#9aa3ae}
+.cbs{position:fixed;inset:0;z-index:9999;background:rgba(15,18,23,.45);display:flex;align-items:flex-end}
+.cbs .bx{background:#fff;width:100%;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.cbs .hd{display:flex;gap:8px;align-items:center;margin-bottom:8px}.cbs .hd input{flex:1;font-size:16px}
+.cbs .ls{overflow:auto;-webkit-overflow-scrolling:touch;flex:1}
+.cbs .o{padding:13px 10px;border-bottom:1px solid #eef0f3;font-size:16px;display:flex;justify-content:space-between;gap:10px}.cbs .o:active{background:#fdecee}.cbs .o small{color:#8a93a0}.cbp .more{padding:6px 10px;font-size:12px;color:#8a93a0;border-top:1px solid var(--line);margin-top:4px}
 .slf .two{display:flex;gap:6px;align-items:center}.slf .two .inp{min-width:0;flex:1;padding:8px 6px}.slf .nm{font-size:12px;color:#7b8494;min-height:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.drng input{font:inherit;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:#fff}
 .xt th,.xd th{padding:0}.xinfo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}.xfb{font:inherit;font-size:11px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--mut);background:none;border:0;padding:8px 8px;cursor:pointer;width:100%;text-align:inherit;white-space:nowrap}
 .xfb span{opacity:.6;margin-left:2px}.xfb:hover{background:#eef}.xfb.on{color:var(--blue);background:#e1edfa}.xfb.on span,.xfb.srt span{opacity:1}
@@ -1253,7 +1258,7 @@ function combo(id,src,onPick,ensure){const inp=$(id);if(inp.closest('.cb'))retur
   const sx=()=>xx.classList.toggle('hide',!inp.value);
   function render(){const q=full?'':lo(inp.value.trim()),all=src()||[];const L=q?all.filter(o=>lo(o.v).includes(q)||lo(o.l).includes(q)):all;shown=L.slice(0,MAX);act=Math.min(act,shown.length-1);
     pan.innerHTML=(shown.length?shown.map((o,i)=>'<div class="o'+(i===act?' act':'')+(o.d?' dim':'')+'" data-i="'+i+'"><span>'+(o.l&&o.l!==o.v?'<b>'+esc(o.v)+'</b> '+esc(o.l):esc(o.v))+'</span>'+(o.s?'<small>'+esc(o.s)+'</small>':'')+'</div>').join(''):'<div class="more">Олдсонгүй</div>')+(L.length>MAX?'<div class="more">… бас '+(L.length-MAX).toLocaleString('en-US')+' — бичиж хайна уу</div>':'')}
-  const open=f=>{full=!!f;act=-1;render();pan.hidden=false;pan.scrollTop=0;if(ensure&&!(src()||[]).length){pan.innerHTML='<div class="more" style="border:0;display:flex;gap:8px;align-items:center"><span class="spin" style="width:16px;height:16px;border-width:3px"></span>Жагсаалт ачаалж байна…</div>';Promise.resolve(ensure()).catch(()=>{}).then(()=>{if(!pan.hidden)render()})}},close=()=>{pan.hidden=true};
+  let open=f=>{full=!!f;act=-1;render();pan.hidden=false;pan.scrollTop=0;if(ensure&&!(src()||[]).length){pan.innerHTML='<div class="more" style="border:0;display:flex;gap:8px;align-items:center"><span class="spin" style="width:16px;height:16px;border-width:3px"></span>Жагсаалт ачаалж байна…</div>';Promise.resolve(ensure()).catch(()=>{}).then(()=>{if(!pan.hidden)render()})}},close=()=>{pan.hidden=true};
   const pick=o=>{inp.value=o.v;close();sx();onPick()};
   ar.onmousedown=e=>{e.preventDefault();if(pan.hidden){open(true);inp.focus()}else close()};
   xx.onmousedown=e=>{e.preventDefault();inp.value='';sx();close();onPick()};
@@ -1266,7 +1271,21 @@ function combo(id,src,onPick,ensure){const inp=$(id);if(inp.closest('.cb'))retur
   document.addEventListener('pointerdown',e=>{if(!pan.hidden&&!w.contains(e.target)){keep=false;close()}},true);
   pan.onmousedown=e=>{e.preventDefault()};pan.onclick=e=>{const o=e.target.closest('.o');if(o){keep=false;pick(shown[+o.dataset.i])}};
   inp.addEventListener('focus',()=>{keep=false});
-  inp.addEventListener('blur',()=>setTimeout(()=>{if(!keep)close()},150));sx();return {refresh:()=>{sx();if(!pan.hidden)render()}}}
+  inp.addEventListener('blur',()=>setTimeout(()=>{if(!keep)close()},150));
+  // 24.36.2: утсан дээр (хүрэлтийн дэлгэц) — доош унах жагсаалтын оронд бүтэн дэлгэцийн сонголт: гарын товчлуур, blur-ээс хамаарахгүй (iPhone дээр жагсаалт алга болдог байсан)
+  if(window.matchMedia&&matchMedia('(pointer:coarse)').matches){inp.readOnly=true;inp.inputMode='none';
+    const sheet=()=>{if(document.querySelector('.cbs'))return;const lab=(inp.closest('div')&&inp.closest('div').parentNode.querySelector('label'))||null,ov=document.createElement('div');ov.className='cbs';
+      ov.innerHTML='<div class="bx"><div class="hd"><input class="inp" type="search" placeholder="Хайх…" autocomplete="off"><button type="button" class="btn">Хаах</button></div><div class="small" style="margin:0 2px 6px">'+esc(lab?lab.textContent:'')+'</div><div class="ls"></div></div>';
+      document.body.appendChild(ov);const q=ov.querySelector('input'),ls=ov.querySelector('.ls');let SH=[];
+      const draw=()=>{const t=lo(q.value.trim()),all=src()||[],L=t?all.filter(o=>lo(o.v).includes(t)||lo(o.l).includes(t)):all;SH=L.slice(0,MAX);
+        ls.innerHTML=(inp.value?'<div class="o" data-x="1"><span>✕ Бүгд (шүүлтүүр цэвэрлэх)</span></div>':'')+(t?'<div class="o" data-t="1"><span>🔎 «'+esc(q.value.trim())+'» гэж хайх</span></div>':'')+SH.map((o,i)=>'<div class="o" data-i="'+i+'"><span>'+(o.l&&o.l!==o.v?'<b>'+esc(o.v)+'</b> '+esc(o.l):esc(o.v))+'</span>'+(o.s?'<small>'+esc(o.s)+'</small>':'')+'</div>').join('')+(L.length>MAX?'<div class="more">… бас '+(L.length-MAX)+' — бичиж хайна уу</div>':'')};
+      const done=v=>{ov.remove();if(v!=null){inp.value=v;sx();onPick()}};
+      q.addEventListener('input',draw);q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(q.value.trim())}});
+      ov.querySelector('.btn').onclick=()=>done(null);ov.addEventListener('click',e=>{if(e.target===ov)done(null)});
+      ls.addEventListener('click',e=>{const o=e.target.closest('.o');if(!o)return;if(o.dataset.x)done('');else if(o.dataset.t)done(q.value.trim());else done(SH[+o.dataset.i].v)});
+      draw();if(ensure&&!(src()||[]).length){ls.innerHTML='<div class="more">Жагсаалт ачаалж байна…</div>';Promise.resolve(ensure()).catch(()=>{}).then(()=>{if(document.body.contains(ov))draw()})}};
+    open=()=>{pan.hidden=true;inp.blur();sheet()};}
+  sx();return {refresh:()=>{sx();if(!pan.hidden)render()}}}
 let SLO={cat:null,key:null,o:{}};
 function slCatOpts(){if(!PCAT||SLO.cat===PCAT)return;SLO.cat=PCAT;const g=new Set(),su=new Set(),br=new Set(),ca=new Set();
   PCAT.forEach(r=>{if(r[6])g.add(r[6]);if(r[5])su.add(r[5]);const b=slBrand(r[2]);if(b)br.add(b);const c=catOf(r[2]).typ;if(c)ca.add(c)});SLO.base={grp:g,sup:su,br,ca}}
