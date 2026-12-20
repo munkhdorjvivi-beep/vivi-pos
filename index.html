@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.18.4">
+<meta name="vivi-ver" content="9.19">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -305,7 +305,9 @@ const PSET=new WeakMap();function pset(p,k,arr){let m=PSET.get(p);if(!m){m={};PS
 // насны ангилал барааны нэрээс (самбарын catOf-той ижил дүрэм): Хүүхэд / Том хүн / Тодорхойгүй
 const ageOf=n=>{n=String(n||'');return /нярай|охид|охины|хөвгүүд|хөвгүүн|хүүхэд|хүүхдийн/i.test(n)?'Хүүхэд':/эмэгтэй|эрэгтэй|unisex|унисекс/i.test(n)?'Том хүн':'Тодорхойгүй'};
 const promoAge=(p,l)=>!(p.age&&p.age.length)||p.age.includes(ageOf(l.name));
-function promoBase(p,l){if(p.type==='plist')return plPrice(p,l)!=null;if(!promoAge(p,l))return false;if(p.all)return true;const C=pset(p,'cd',p.codes);return !!(p.suppliers.includes(l.sup)||p.groups.includes(l.grp)||C.has(l.code)||(l.bc&&C.has(l.bc)))}
+// 9.19: урамшууллын «Модель» жагсаалт — тэр моделийн бүх хэмжээ, шинэ ачааны шинэ баркод ч автоматаар хамрагдана
+const mkey=m=>String(m==null?'':m).trim().toUpperCase().replace(/\s+/g,' '),byMod=(p,l)=>!!(p.mods&&p.mods.length&&l.model&&pset(p,'md',p.mods.map(mkey)).has(mkey(l.model)));
+function promoBase(p,l){if(p.type==='plist')return plPrice(p,l)!=null;if(!promoAge(p,l))return false;if(p.all)return true;const C=pset(p,'cd',p.codes);return !!(p.suppliers.includes(l.sup)||p.groups.includes(l.grp)||C.has(l.code)||(l.bc&&C.has(l.bc))||byMod(p,l))}
 // Үл хамаарах: тодорхой код, нийлүүлэгч; «өөр урамшуулалтай бараа» (жишээ нь Black Friday −50% нь 1+1, тусгай үнэтэй бараанд хэрэглэгдэхгүй)
 // 9.12: «Том хүний хувцас хамаарахгүй» — бүлэг «Хувцас.» (adGrp) бол хасна (нэрэнд хүүхэд гэсэн бол үлдээнэ); каталогийн мэдэгдэх бусад бүлэг (аксессуар, гутал…) үлдэнэ; бүлэг тодорхойгүй (жишээ нь брэнд) бол нэрээр
 function adultCloth(p,l){const ag=ageOf(l.name);if((p.adGrp&&p.adGrp.length?p.adGrp:['Хувцас.']).includes(l.grp))return ag!=='Хүүхэд';if(p.kg&&p.kg.includes(l.grp))return false;return ag==='Том хүн'}
@@ -588,7 +590,7 @@ function computePromo(cart,ps){
     if(gift&&(gift.auto||l.giftOn)){l.gift=1;l.promoName=gift.name;return}
     if(gift)l.giftAvail=gift.name; // кассчин «Бэлэг болгох» дарвал 0 ₮, үгүй бол ердийн үнээр (бусад урамшуулалтай)
     // барааны кодоор тусгайлан тохируулсан хөнгөлөлт (%, үнэ, дүн) нийлүүлэгчийн 1+1-ээс давуу
-    const byCode=pl.some(p=>(p.type==='plist'&&plPrice(p,l)!=null)||((p.type==='pct'||p.type==='price'||p.type==='amount')&&(p.codes.includes(l.code)||(l.bc&&p.codes.includes(l.bc)))));
+    const byCode=pl.some(p=>(p.type==='plist'&&plPrice(p,l)!=null)||((p.type==='pct'||p.type==='price'||p.type==='amount')&&(p.codes.includes(l.code)||(l.bc&&p.codes.includes(l.bc))||byMod(p,l))));
     const pair=byCode?null:pl.find(p=>p.type==='pair'&&promoMatch(p,l));
     if(pair){l.promoName=pair.name;l.progSame=pair.samePct||0;const u=(byPair[pair.id]=byPair[pair.id]||{p:pair,units:[]}).units;for(let k=0;k<l.qty;k++)u.push({li,price:l.price,used:false});return}
     // хувь, тогтмол үнэ, мөнгөн дүн: хамгийн бага үнэ гаргадаг нь хүчинтэй
