@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.19">
+<meta name="vivi-ver" content="9.20">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -257,7 +257,7 @@ function jrHook(k,v){if(!jr)return;
 let users=store.get('users',null);
 if(!users){users=[{id:'u0',name:'Админ',role:'admin',pin:'9999',stores:[],active:true}];let n=1;
   Object.entries(CASHIERS).forEach(([st,arr])=>arr.forEach(nm=>users.push({id:'u'+(n++),name:nm,role:'cashier',pin:'1111',stores:[st],active:true})));store.set('users',users)}
-let promos=store.get('promos',null);
+let promos=store.get('promos',null),NO5=store.get('no5',{});
 if(!promos){promos=[{id:'p1',name:'LPP 1+1',type:'pair',pct:0,samePct:30,all:false,suppliers:['ORION WOJCIECH BARANKIEWICZ','Network 360'],groups:[],codes:[],start:'2026-10-10',end:'',stores:[],active:true}];store.set('promos',promos)}
 const APP_VER=document.querySelector('meta[name=vivi-ver]').content;document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER);document.title='VIVI POS '+APP_VER;
 let device=store.get('device',{store:'',reg:''});
@@ -361,7 +361,9 @@ async function catSync(meta){
   finally{catSync.run=false;cloudStatus()}
 }
 const item=i=>{const x={code:CAT[i][0],bc:CAT[i][1]?String(CAT[i][1]):'',name:CAT[i][2],base:CAT[i][3],price:CAT[i][4],sup:SUP[CAT[i][5]],grp:GRP[CAT[i][6]],model:CAT[i][7]||'',size:CAT[i][8]||''};
-  const sp=spFor(x);if(sp){x.p0=x.price;x.price=sp.v;x.spn=sp.p.name}if(spNo5(x))x.no5=1;return x};
+  const sp=spFor(x);if(sp){x.p0=x.price;x.price=sp.v;x.spn=sp.p.name}if(spNo5(x)||no5Cfg(x))x.no5=1;return x};
+// 9.20: самбараас сонгосон нийлүүлэгч/бүлгийн бараанд кассын 5% орохгүй
+function no5Cfg(x){const o=NO5||{};return !!((o.sup||[]).includes(x.sup)||(o.grp||[]).includes(x.grp))}
 // 9.11: «Кассын 5% орохгүй» гэж тэмдэглэсэн (энэ дэлгүүр, өнөөдөр хүчинтэй) үнийн жагсаалтад байгаа бараанд 5% хөнгөлөлт орохгүй
 function spNo5(x){if(!PLISTS.length||!S.user)return false;const st=S.user.store,t=today();return PLISTS.some(p=>p.no5&&p.active&&!(p.start&&t<p.start)&&!(p.end&&t>p.end)&&(p.all||(p.stores||[]).includes(st))&&spV(p,x)!=null)}
 /* 💲 Самбарын «Шинэ үнэ (Excel)»: энэ дэлгүүр, өнөөдөрт хүчинтэй жагсаалтын үнэ = кассын үнэ (урамшуулал үүнээс тооцогдоно).
@@ -551,12 +553,13 @@ function cloudListen(){
   ['promos','users','settings'].forEach(k=>{const ref=fb.db.collection('pos_config').doc(k);ref.onSnapshot(d=>{
     if(d.metadata&&d.metadata.hasPendingWrites)return;
     if(!d.exists){ref.set({list:JSON.parse(JSON.stringify(cfgList(k))),updated:now().toISOString(),by:'анхны тохиргоо'}).catch(()=>{});return}
+    if(k==='promos'){NO5=d.data().no5||{};store.set('no5',NO5)}   // 9.20: самбарын «Кассын 5% — хэнд орохгүй»
     const list=d.data().list;if(!Array.isArray(list)||!list.length)return;
     if(k==='promos'){promos=list;store.set('promos',promos)}else if(k==='settings'){cfg=Object.assign(cfg,list[0]);store.set('cfg',cfg)}else{users=list;store.set('users',users);if(!S.user)fillCashiers();else permButtons()}
     if(S.user&&!modalOpen())render();
   },e=>{fb.err=e&&e.code||String(e);cloudListen.on=false;cloudStatus()})});
 }
-function cloudConfig(k){if(fb.ready&&fb.user)fb.db.collection('pos_config').doc(k).set({list:JSON.parse(JSON.stringify(cfgList(k))),updated:now().toISOString(),by:settings.by||''}).catch(e=>{fb.err=e&&e.code||String(e);cloudStatus()})}
+function cloudConfig(k){if(fb.ready&&fb.user)fb.db.collection('pos_config').doc(k).set({list:JSON.parse(JSON.stringify(cfgList(k))),updated:now().toISOString(),by:settings.by||''},{merge:true}).catch(e=>{fb.err=e&&e.code||String(e);cloudStatus()})}
 const cfgOnline=()=>!(fb.ready&&fb.user)||navigator.onLine;
 async function cloudConnect(){
   if(!(await askPin(fb.user?'Үүлээс салгах':'Үүлэнд холбох','admin')))return;log(fb.user?'cloud_off':'cloud_on',{account:fb.user&&fb.user.email||''});
@@ -727,7 +730,7 @@ function disc5(){
   const on=!S.cart.some(l=>l.d5);S.cart.forEach(l=>l.d5=on);const t=computePromo(S.cart);
   const v=S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').reduce((a,l)=>a+l.price*l.qty-l.total,0);
   log(on?'disc5_on':'disc5_off',{value:v,lines:S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').length,total:t.total});
-  if(on&&!v)flash('5% хөнгөлөлт хамаарах бараа алга (LPP урамшуулалтай, эсвэл «5% орохгүй» үнийн жагсаалтын бараанд орохгүй)');else if(on&&S.cart.some(l=>l.no5))flash('Зарим бараанд 5% орохгүй — шинэ үнийн жагсаалтаар хориглосон');render();
+  if(on&&!v)flash('5% хөнгөлөлт хамаарах бараа алга (урамшуулалтай бараа, «5% орохгүй» үнийн жагсаалт эсвэл самбарын тохиргоогоор хасагдсан нийлүүлэгч/бүлэг)');else if(on&&S.cart.some(l=>l.no5))flash('Зарим бараанд 5% орохгүй — үнийн жагсаалт эсвэл самбарын тохиргоогоор хориглосон');render();
 }
 async function manualDisc(){
   const l=S.cart[S.sel];if(!l)return flash('Мөр сонгоно уу');
