@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.24.1">
+<meta name="vivi-ver" content="9.24.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -533,7 +533,11 @@ function cloudStatus(){
 async function push(col,id,obj){
   const data=JSON.parse(JSON.stringify(obj));delete data.synced;const ref=fb.db.collection(col).doc(id);
   try{await ref.set(data);delete fb.errC[col];return true}
-  catch(e){if(e&&e.code==='permission-denied'){try{const d=await ref.get();if(d.exists){delete fb.errC[col];return true}}catch(_){}}fb.err=e&&e.code||String(e);fb.errC[col]=fb.err;return false}
+  catch(e){if(e&&e.code==='permission-denied'){try{const d=await ref.get();if(d.exists){delete fb.errC[col];return true}}catch(_){}
+      // 9.24.2: үйлдлийн бүртгэлд өөр дэлгүүрийн нэр (өөр дэлгүүрийн кассчин, нэвтрэхийн өмнөх үйлдэл г.м.) — энэ кассын дэлгүүрээр илгээнэ, анхны нэрийг origStore-д үлдээнэ
+      const m=String(fb.user&&fb.user.email||'').match(/^kasa-([a-z]+)@/),st=m?m[1].toUpperCase():'';
+      if(col==='pos_audit'&&st&&data.store!==st){try{await ref.set({...data,store:st,origStore:data.store||''});obj.store=st;obj.origStore=data.store||'';delete fb.errC[col];return true}catch(_){}}}
+    fb.err=e&&e.code||String(e);fb.errC[col]=fb.err;return false}
 }
 /* 9.18.3: аль төрлийн өгөгдөл илгээгдэхгүй байгааг тодорхой харуулна; нэг төрөл гацвал бусад нь (баримт) үргэлжлэн илгээгдэнэ */
 var SYNC_LBL={pos_sales:'Баримт',pos_audit:'Үйлдлийн бүртгэл',pos_shifts:'Ээлж',pos_requests:'Хүсэлт',pos_stock_docs:'Бараа хөдөлгөөн',pos_parked:'Хүлээлгэ'};
