@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.24">
+<meta name="vivi-ver" content="9.24.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -125,7 +125,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
 .nw{white-space:nowrap}
 #receipt{display:none}
 /* 9.23: жижиг дэлгэц (кассын 1024×768 монитор, Chrome-ийн самбартай) — бүх товч нэг дэлгэцэнд, хажуу тийш гүйлгэхгүй */
-@media (max-width:1300px),(max-height:820px){
+@media screen and (max-width:1300px),screen and (max-height:820px){   /* 9.24.1: зөвхөн дэлгэц — хэвлэхэд (баримт) нөлөөлөхгүй */
   html,body{overflow-x:hidden}
   #top{gap:5px;padding:0 8px;height:42px;font-size:13px;overflow:hidden}
   #top b{font-size:15px;padding:2px 8px;margin-right:2px}
@@ -142,7 +142,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
   .grp button{min-height:36px;padding:3px 4px;font-size:12px;line-height:1.15}.grp kbd{display:none}.grp .g>button[style*="grid-column"]{grid-column:auto!important}
   .grp kbd{padding:2px 4px;font-size:9.5px;margin-left:3px}
 }
-@media (max-height:700px){#totbox .row{display:none}#totbox .small{border-top:0;margin-top:0;padding-top:0}.grp button{min-height:32px}}
+@media screen and (max-height:700px){#totbox .row{display:none}#totbox .small{border-top:0;margin-top:0;padding-top:0}.grp button{min-height:32px}}
 @media (max-width:860px){body{display:block}#sale{grid-template-columns:1fr}#cartwrap{min-height:260px}.frm{grid-template-columns:1fr}.tiles,.banks{grid-template-columns:repeat(2,1fr)}#top{overflow-x:auto}#top #tSync{display:none}th:nth-child(5),td:nth-child(5){display:none}}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 @media print{
