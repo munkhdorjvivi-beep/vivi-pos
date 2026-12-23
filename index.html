@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.20">
+<meta name="vivi-ver" content="9.24">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -124,6 +124,25 @@ textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);
 input:disabled{background:var(--soft);color:var(--mut)}
 .nw{white-space:nowrap}
 #receipt{display:none}
+/* 9.23: жижиг дэлгэц (кассын 1024×768 монитор, Chrome-ийн самбартай) — бүх товч нэг дэлгэцэнд, хажуу тийш гүйлгэхгүй */
+@media (max-width:1300px),(max-height:820px){
+  html,body{overflow-x:hidden}
+  #top{gap:5px;padding:0 8px;height:42px;font-size:13px;overflow:hidden}
+  #top b{font-size:15px;padding:2px 8px;margin-right:2px}
+  #top .tag{padding:3px 8px;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #top .chatb{flex-shrink:0}
+  #sale{grid-template-columns:minmax(0,1fr) 372px;gap:8px;padding:8px}
+  #left{gap:6px}#scan{font-size:16px;min-height:44px}#scanrow button{min-width:72px;min-height:44px}#msg{min-height:16px;font-size:13px}
+  th{padding:7px 8px;font-size:11px}td{padding:7px 8px}
+  #right{gap:6px}
+  #totbox{padding:8px 12px}#totbox .row{font-size:12.5px;margin:0}#totbox .small{margin-top:4px;padding-top:4px}
+  #total{font-size:34px}#total::after{font-size:17px}
+  #bPay{font-size:18px;min-height:50px}
+  .grp{padding:6px 7px;border-radius:10px}.grp h3{margin:0 0 4px;font-size:10.5px}.grp .g{gap:4px;grid-template-columns:1fr 1fr 1fr}
+  .grp button{min-height:36px;padding:3px 4px;font-size:12px;line-height:1.15}.grp kbd{display:none}.grp .g>button[style*="grid-column"]{grid-column:auto!important}
+  .grp kbd{padding:2px 4px;font-size:9.5px;margin-left:3px}
+}
+@media (max-height:700px){#totbox .row{display:none}#totbox .small{border-top:0;margin-top:0;padding-top:0}.grp button{min-height:32px}}
 @media (max-width:860px){body{display:block}#sale{grid-template-columns:1fr}#cartwrap{min-height:260px}.frm{grid-template-columns:1fr}.tiles,.banks{grid-template-columns:repeat(2,1fr)}#top{overflow-x:auto}#top #tSync{display:none}th:nth-child(5),td:nth-child(5){display:none}}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 @media print{
@@ -295,6 +314,7 @@ function promoWhy(l){
     if(s==='off')r='зогсоосон';else if(s==='future')r=p.start+'-ээс эхэлнэ';else if(s==='ended')r=p.end+'-нд дууссан';
     else if(p.stores.length&&st&&!p.stores.includes(st))r='зөвхөн '+p.stores.map(x=>STORES[x]||x).join(', ')+' дэлгүүрт';
     if(r)out.push('«'+p.name+'»: '+r)});
+  if(l.giftNeed)out.push('бэлэг «'+l.giftNeed+'»');
   return out;
 }
 // «Бусдыг түр зогсоох» (solo) урамшууллын үйлчлэлийг computePromo мөр бүрээр шийднэ
@@ -363,7 +383,9 @@ async function catSync(meta){
 const item=i=>{const x={code:CAT[i][0],bc:CAT[i][1]?String(CAT[i][1]):'',name:CAT[i][2],base:CAT[i][3],price:CAT[i][4],sup:SUP[CAT[i][5]],grp:GRP[CAT[i][6]],model:CAT[i][7]||'',size:CAT[i][8]||''};
   const sp=spFor(x);if(sp){x.p0=x.price;x.price=sp.v;x.spn=sp.p.name}if(spNo5(x)||no5Cfg(x))x.no5=1;return x};
 // 9.20: самбараас сонгосон нийлүүлэгч/бүлгийн бараанд кассын 5% орохгүй
-function no5Cfg(x){const o=NO5||{};return !!((o.sup||[]).includes(x.sup)||(o.grp||[]).includes(x.grp))}
+// 9.21: дэлгүүрээр — off: тэр дэлгүүрт 5% огт орохгүй; stores: нийлүүлэгч/бүлгийн хасалт зөвхөн эдгээр дэлгүүрт (хоосон = бүгд)
+function d5Off(){const o=NO5||{},st=S.user&&S.user.store;return !!(st&&(o.off||[]).includes(st))}
+function no5Cfg(x){const o=NO5||{},st=S.user&&S.user.store;if(d5Off())return true;if((o.stores||[]).length&&!(o.stores||[]).includes(st))return false;return !!((o.sup||[]).includes(x.sup)||(o.grp||[]).includes(x.grp))}
 // 9.11: «Кассын 5% орохгүй» гэж тэмдэглэсэн (энэ дэлгүүр, өнөөдөр хүчинтэй) үнийн жагсаалтад байгаа бараанд 5% хөнгөлөлт орохгүй
 function spNo5(x){if(!PLISTS.length||!S.user)return false;const st=S.user.store,t=today();return PLISTS.some(p=>p.no5&&p.active&&!(p.start&&t<p.start)&&!(p.end&&t>p.end)&&(p.all||(p.stores||[]).includes(st))&&spV(p,x)!=null)}
 /* 💲 Самбарын «Шинэ үнэ (Excel)»: энэ дэлгүүр, өнөөдөрт хүчинтэй жагсаалтын үнэ = кассын үнэ (урамшуулал үүнээс тооцогдоно).
@@ -585,12 +607,17 @@ function flash(t){$('msg').textContent=t;clearTimeout(flash.h);flash.h=setTimeou
  pct: хувиар хөнгөлнө. Нэг бараанд нэг л урамшуулал: эхлээд pair, үгүй бол хамгийн их pct. Гар хөнгөлөлттэй мөрөнд урамшуулал орохгүй. */
 function computePromo(cart,ps){
   ps=ps||activePromos();const byPair={};
-  cart.forEach((l,li)=>{l.free=0;l.same=0;l.samePct=0;l.pct=0;l.pu=null;l.ptxt='';l.promoName='';l.progSame=0;l.gift=0;l.giftAvail='';
+  // 9.24: бэлгийн нөхцөл (ж: «Гацуур мод» Банзрагч.З DATOY-оос 100 000 ₮-өөс) ба нэг баримтад хамгийн ихдээ N ш
+  const GC={};ps.forEach(p=>{if(p.type!=='gift')return;const c=p.cond;let sum=0;
+    if(c){const nm=String(c.name||'').trim().toLowerCase();cart.forEach(l=>{if(l.price<=0||promoMatch(p,l))return;if((c.sup||[]).length&&!c.sup.includes(l.sup))return;if(nm&&!String(l.name||'').toLowerCase().includes(nm))return;sum+=l.price*l.qty})}
+    GC[p.id]={ok:!c||sum>=(+c.min||0),sum,need:c?(+c.min||0):0,left:+p.giftMax>0?+p.giftMax:Infinity}});
+  cart.forEach((l,li)=>{l.free=0;l.same=0;l.samePct=0;l.pct=0;l.pu=null;l.ptxt='';l.promoName='';l.progSame=0;l.gift=0;l.giftQ=0;l.giftAvail='';l.giftNeed='';
     if(l.disc||l.price<=0||l.noPromo)return;
     // «Бусдыг түр зогсоох» (Black Friday г.м.) урамшуулал энэ бараанд хамаарвал зөвхөн тэр; үл хамаарах бараа өөрийн урамшууллаараа (тусгай үнэ, 1+1) үлдэнэ
     const so=ps.filter(p=>p.solo&&promoMatch(p,l)),pl=so.length?so:ps.filter(p=>!p.solo);
-    const gift=pl.find(p=>p.type==='gift'&&promoMatch(p,l));
-    if(gift&&(gift.auto||l.giftOn)){l.gift=1;l.promoName=gift.name;return}
+    const gift0=pl.find(p=>p.type==='gift'&&promoMatch(p,l)),gift=gift0&&GC[gift0.id]&&GC[gift0.id].ok&&GC[gift0.id].left>0?gift0:null;
+    if(gift0&&!gift&&GC[gift0.id]&&!GC[gift0.id].ok)l.giftNeed=gift0.name+': '+fmt(GC[gift0.id].need)+' ₮-өөс (одоо '+fmt(GC[gift0.id].sum)+' ₮)';
+    if(gift&&(gift.auto||l.giftOn)){const G=GC[gift.id],q=Math.min(l.qty,G.left);G.left-=q;l.gift=1;l.giftQ=q;l.promoName=gift.name;return}
     if(gift)l.giftAvail=gift.name; // кассчин «Бэлэг болгох» дарвал 0 ₮, үгүй бол ердийн үнээр (бусад урамшуулалтай)
     // барааны кодоор тусгайлан тохируулсан хөнгөлөлт (%, үнэ, дүн) нийлүүлэгчийн 1+1-ээс давуу
     const byCode=pl.some(p=>(p.type==='plist'&&plPrice(p,l)!=null)||((p.type==='pct'||p.type==='price'||p.type==='amount')&&(p.codes.includes(l.code)||(l.bc&&p.codes.includes(l.bc))||byMod(p,l))));
@@ -624,7 +651,7 @@ function computePromo(cart,ps){
   cart.forEach(l=>{
     const full=l.qty-l.free-l.same,su=Math.round(l.price*(1-l.samePct/100)),pu=l.pu!=null?l.pu:Math.round(l.price*(1-l.pct/100));
     l.parts=[];
-    if(l.gift){l.total=0;l.parts.push({qty:l.qty,unit:0,sum:0,promo:'gift',pname:l.promoName})}
+    if(l.gift){const gq=Math.min(l.giftQ||l.qty,l.qty),r=l.qty-gq;l.total=r*l.price;l.parts.push({qty:gq,unit:0,sum:0,promo:'gift',pname:l.promoName});if(r)l.parts.push({qty:r,unit:l.price,sum:r*l.price,promo:'',pname:''})}
     else if(l.disc){l.total=Math.round(l.price*l.qty*(1-l.disc/100));l.parts.push({qty:l.qty,unit:Math.round(l.price*(1-l.disc/100)),sum:l.total,promo:'manual',pname:'гар −'+l.disc+'%'})}
     else if(l.pct){l.total=pu*l.qty;l.parts.push({qty:l.qty,unit:pu,sum:l.total,promo:'pct',pname:l.promoName})}
     else{l.total=full*l.price+l.same*su;
@@ -727,6 +754,7 @@ function qtyAsk(){const l=S.cart[S.sel];if(!l)return flash('Эхлээд бар�
 function delLine(){const l=S.cart[S.sel];if(!l)return;log('line_delete',{code:l.code,name:l.name,qty:l.qty,price:l.price,parked:!!S.fromPark});pkRem(l.code,l.name,l.qty,l.price);S.cart.splice(S.sel,1);S.sel=Math.min(S.sel,S.cart.length-1);render()}
 function disc5(){
   if(!S.cart.length)return flash('Эхлээд бараа уншуулна уу');
+  if(d5Off()&&!S.cart.some(l=>l.d5))return flash('Энэ дэлгүүрт кассын 5% хөнгөлөлт идэвхгүй (самбарын тохиргоо)');
   const on=!S.cart.some(l=>l.d5);S.cart.forEach(l=>l.d5=on);const t=computePromo(S.cart);
   const v=S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').reduce((a,l)=>a+l.price*l.qty-l.total,0);
   log(on?'disc5_on':'disc5_off',{value:v,lines:S.cart.filter(l=>l.promoName==='Кассын хөнгөлөлт').length,total:t.total});
@@ -1103,8 +1131,15 @@ function returnLines(s){
   openModal('<h2>Буцаалт — '+s.id+'</h2><div class="list"><table><thead><tr><th>Бараа</th><th class="n">Авсан</th><th class="n">Төлсөн үнэ</th><th class="n">Буцаах тоо</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.l.name)+(r.l.promo==='free'?' <span class="badge">1+1 үнэгүй</span>':(r.l.promo==='same'||r.l.promo==='pct')?' <span class="badge b30">хөнгөлөлттэй</span>':'')+'</td><td class="n">'+r.l.qty+'</td><td class="n">'+fmt(r.l.unit)+'</td><td class="n"><input data-r="'+r.i+'" inputmode="numeric" value="0" style="width:80px;text-align:right" '+(r.av?'':'disabled')+'><div class="small">боломжит: '+r.av+'</div></td></tr>').join('')+'</tbody></table></div>'+
   (s.lines.some(l=>l.prog)?'<div class="small" style="margin-top:6px">1+1 урамшуулалтай баримт: үлдэх бараанд урамшууллыг дахин тооцож, төлсөн дүнгийн зөрүүг буцаана.</div>':'')+
   '<div class="tiles" style="grid-template-columns:1fr"><div class="tile y"><div class="l">БУЦААХ ДҮН</div><div class="v" id="rsum">0</div></div></div>'+
-  '<label>Мөнгө буцаах хэлбэр</label><select id="rf"><option value="cash">Бэлнээр</option>'+BANKS.map((b,i)=>'<option value="b'+i+'">'+esc(b[0])+'</option>').join('')+(crP?'<option value="cr">Зээлээр · '+esc(crP.partner||'')+'</option>':'')+(s.payments||[]).filter(p=>p.form==='Ваучер'&&p.voucher&&p.amount>0).map(p=>'<option value="v:'+esc(p.voucher)+'">Ваучерт буцаах · '+esc(p.voucher)+' (төлсөн '+fmt(p.amount)+')</option>').join('')+'</select><label>Шалтгаан</label><input id="rw">'+custForm('r')+'<div id="rm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="rb">Болих</button><button class="pri" id="ro">Буцаалт хийх</button></div>');
-  $('rf').value=rfDefault(s);custBind('r',()=>{if(($('rf').value||'').startsWith('v:'))return false;try{return refundFor(s,st,take())>0}catch(e){return true}});
+  '<label>Буцаалтын төрөл</label><div style="display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 4px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="money" checked> Мөнгөөр буцаана</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="goods"> Зөвхөн бараа — мөнгө буцаахгүй</label></div>'+
+  '<div id="rkH" class="small hide" style="margin:-2px 0 4px">Төлбөр бодитоор орж ирээгүй үед (карт алдаа заасан, шилжүүлэг ирээгүй г.м.): бараа үлдэгдэлд буцаж орно, үйлчлүүлэгчид мөнгө шилжүүлэхгүй, дансны тооцооноос хасагдана. Самбар заавал зөвшөөрнө. Бэлэн мөнгөөр төлсөн баримтад хэрэглэхгүй.</div>'+
+  '<label id="rfL">Мөнгө буцаах хэлбэр</label><select id="rf"><option value="cash">Бэлнээр</option>'+BANKS.map((b,i)=>'<option value="b'+i+'">'+esc(b[0])+'</option>').join('')+(crP?'<option value="cr">Зээлээр · '+esc(crP.partner||'')+'</option>':'')+(s.payments||[]).filter(p=>p.form==='Ваучер'&&p.voucher&&p.amount>0).map(p=>'<option value="v:'+esc(p.voucher)+'">Ваучерт буцаах · '+esc(p.voucher)+' (төлсөн '+fmt(p.amount)+')</option>').join('')+'</select><label>Шалтгаан</label><input id="rw">'+custForm('r')+'<div id="rm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="rb">Болих</button><button class="pri" id="ro">Буцаалт хийх</button></div>');
+  $('rf').value=rfDefault(s);const goods=()=>{const x=$('mbox').querySelector('input[name="rk"]:checked');return !!x&&x.value==='goods'};
+  custBind('r',()=>{if(goods())return false;if(($('rf').value||'').startsWith('v:'))return false;try{return refundFor(s,st,take())>0}catch(e){return true}});
+  // 9.22: «Зөвхөн бараа — мөнгө буцаахгүй»: анхны (бэлэн биш) төлбөрийн хэлбэрээр хасна, данс асуухгүй, мөнгө шилжүүлэхгүй
+  $('mbox').querySelectorAll('input[name="rk"]').forEach(x=>x.onchange=()=>{const g=goods();$('rkH').classList.toggle('hide',!g);$('rfL').textContent=g?'Анхны төлбөрийн хэлбэр (тооцооноос хасна)':'Мөнгө буцаах хэлбэр';
+    if(g){const P=(s.payments||[]).filter(p=>p.form!=='Бэлнээр'&&p.form!=='Ваучер'&&(+p.amount||0)>0),b=P.find(p=>p.form==='Банкаар'&&BANKS.some(x=>x[0]===p.bank));if(b)$('rf').value='b'+BANKS.findIndex(x=>x[0]===b.bank);else if(P.some(p=>p.form==='Зээлээр')&&crP)$('rf').value='cr'}
+    else $('rf').value=rfDefault(s);const a=$('rAcc');if(a)a.classList.toggle('hide',g||!custBind.f.r())});
   const take=()=>{const t={};rows.forEach(r=>{const q=Math.floor(num($('mbox').querySelector('[data-r="'+r.i+'"]').value));if(q>0)t[r.i]=q});return t};
   const upd=()=>{const tk=take();$('rm').textContent=rows.some(r=>(tk[r.i]||0)>r.av)?'Боломжит тооноос их байна':'';$('rsum').textContent=fmt(refundFor(s,st,tk))};
   $('mbox').querySelectorAll('[data-r]').forEach(x=>x.oninput=upd);
@@ -1118,13 +1153,18 @@ function returnLines(s){
     const tot=refund?-refund:0;
     const why=$('rw').value.trim();if(!why)return $('rw').focus();
     const cust=custRead('r',m=>$('rm').textContent=m);if(!cust)return;
-    const pay=rfPay($('rf').value,s),form=pay.form+(pay.bank?' · '+pay.bank:pay.partner?' · '+pay.partner:pay.voucher?' · '+pay.voucher:'');
+    const G=goods(),pay=rfPay($('rf').value,s);
+    if(G){if(pay.form==='Бэлнээр'||pay.form==='Ваучер')return $('rm').textContent='«Зөвхөн бараа» — бэлэн/ваучераар биш, анхны банк (эсвэл зээл)-ийн хэлбэрийг сонгоно уу';
+      if(!(s.payments||[]).some(p=>p.form===pay.form&&(pay.form!=='Банкаар'||p.bank===pay.bank)&&(+p.amount||0)>0))return $('rm').textContent='Анхны баримтад ийм төлбөр алга — эх баримтын төлбөрийн хэлбэрийг сонгоно уу';
+      pay.noRefund=true}
+    const form=pay.form+(pay.bank?' · '+pay.bank:pay.partner?' · '+pay.partner:pay.voucher?' · '+pay.voucher:'')+(G?' · МӨНГӨ БУЦААХГҮЙ':'');
     if(pay.voucher&&!(fb.ready&&fb.user&&navigator.onLine))return $('rm').textContent='Ваучерт буцаахад интернэт шаардлагатай';
     const days=Math.floor((Date.now()-new Date(s.iso).getTime())/864e5),flags=[];
     if(days>cfg.returnDays)flags.push('хугацаа хэтэрсэн ('+days+' хоног)');
     if(-tot>cfg.returnLimit)flags.push('дүн босгоос их');
     if(cfg.returnAllReq&&!flags.length)flags.push('самбарын зөвшөөрөл');
-    const r={ref:s.id,refUid:s.uid,refStore:s.store,refDate:s.date,refTotal:s.total,lines,total:tot,qty,base,form,pay,reason:why,cust};
+    if(G)flags.push('мөнгө буцаахгүй (зөвхөн бараа)');
+    const r={ref:s.id,...(G?{noRefund:true}:{}),refUid:s.uid,refStore:s.store,refDate:s.date,refTotal:s.total,lines,total:tot,qty,base,form,pay,reason:why,cust};
     if(flags.length){
       if(fb.ready&&fb.user&&navigator.onLine){
         const rq={...r,uid:uuid(),status:'pending',created:now().toISOString(),store:S.user.store,storeName:STORES[S.user.store],reg:S.user.reg,cashier:S.user.name,flags};
@@ -1168,7 +1208,7 @@ function retFormHtml(s){const c=s.cust||{},L=(a,b)=>'<tr><td>'+a+'</td><td style
     '</table><br><table><tr><td>Үйлчлүүлэгчийн гарын үсэг:</td><td style="text-align:right">________</td></tr><tr><td>Кассчин: '+esc(s.cashier)+'</td><td style="text-align:right">________</td></tr><tr><td>Менежер: '+esc(s.approvedBy||'')+'</td><td style="text-align:right">________</td></tr></table>'}
 async function finishReturn(r,reqUid){
   const P=r.pay||{form:r.form},pre={uid:uuid()};
-  if(P.form==='Ваучер'&&P.voucher&&r.total<0){
+  if(P.form==='Ваучер'&&P.voucher&&r.total<0&&!P.noRefund){
     if(finishReturn.busy)return false;if(!(fb.ready&&fb.user&&navigator.onLine)){flash('Ваучерт буцаахад интернэт шаардлагатай');return false}
     finishReturn.busy=true;pre.id=peekNo();const info={uid:pre.uid,id:pre.id,ref:r.ref,refUid:r.refUid||null};
     try{await vchRefund(P.voucher,-r.total,info)}catch(e){finishReturn.busy=false;const m=$('rm');if(m)m.textContent='Ваучер: '+(e&&e.message||e);else flash('Ваучер: '+(e&&e.message||e));return false}

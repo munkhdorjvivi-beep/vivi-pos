@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.41">
+<meta name="vivi-ver" content="24.44">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -678,7 +678,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div style="margin-top:10px"><button id="pNew" class="btn pri">+ Шинэ урамшуулал</button></div>
   </div>
   <div class="card" style="margin-top:12px"><h2>🏷 Кассын 5% хөнгөлөлт — хэнд орохгүй</h2>
-    <div class="small" style="margin:-4px 0 8px">Кассчны «5%» товч энд сонгосон нийлүүлэгч, бүлгийн бараанд <b>орохгүй</b> (касс дээр «5% орохгүй» гэж харагдана). Урамшуулалтай бараанд 5% аль хэдийн ордоггүй — энэ нь урамшуулалгүй (ж: шинэ, хямдруулсан үнэтэй) бараанд зориулагдсан. Бүх кассад шууд үйлчилнэ (касс 9.20+).</div>
+    <div class="small" style="margin:-4px 0 8px">Кассчны «5%» товч энд сонгосон нийлүүлэгч, бүлгийн бараанд <b>орохгүй</b> (касс дээр «5% орохгүй» гэж харагдана). Урамшуулалтай бараанд 5% аль хэдийн ордоггүй — энэ нь урамшуулалгүй (ж: шинэ, хямдруулсан үнэтэй) бараанд зориулагдсан. Бүх кассад шууд үйлчилнэ (касс 9.21+).</div>
     <div id="d5Box"></div><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button id="d5Save" class="btn pri">Хадгалах</button><span id="d5Msg" class="small"></span></div>
   </div>
   <div class="card" style="margin-top:12px"><h2>📊 Урамшууллын үр дүн</h2>
@@ -2446,7 +2446,7 @@ function drawRetForms(){const f=$('rfFlt').value,my=SUMM;if(my&&!my.rawAll&&my.r
 $('rfFlt').onchange=drawRetForms;
 /* ==== POS → VIVI Kontrola: дансаар буцаах мөнгө (vivi-auto/fin.js илгээнэ, төлөвийг pos_fin-д бичнэ) ==== */
 let FIN={},FINCFG={};const FIN_START0='2026-11-19T00:00:00+08:00';
-const finAmt=s=>Math.round(-(s.payments||[]).filter(p=>p.form==='Банкаар'&&(+p.amount||0)<0).reduce((a,p)=>a+(+p.amount||0),0));
+const finAmt=s=>Math.round(-(s.payments||[]).filter(p=>p.form==='Банкаар'&&!p.noRefund&&(+p.amount||0)<0).reduce((a,p)=>a+(+p.amount||0),0));   // касс 9.22: «мөнгө буцаахгүй» шилжүүлэггүй
 function watchFin(){if(!can('req')&&!can('rcpt')&&!can('rep'))return;db.collection('pos_fin').onSnapshot(q=>{FIN={};q.docs.forEach(d=>FIN[d.id]=d.data());drawRetForms();try{drawReqHist()}catch(e){}},()=>{});
   db.collection('pos_config').doc('fin_bridge').onSnapshot(d=>{FINCFG=d.exists?d.data():{};{const L=[FINCFG.lastSync,FINCFG.lastRun].filter(Boolean).sort().pop();$('finInfo').textContent=L?'Kontrola гүүр: шууд · төлөв шалгасан '+lt(L):'Kontrola гүүр: хараахан ажиллаагүй'};drawRetForms()},()=>{})}
 function finSt(s){const a=finAmt(s);if(a<=0)return {t:''};const f=FIN[s.uid]||{},no=f.no?' · '+f.no:'',start=new Date(FINCFG.start||FIN_START0).toISOString();
@@ -3462,17 +3462,20 @@ function pState(p){const t=todayIso();if(!p.active)return ['Зогсоосон',
   // Ирээдүйд эхлэх «бусдыг зогсоох» урамшуулал байвал хэзээ түр зогсохыг урьдчилан харуулна
   const d=x=>x?x.slice(5).split('-').reverse().join('.'):'',nx=!p.solo&&promos.filter(q=>q!==p&&q.solo&&q.active&&q.start&&q.start>t&&(!q.end||q.end>=t)&&(!p.end||p.end>=q.start)).filter(q=>ov(q).length).sort((x,y)=>x.start<y.start?-1:1)[0];
   return ['Идэвхтэй'+(p.solo?' · бусдыг зогсоосон':'')+(nx?' · '+d(nx.start)+'–'+(nx.end?d(nx.end):'…')+' түр зогсоно'+(ov(nx)==='all'?'':' ('+stn(ov(nx))+')')+' («'+nx.name+'»)':''),'']}
-function pType(p){return p.type==='pair'?'1+1'+(p.samePct?' · ижил үнэ −'+p.samePct+'%':''):p.type==='gift'?(p.auto?'Бэлэг · автоматаар 0 ₮':'Бэлэг · кассчин сонгоно'):p.type==='plist'?'Үнийн жагсаалт · '+Object.keys(p.prices||{}).length+' бараа':p.type==='price'?'Тогтмол үнэ '+Number(p.price).toLocaleString('en-US').replace(/,/g,' ')+' ₮':p.type==='amount'?'−'+Number(p.amount).toLocaleString('en-US').replace(/,/g,' ')+' ₮':'−'+p.pct+'%'}
+function pType(p){return p.type==='pair'?'1+1'+(p.samePct?' · ижил үнэ −'+p.samePct+'%':''):p.type==='gift'?(p.auto?'Бэлэг · автоматаар 0 ₮':'Бэлэг · кассчин сонгоно')+(p.cond?' · нөхцөл: '+[(p.cond.sup||[]).join(', '),p.cond.name?'«'+p.cond.name+'»':'',p.cond.min?nfx(p.cond.min)+' ₮-өөс':''].filter(Boolean).join(' '):'')+(p.giftMax?' · баримтад '+p.giftMax+' ш':''):p.type==='plist'?'Үнийн жагсаалт · '+Object.keys(p.prices||{}).length+' бараа':p.type==='price'?'Тогтмол үнэ '+Number(p.price).toLocaleString('en-US').replace(/,/g,' ')+' ₮':p.type==='amount'?'−'+Number(p.amount).toLocaleString('en-US').replace(/,/g,' ')+' ₮':'−'+p.pct+'%'}
 function pScope(p){if(p.type==='plist')return Object.keys(p.prices||{}).length+' бараа (Excel)';const x=[],ag=p.age&&p.age.length?' · зөвхөн '+p.age.join(', '):'';if((p.excl||[]).length)x.push((p.excl||[]).length+' код');if((p.exSup||[]).length)x.push(p.exSup.join(', '));if(p.exOther)x.push('өөр урамшуулалтай бараа');const xs=x.length?' · үл хамаарах: '+x.join(', '):'';if(p.all)return 'Бүх бараа'+ag+xs;const a=[];if(p.suppliers.length)a.push('Нийлүүлэгч: '+p.suppliers.join(', '));if(p.groups.length)a.push('Бүлэг: '+p.groups.join(', '));if(p.codes.length)a.push(p.codes.length+' барааны код');if(p.mods&&p.mods.length)a.push(p.mods.length+' модель ('+p.mods.slice(0,4).join(', ')+(p.mods.length>4?'…':'')+')');return (a.join(' · ')||'—')+ag+xs}
-function d5Draw(){const b=$('d5Box');if(!b||b.dataset.dirty)return;const o=NO5||{},sup=o.sup||[],grp=o.grp||[];
+function d5Draw(){const b=$('d5Box');if(!b||b.dataset.dirty)return;const o=NO5||{},sup=o.sup||[],grp=o.grp||[],off=o.off||[],sts=o.stores||[],SK=Object.keys(STN);
   const sups=[...new Set([...(catLists.sups||[]),...sup])].filter(Boolean).sort((a,c)=>a.localeCompare(c)),grps=[...new Set([...(catLists.grps||[]),...grp])].filter(Boolean).sort((a,c)=>a.localeCompare(c,'mn'));
   const ck=(n,L,sel)=>'<div class="chk" style="max-height:180px;overflow:auto">'+L.map(x=>'<label><input type="checkbox" name="'+n+'" value="'+esc(x)+'"'+(sel.includes(x)?' checked':'')+'> '+esc(x)+'</label>').join('')+'</div>';
-  b.innerHTML='<div class="small" style="margin-top:4px"><b>Нийлүүлэгч</b> — 5% орохгүй</div>'+ck('d5s',sups,sup)+'<div class="small" style="margin-top:8px"><b>Барааны бүлэг</b> — 5% орохгүй</div>'+ck('d5g',grps,grp)+
+  const ckS=(n,sel)=>'<div class="chk">'+SK.map(k=>'<label><input type="checkbox" name="'+n+'" value="'+k+'"'+(sel.includes(k)?' checked':'')+'> '+esc(STN[k])+'</label>').join('')+'</div>';
+  b.innerHTML='<div class="small" style="margin-top:4px"><b>1. Дэлгүүр — 5% огт орохгүй</b> (тэр дэлгүүрийн касс дээр «5%» товч ажиллахгүй)</div>'+ckS('d5o',off)+
+    '<div class="small" style="margin-top:10px"><b>2. Нийлүүлэгч</b> — 5% орохгүй</div>'+ck('d5s',sups,sup)+'<div class="small" style="margin-top:8px"><b>3. Барааны бүлэг</b> — 5% орохгүй</div>'+ck('d5g',grps,grp)+
+    '<div class="small" style="margin-top:8px"><b>4. 2–3-ын хасалт аль дэлгүүрт үйлчлэх</b> (юу ч сонгоогүй = бүх дэлгүүрт)</div>'+ckS('d5t',sts)+
     (o.by?'<div class="small" style="margin-top:6px;color:var(--mut)">Сүүлд: '+esc(o.by)+' · '+esc(lt(o.at))+'</div>':'');
   b.onchange=()=>{b.dataset.dirty='1';$('d5Msg').textContent='Хадгалаагүй өөрчлөлт байна'};
   $('d5Save').disabled=!can('promo')}
-async function d5Save(){const b=$('d5Box'),g=n=>[...b.querySelectorAll('input[name="'+n+'"]:checked')].map(x=>x.value),v={sup:g('d5s'),grp:g('d5g'),by:auth.currentUser.email||'',at:new Date().toISOString()},before=NO5;
-  try{await db.collection('pos_config').doc('promos').set({no5:v},{merge:true});await auditCfg('disc5_cfg',{by:v.by,before,after:v}).catch(()=>{});delete b.dataset.dirty;NO5=v;d5Draw();$('d5Msg').innerHTML='<span class="chip">Хадгаллаа — '+(v.sup.length+v.grp.length?v.sup.concat(v.grp).join(', ')+' бараанд 5% орохгүй':'5% бүх урамшуулалгүй бараанд орно')+'</span>'}
+async function d5Save(){const b=$('d5Box'),g=n=>[...b.querySelectorAll('input[name="'+n+'"]:checked')].map(x=>x.value),v={off:g('d5o'),stores:g('d5t'),sup:g('d5s'),grp:g('d5g'),by:auth.currentUser.email||'',at:new Date().toISOString()},before=NO5;
+  try{await db.collection('pos_config').doc('promos').set({no5:v},{merge:true});await auditCfg('disc5_cfg',{by:v.by,before,after:v}).catch(()=>{});delete b.dataset.dirty;NO5=v;d5Draw();$('d5Msg').innerHTML='<span class="chip">Хадгаллаа — '+([v.off.length?'5% орохгүй дэлгүүр: '+v.off.map(k=>STN[k]||k).join(', '):'',v.sup.length+v.grp.length?v.sup.concat(v.grp).join(', ')+' бараанд 5% орохгүй'+(v.stores.length?' ('+v.stores.map(k=>STN[k]||k).join(', ')+')':' (бүх дэлгүүр)'):''].filter(Boolean).join(' · ')||'5% бүх дэлгүүрт, бүх урамшуулалгүй бараанд орно')+'</span>'}
   catch(e){$('d5Msg').innerHTML='<span class="hot">Хадгалсангүй: '+esc(e.code||e.message||e)+'</span>'}}
 function watchPromos(){db.collection('pos_config').doc('promos').onSnapshot(d=>{promos=d.exists&&Array.isArray(d.data().list)?d.data().list:[];NO5=(d.exists&&d.data().no5)||{};try{d5Draw()}catch(e){}drawPromos();try{prFill();calDraw()}catch(e){}},e=>{$('cPromo').innerHTML='<span class="hot">Алдаа: '+esc(e.code||e)+'</span>'})}
 function drawPromos(){$('cPromo').innerHTML=tbl(['Нэр','Төрөл','Хамрах бараа','Дэлгүүр','Хугацаа','Төлөв'],promos.map((p,i)=>{const s=pState(p);return '<tr class="pr" data-i="'+i+'"><td><b>'+esc(p.name)+'</b></td><td class="n">'+esc(pType(p))+'</td><td class="n small">'+esc(pScope(p))+'</td><td class="n small">'+(p.stores.length?p.stores.map(x=>STN[x]||x).join(', '):'Бүгд')+'</td><td class="n">'+(p.start||'…')+' → '+(p.end||'хугацаагүй')+'</td><td class="n"><span class="chip '+s[1]+'">'+s[0]+'</span></td></tr>'}))}
@@ -4337,7 +4340,13 @@ function editPromo(i){
   '<div id="e_pctw"><label class="f">Хөнгөлөлтийн хувь</label><input type="number" id="e_pct" value="'+(p.pct||'')+'"></div>'+
   '<div id="e_pricew"><label class="f">Шинэ үнэ, нэг ширхэг (₮)</label><input type="number" id="e_price" value="'+(p.price||'')+'"></div>'+
   '<div id="e_amtw"><label class="f">Хөнгөлөх дүн, нэг ширхэгт (₮)</label><input type="number" id="e_amt" value="'+(p.amount||'')+'"></div>'+
-  '<div id="e_autow"><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="e_auto" '+(p.auto?'checked':'')+'> Кассчин сонгохгүй — сагсанд автоматаар 0 ₮ болно</label><div class="small">Сонгоогүй үед бараа ердийн кассын үнээр орж, кассчин «Бэлэг болгох» товчоор 0 ₮ болгоно (бараа худалдаанд ч зарагдана).</div></div>'+
+  '<div id="e_autow"><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="e_auto" '+(p.auto?'checked':'')+'> Кассчин сонгохгүй — сагсанд автоматаар 0 ₮ болно</label>'+
+    '<div style="margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:8px"><b class="small">Нөхцөл (заавал биш)</b> — сагсанд эдгээр бараа <b>доод дүнгээс</b> дээш байвал л бэлэг 0 ₮ болно (ж: гацуур мод 100 000 ₮-өөс)'+
+    '<div class="frm" style="margin-top:6px"><div><label class="f">Нийлүүлэгч</label><select id="e_csup"><option value="">— бүх нийлүүлэгч —</option>'+[...new Set([...(catLists.sups||[]),...((p.cond&&p.cond.sup)||[])])].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(x=>'<option'+((p.cond&&(p.cond.sup||[])[0])===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
+    '<div><label class="f">Барааны нэрэнд агуулах үг</label><input id="e_cname" placeholder="Гацуур мод" value="'+esc((p.cond&&p.cond.name)||'')+'"></div>'+
+    '<div><label class="f">Доод дүн (₮)</label><input type="number" id="e_cmin" min="0" placeholder="100000" value="'+((p.cond&&p.cond.min)||'')+'"></div>'+
+    '<div><label class="f">Нэг баримтад бэлэг, хамгийн ихдээ (ш)</label><input type="number" id="e_gmax" min="0" placeholder="хязгааргүй" value="'+(p.giftMax||'')+'"></div></div>'+
+    '<div class="small">Нөхцөлийн бараа = сонгосон нийлүүлэгчийн, нэрэнд нь тэр үг орсон бараа (кассын үнээр). Бэлэг өөрөө тооцоонд орохгүй. Касс 9.24+.</div></div><div class="small">Сонгоогүй үед бараа ердийн кассын үнээр орж, кассчин «Бэлэг болгох» товчоор 0 ₮ болгоно (бараа худалдаанд ч зарагдана).</div></div>'+
   '<div id="e_samew"><label class="inl" style="margin-top:8px"><input type="checkbox" id="e_peq" '+(p.peq||i==null?'checked':'')+'> <b>Ижил үнэтэй бараа ч хос болно</b></label><div class="small" style="opacity:.75;margin-top:3px">Касс сагсны 1+1 барааг үнээр нь буурахаар эрэмбэлээд <b>дарааллаар хос болгоно (1+2, 3+4…), хос бүрийн хямд нь үнэгүй</b> (ижил үнэтэй бол нэг нь); сондгой бол сүүлчийн нь төлнө. Жишээ: 55 900, 55 900, 39 900, 39 900 → 95 800 төлнө. Тусдаа баримтаар хуваахтай ижил дүн. Кассчин сонгохгүй — автоматаар.</div>'+
   '<div id="e_samepw"><label class="f">Ижил үнэтэй 2+ ширхэгт хөнгөлөх хувь (0 = үгүй)</label><input type="number" id="e_same" value="'+p.samePct+'"></div></div>'+
   '<div><label class="f">Эхлэх огноо</label><input type="date" id="e_start" value="'+p.start+'"></div>'+
@@ -4407,7 +4416,7 @@ function editPromo(i){
   if(i!=null)$('e_del').onclick=async()=>{if($('e_del').dataset.ok!=='1'){$('e_del').dataset.ok='1';$('e_del').textContent='Дахин дарж баталгаажуулна уу';return}
     try{const L=promos.slice();const old=L.splice(i,1)[0];await save(L,'promo_delete',{by:auth.currentUser.email,promo:old});pClose()}catch(e){$('e_msg').textContent='Алдаа: '+(e.code||e)}};
   $('e_ok').onclick=async()=>{
-    const n={id:p.id,name:$('e_name').value.trim(),type:$('e_type').value,pct:0,samePct:0,all:$('e_all').checked,suppliers:chkd('sup'),groups:chkd('grp'),codes:[...new Set($('e_codes').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))],mods:[...new Set($('e_mods').value.split(/[\n,;]+/).map(x=>pmKey(x)).filter(Boolean))],start:$('e_start').value,end:$('e_noend').checked?'':$('e_end').value,stores:chkd('st'),active:$('e_act').checked,solo:$('e_solo').checked};if(n.type==='gift'&&$('e_auto').checked)n.auto=true;{const ag=chkd('age');if(ag.length&&ag.length<3)n.age=ag}
+    const n={id:p.id,name:$('e_name').value.trim(),type:$('e_type').value,pct:0,samePct:0,all:$('e_all').checked,suppliers:chkd('sup'),groups:chkd('grp'),codes:[...new Set($('e_codes').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))],mods:[...new Set($('e_mods').value.split(/[\n,;]+/).map(x=>pmKey(x)).filter(Boolean))],start:$('e_start').value,end:$('e_noend').checked?'':$('e_end').value,stores:chkd('st'),active:$('e_act').checked,solo:$('e_solo').checked};if(n.type==='gift'&&$('e_auto').checked)n.auto=true;if(n.type==='gift'){const cs=$('e_csup').value,cn=$('e_cname').value.trim(),cm=Math.max(0,Math.round(+$('e_cmin').value||0)),gm=Math.max(0,Math.round(+$('e_gmax').value||0));if(cs||cn||cm)n.cond={sup:cs?[cs]:[],name:cn,min:cm};if(gm)n.giftMax=gm}{const ag=chkd('age');if(ag.length&&ag.length<3)n.age=ag}
     if(n.type!=='gift'&&n.type!=='plist'){n.excl=[...new Set($('e_excl').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];n.exSup=chkd('xsup');n.exOther=$('e_exo').checked;if($('e_exad').checked){n.exAd=true;n.adGrp=$('e_adgrp').value.split(',').map(x=>x.trim()).filter(Boolean);if(!n.adGrp.length)n.adGrp=['Хувцас.'];n.kg=[...new Set([...catLists.grps,...(PCAT||[]).map(r=>r[6]).filter(Boolean)])].filter(g=>!n.adGrp.includes(g)&&!/^(sinsay|reserved|cropp|house|mohito|lpp)\b/i.test(g))}}
     const err=m=>{$('e_msg').textContent=m};
     if(!n.name)return err('Нэр оруулна уу');
