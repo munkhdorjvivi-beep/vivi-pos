@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.44">
+<meta name="vivi-ver" content="24.45">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -130,6 +130,10 @@ table.slg td{padding:5px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
 table.slg tr.gh td{background:#f3f5f8;font-weight:650;cursor:pointer;border-top:1px solid var(--line)}table.slg tr.gh.ret td{background:#fdf0f0}
 table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:pointer}table.slg tfoot td{position:sticky;bottom:0;background:var(--ink);color:#fff;font-weight:700;padding:7px 8px}
 .rcw table{width:100%;border-collapse:collapse;font-size:13px}.rcw th{background:var(--soft);font-size:11.5px;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.rcw td{padding:6px 8px;border-bottom:1px solid #eef0f3}.rcw td.n,.rcw th.n{text-align:right;white-space:nowrap}.rcw tfoot td{font-weight:700;background:var(--soft)}
+/* 24.45 урамшууллын жагсаалт — дэлгэцэнд багтаана */
+.ptbl{table-layout:fixed;width:100%}.ptbl .chip{overflow-wrap:normal;word-break:normal}.ptbl th,.ptbl td{white-space:normal!important;word-break:break-word;overflow-wrap:anywhere;vertical-align:top}
+.ptbl th:nth-child(1){width:17%}.ptbl th:nth-child(2){width:17%}.ptbl th:nth-child(3){width:30%}.ptbl th:nth-child(4){width:9%}.ptbl th:nth-child(5){width:11%}.ptbl th:nth-child(6){width:16%}
+@media (max-width:700px){.ptbl th:nth-child(3),.ptbl td:nth-child(3),.ptbl th:nth-child(4),.ptbl td:nth-child(4){display:none}.ptbl th:nth-child(1){width:30%}.ptbl th:nth-child(2){width:24%}.ptbl th:nth-child(5){width:21%}.ptbl th:nth-child(6){width:25%}.ptbl td{padding:8px 4px}.ptbl .chip{font-size:11px;padding:2px 6px}}
 </style>
 </head>
 <body>
@@ -3478,7 +3482,9 @@ async function d5Save(){const b=$('d5Box'),g=n=>[...b.querySelectorAll('input[na
   try{await db.collection('pos_config').doc('promos').set({no5:v},{merge:true});await auditCfg('disc5_cfg',{by:v.by,before,after:v}).catch(()=>{});delete b.dataset.dirty;NO5=v;d5Draw();$('d5Msg').innerHTML='<span class="chip">Хадгаллаа — '+([v.off.length?'5% орохгүй дэлгүүр: '+v.off.map(k=>STN[k]||k).join(', '):'',v.sup.length+v.grp.length?v.sup.concat(v.grp).join(', ')+' бараанд 5% орохгүй'+(v.stores.length?' ('+v.stores.map(k=>STN[k]||k).join(', ')+')':' (бүх дэлгүүр)'):''].filter(Boolean).join(' · ')||'5% бүх дэлгүүрт, бүх урамшуулалгүй бараанд орно')+'</span>'}
   catch(e){$('d5Msg').innerHTML='<span class="hot">Хадгалсангүй: '+esc(e.code||e.message||e)+'</span>'}}
 function watchPromos(){db.collection('pos_config').doc('promos').onSnapshot(d=>{promos=d.exists&&Array.isArray(d.data().list)?d.data().list:[];NO5=(d.exists&&d.data().no5)||{};try{d5Draw()}catch(e){}drawPromos();try{prFill();calDraw()}catch(e){}},e=>{$('cPromo').innerHTML='<span class="hot">Алдаа: '+esc(e.code||e)+'</span>'})}
-function drawPromos(){$('cPromo').innerHTML=tbl(['Нэр','Төрөл','Хамрах бараа','Дэлгүүр','Хугацаа','Төлөв'],promos.map((p,i)=>{const s=pState(p);return '<tr class="pr" data-i="'+i+'"><td><b>'+esc(p.name)+'</b></td><td class="n">'+esc(pType(p))+'</td><td class="n small">'+esc(pScope(p))+'</td><td class="n small">'+(p.stores.length?p.stores.map(x=>STN[x]||x).join(', '):'Бүгд')+'</td><td class="n">'+(p.start||'…')+' → '+(p.end||'хугацаагүй')+'</td><td class="n"><span class="chip '+s[1]+'">'+s[0]+'</span></td></tr>'}))}
+function drawPromos(){$('cPromo').innerHTML=tbl(['Нэр','Төрөл','Хамрах бараа','Дэлгүүр','Хугацаа','Төлөв'],promos.map((p,i)=>{const s=pState(p);return '<tr class="pr" data-i="'+i+'"><td><b>'+esc(p.name)+'</b></td><td>'+esc(pType(p))+'</td><td class="small">'+esc(pScope(p))+'</td><td class="small">'+(p.stores.length?p.stores.map(x=>STN[x]||x).join(', '):'Бүгд')+'</td><td class="small">'+(p.start||'…')+'<br>→ '+(p.end||'хугацаагүй')+'</td><td><span class="chip '+s[1]+'" style="white-space:normal;display:inline-block;line-height:1.3">'+s[0]+'</span></td></tr>'}));
+  // 24.45: дэлгэцэнд багтаана — урт текст мөрөнд ороож, хажуу тийш гүйлгэхгүй
+  const t=$('cPromo').querySelector('table');if(t)t.classList.add('ptbl')}
 $('cPromo').onclick=e=>{const tr=e.target.closest('tr[data-i]');if(tr)editPromo(+tr.dataset.i)};
 $('d5Save').onclick=d5Save;$('pNew').onclick=()=>editPromo(null);
 // ---- 🔍 Кассын урамшууллын тооцоог (computePromo) нэг бараанд яг адилхан давтаж, шалтгааныг харуулна ----
