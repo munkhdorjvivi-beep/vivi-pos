@@ -3150,14 +3150,18 @@ function lppSize(name,mc){const t=String(name||'').trim().split(/\s+/).filter(Bo
   for(const w of t){const u=w.toUpperCase().replace(/^INDEX-/,'');if(u.startsWith(mc+'-')){const r=u.slice(mc.length+1).replace(/-+$/,'');if(r&&SZ_RE.test(r))return r}}
   const last=(t[t.length-1]||'').replace(/^-+|-+$/g,'');if(t.length>1&&SZ_RE.test(last)&&!last.toUpperCase().includes(mo))return last.toUpperCase();
   for(let i=t.length-1;i>0;i--)if(/^(XXXS|XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|ONE|ONESIZE)$/i.test(t[i]))return t[i].toUpperCase();return ''}
-function lppName(name,mc){const mo=mc.split('-')[0],co=mc.split('-')[1];return String(name||'').split(/\s+/).filter(w=>{const u=w.toUpperCase().replace(/^INDEX-/,'');return u&&!u.includes(mo)&&u!==co&&u!==co+'-'}).join(' ')}
+function lppName(name,mc){const mo=mc.split('-')[0],co=mc.split('-')[1]||'#';return String(name||'').split(/\s+/).filter(w=>{const u=w.toUpperCase().replace(/^INDEX-/,'');return u&&!u.includes(mo)&&u!==co&&u!==co+'-'&&!/^(ХЭХ|ХЭМЖЭЭ|SIZE|РАЗМЕР)$/.test(u)}).join(' ')}
+/* өнгөний кодгүй LPP: загвар + нэрэн дэх өнгөний үг (хар, цэнхэр…) */
+const CLR_RE=/^(хар|цагаан|цэнхэр|хөх|улаан|ногоон|шар|ягаан|саарал|бор|хүрэн|бежин|беж|цайвар|нил|номин|мөнгө|алтан|алтлаг|шаргал|бараан|улбар|оранж|олон|холимог|алаг|тод|кофе|нимбэг|чирнэй|ягаавтар|хөхөвтөр|ногоовтор)/i;
+function lppClr(name){const w=String(name||'').toLowerCase().split(/\s+/).find(x=>CLR_RE.test(x));return w?w.replace(/[^а-яөүё]/gi,'').slice(0,12):''}
 function build(I){const set=Object.assign(defSet(),I.set||{}),t=I.today,items=I.items||{},PL=(I.plists||[]).filter(p=>p&&p.active);
   const PS=wPromos(I.promos,t),P=wPromoCtx(PS,t),minQ=Math.max(1,+set.minQty||1),G=new Map();
   (I.rows||[]).forEach(r=>{let [code,bc,name,base,price,sup,grp,model,size]=r;code=String(code);
     const x={code,bc:bc?String(bc):'',name,base,price,model:model||'',size:size||''},sp=spFor(PL,x,'ON',t);if(sp)price=sp.v;if(!(+price>0))return;const ik=imgKey(code,x.bc,name,model,sup,I.master,I.lppsku),lb=lppOf(code,x.bc,name,sup,I.master,I.lppsku);
     const c0=wClean(name,model,size),okey=wSlug(model||code)+'-'+fnv((model||code)+'|'+c0.name).slice(0,5);
-    const lk=set.lppGroup!==false&&lb&&MC_RE.test(ik)?ik:'';let c=c0,key=okey;
-    if(lk){const z=String(size||'').trim()||(I.lppsize&&(I.lppsize[x.bc]||I.lppsize[code]))||lppSize(name,lk);c=wClean(lppName(name,lk),'',z);c.size=z||c.size||'';key=wSlug(lk)+'-'+fnv('lpp|'+lk).slice(0,5)}
+    const lg=set.lppGroup!==false&&lb,lk=lg&&MC_RE.test(ik)?ik:lg&&MO_RE.test(ik)?ik:'';let c=c0,key=okey;
+    if(lk){const z=String(size||'').trim()||(I.lppsize&&(I.lppsize[x.bc]||I.lppsize[code]))||lppSize(name,lk);c=wClean(lppName(name,lk),'',z);c.size=z||c.size||'';
+      const gk=MC_RE.test(lk)?lk:lk+'~'+lppClr(name);key=wSlug(lk)+'-'+fnv('lpp|'+gk).slice(0,5)}
     let g=G.get(key);if(!g){g={m:key,mo:lk||String(model||code),n:c.name,b:c.brand,grp:grp||'',c:wCat(set,grp,name),sz:[],stock:0,kc:{}};if(lk){g.lk=1;g.ok=[];const lbr=(I.lppbrand&&I.lppbrand[lk])||(lb!=='LPP'?lb:'');if(lbr&&(!g.b||g.b==='VIVI'))g.b=lbr}G.set(key,g)}if(lk&&g.ok.length<40&&!g.ok.includes(okey))g.ok.push(okey);g.kc[ik]=(g.kc[ik]||0)+1;if(lb){g.ln=(g.ln||0)+1;if(lb!=='LPP')g.lb=lb}
     let q=I.stock.get(code)||0;if(q<minQ)q=0;g.stock+=q;
     const l={code,bc:x.bc,sup:sup||'',grp:grp||'',name,model:model||''},pm=[],pc=[],pl={};
