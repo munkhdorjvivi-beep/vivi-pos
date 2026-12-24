@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.45">
+<meta name="vivi-ver" content="24.46">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -912,7 +912,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div id="wImgNoM" class="small" style="margin-bottom:6px"></div><div id="wImgNo" class="scroll" style="max-height:60vh;overflow:auto"></div></div>
     <div class="card"><h2>📁 Хавтаснаас зураг оруулах (нэг удаа)</h2><div class="small">Таны скриптийн <b>images</b> хавтсыг (images/SINSAY/12 277GW-33X/1.jpg …) сонгоно. Хавтасны нэрийн сүүлийн үг = загвар-өнгө. Илгээхийн өмнө юу тохирсныг харуулна.</div>
       <label class="btn pri" style="cursor:pointer;margin-top:8px">📁 Хавтас сонгох<input type="file" id="wFold" webkitdirectory multiple hidden></label><div id="wFoldR" style="margin-top:6px"></div></div></div>
-  <div data-wsub="imgch" hidden><div class="card"><h2>🎨 Өнгө сонгох</h2><div class="small" style="margin-bottom:8px">Барааны кодонд өнгө байхгүй бөгөөд LPP-ийн хуудсанд хэд хэдэн өнгө байна — зөв өнгийг нэг дарж сонгоно, сервер тэр өнгийн зургуудыг татна.</div><div id="wImgCh"></div></div></div>
+  
 <div data-wsub="set" hidden><div class="card"><h2>🌐 Сайт руу нийтлэх</h2><div class="small" style="margin-bottom:8px">Сервер цаг тутам (20 минутад) автоматаар нийтэлнэ — үлдэгдэл, үнэ, урамшуулал, хүргэлтийн бүс. Тохиргоо, барааны засварыг шууд гаргах бол «Одоо нийтлэх».</div><div id="wPubS"></div><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn pri" id="wPub">Одоо нийтлэх</button><span id="wPubM" class="small"></span></div></div><div class="card"><h2>⚙ Вэб дэлгүүрийн тохиргоо</h2><div id="wSet"><div class="small">Ачаалж байна…</div></div><div class="small" style="margin-top:10px">Хүргэлтийн бүс, үнэ — «Касс, ажилтан → Хүргэлтийн төлбөр»-өөс (нэг газар).</div></div></div>
 </section>
 <section class="pnl" data-panel="users" hidden>
@@ -2507,7 +2507,7 @@ function drawTrips(){if(SUMM&&!SUMM.rawAll){const m=new Map();sumDays().filter(D
 const TAB_RED={rcpt:['rep','rcpt'],cash:['till','sh'],dep:['till','dep'],iss:['till','iss']};
 const TABK=[...document.querySelectorAll('#tabs [data-tab]')].map(b=>b.dataset.tab);
 /* ==== Дэд цэс: үндсэн цэс бүрийн доорх хуудсууд ==== */
-const SUBS={web:[['ord','🧾 Захиалга'],['hist','📜 Төлөвийн түүх'],['items','👗 Сайтын бараа'],['imgno','📷 Зураггүй'],['imgch','🎨 Өнгө сонгох'],['set','⚙ Нийтлэл, тохиргоо']],guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх',()=>can('ws.hist')],['cust','👥 Харилцагч',()=>can('ws.cust')],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('rcv_view')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>can('stock.diff')||can('stock.diffv')],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
+const SUBS={web:[['ord','🧾 Захиалга'],['hist','📜 Төлөвийн түүх'],['items','👗 Сайтын бараа'],['imgno','📷 Зураггүй'],['set','⚙ Нийтлэл, тохиргоо']],guide:[['gd','📜 Удирдамж'],['plan','📅 Төлөвлөгөө',()=>mkPlanView()],['vreq','🎫 Ваучерын хүсэлт',()=>vrCanReq()||vrCanDec()]],ws:[['sale','🛒 Борлуулах',()=>can('ws.sale')],['hist','📜 Түүх, нэхэмжлэх',()=>can('ws.hist')],['cust','👥 Харилцагч',()=>can('ws.cust')],['price','💲 Бөөний үнэ, тохиргоо',()=>can('ws.price')]],stock:[['bal','📦 Үлдэгдэл'],['age','⏳ Насжилт'],['in','⬇ Орлого'],['move','⇄ Шилжүүлэг'],['out','⬆ Зарлага'],['cnt','✓ Тооллого'],['lpp','🚚 Агуулах (LPP)',()=>can('wh')||can('whedit')],['rcv','📥 Хүлээн авалт (LPP, шилжүүлэг)',()=>can('rcv_view')||rcvAnyP()],['zinv','🗂 Тооллого (бүсээр)',()=>can('inv')||can('invadm')],['whset','⚙ LPP тохиргоо',()=>!!(ME&&ME.admin)],['diff','⚠ Зөрүү',()=>can('stock.diff')||can('stock.diffv')],['arc','🗂 Архив',()=>{const A=arcLocs();return !A||A.size>0}],['open','⚙ Эхний үлдэгдэл']],
   items:[['cat','📦 Бараа, үнэ'],['lbl','🏷 Шошго хэвлэх'],['sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)'],['cfix','💰 Өртөг засах',()=>can('items.cost')&&can('cost')],['kit','🎁 Багц / бэлэг',()=>can('items.kit')]],
   rep:[['sum','📊 Тойм'],['fc','📈 Өнөөдрийн таамаг'],['hour','⏱ Цагаар харьцуулах'],['acc','📋 Борлуулалтын жагсаалт'],['new','🆕 Шинэ ачааны борлуулалт',()=>can('rep.new')],['rcpt','🧾 Баримтууд'],['chk','✅ Баримт шалгах',()=>can('rep.chk')],['pl','💲 Шинэ үнийн үр дүн',()=>can('rep.pl')],['sup','🤝 Нийлүүлэгчийн борлуулалт',()=>can('rep.sup')&&can('cost')],['supcut','✂ Бууруулсан тооцоо',()=>can('rep.supcut')&&can('cost')],['hist','📥 Smart-ын түүх']],
   // 20.2: кассын хяналтын дэд цэсүүд «Касс, ажилтан» цэсэнд
@@ -3220,7 +3220,7 @@ function wBan(nw){const b=$('webBan');if(!b)return;if(!WOPEN.length){b.classList
 function wDeep(){const id=WDEEP;const o=WORDS.find(x=>x.id===id)||WOPEN.find(x=>x.id===id);if(o){WDEEP='';wOrdOpen(id);return}
   db.collection('web_orders').doc(id).get().then(d=>{if(!d.exists||WDEEP!==id)return;WDEEP='';const x=d.data();WORDS=WORDS.filter(y=>y.id!==x.id).concat([x]);wOrdOpen(id)}).catch(()=>{})}
 function wbSub(k){document.querySelectorAll('section[data-panel="web"] [data-wsub]').forEach(c=>c.hidden=c.dataset.wsub!==k);try{localStorage.setItem('vivipanel_sub_web',k)}catch(e){}subMark('web',k);
-  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno')wImgNoShow();if(k==='imgch'){wImgChDraw();if(!WBUILT)wBuild().then(B=>{WBUILT=B;wImgChDraw()}).catch(()=>{})}if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
+  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno')wImgNoShow();if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
 
 /* ---------- каталог (самбарт харах — сервертэй ижил цөм, ижил өгөгдөл) ---------- */
 async function wBuild(){const R=await WIN.inputs(db);const B=WCORE.build(R.I);B.items=R.I.items;B.imgs=R.I.imgs||{};B.stockAsOf=R.stockAsOf;return B}
@@ -3332,12 +3332,11 @@ const wImgPath=u=>{const m=String(u||'').match(/\/o\/([^?]+)/);return m?decodeUR
 const wImgMax=()=>Math.min(8,Math.max(1,+(WSET&&WSET.imgMaxPhotos)||4));
 async function wStorage(){if(!firebase.storage)await loadScript('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-storage-compat.js');return firebase.storage()}
 function wImgListen(){
-  db.collection('pos_web_img').where('status','==','choose').onSnapshot(s=>{WIMGCH=s.docs.map(d=>d.data());badge('web','imgch',WIMGCH.length);if(WIMG)WIMGCH.forEach(x=>WIMG[x.key]=x);if(CURTAB==='web')wImgChDraw()},()=>{});
   db.collection('pos_web').doc('imgrun').onSnapshot(d=>{WIMGRUN=d.exists?d.data():null;wImgRunDraw();if(WIMGRUN&&WIMGRUN.need!=null&&!(WBUILT&&WIMG))badge('web','imgno',WIMGRUN.need)},()=>{})}
 async function wImgLoad(){const m={};try{(await db.collection('pos_web_img').get()).docs.forEach(d=>m[d.id]=d.data())}catch(e){console.warn('pos_web_img',e)}WIMG=m;return m}
 // загварын зураг: гараар оруулсан холбоос (pos_web_items.img) давуу, эс бөгөөс түлхүүрийн зураг
 function wImgsOf(g){const o=WITEMS[g.m]||{};if(o.img&&o.img.length)return {u:o.img,custom:true};const d=WIMG&&WIMG[g.ik];const u=(d&&d.status==='ok'&&d.urls&&d.urls.length)?d.urls:((WBUILT&&WBUILT.imgs&&WBUILT.imgs[g.ik])||[]);return {u,custom:false}}
-function wImgSt(g){const I=wImgsOf(g);if(I.u.length)return I.u.length+' зураг'+(I.custom?' (холбоос)':'');const d=WIMG&&WIMG[g.ik];return !d?'Зураггүй':d.status==='choose'?'Сонгох':d.status==='notfound'?'Олдсонгүй':d.status==='error'?'Алдаа':'Зураггүй'}
+function wImgSt(g){const I=wImgsOf(g);if(I.u.length)return I.u.length+' зураг'+(I.custom?' (холбоос)':'');const d=WIMG&&WIMG[g.ik];return !d?(/^[0-9A-Z]{4,6}-[0-9A-Z]{2,3}$/.test(g.ik)||!g.lpp?'Зураггүй':'Өнгөний кодгүй'):d.status==='nocolor'?'Өнгөний кодгүй':d.status==='notfound'?'Олдсонгүй':d.status==='error'?'Алдаа':'Зураггүй'}
 let wPubT=null;function wPubSoon(){clearTimeout(wPubT);wPubT=setTimeout(()=>db.collection('pos_web').doc('pub').set({req:true,reqBy:(auth.currentUser.email||'')+' (зураг)',reqAt:new Date().toISOString()},{merge:true}).catch(()=>{}),15000)}
 // түлхүүрийн зургийг хадгалах (захиалга, устгах, нэмэх) + индекс
 async function wImgSave(key,urls,extra){const by=auth.currentUser.email||'',at=new Date().toISOString(),prev=(WIMG&&WIMG[key])||{};
@@ -3356,12 +3355,11 @@ async function wImgDelFiles(urls){if(!urls.length)return;try{const st=await wSto
 /* ---------- барааны цонхны зургийн хэсэг ---------- */
 function wImgSec(g){const box=$('we_img');if(!box)return;const key=g.ik,d=(WIMG&&WIMG[key])||null,I=wImgsOf(g),own=(d&&d.status==='ok'&&d.urls)||((WBUILT.imgs||{})[key])||[],rq=WIMGREQ[key];
   const th=(u,i,ed)=>'<div style="position:relative;display:inline-block;margin:0 6px 6px 0"><img src="'+esc(u)+'" loading="lazy" style="height:110px;border-radius:8px;border:1px solid var(--line);display:block">'+(ed?'<div style="display:flex;gap:2px;justify-content:center;margin-top:2px">'+(i?'<button class="btn" style="min-height:24px;padding:0 6px" data-wim="l" data-i="'+i+'">←</button>':'')+(i<own.length-1?'<button class="btn" style="min-height:24px;padding:0 6px" data-wim="r" data-i="'+i+'">→</button>':'')+'<button class="btn" style="min-height:24px;padding:0 6px;color:var(--red)" data-wim="x" data-i="'+i+'">✕</button></div>':'')+'</div>';
-  box.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>📷 Зураг</b> <span class="small">түлхүүр <span class="mono">'+esc(key)+'</span>'+(d?' · '+esc({ok:'олдсон',notfound:'олдоогүй ('+(d.tries||0)+' удаа)',choose:'өнгө сонгох',error:'алдаа',empty:'устгасан'}[d.status]||d.status)+(d.src?' · '+esc({auto:'LPP сайтаас',folder:'хавтаснаас',phone:'утаснаас'}[d.src]||d.src):''):'')+'</span></div>'+
+  box.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>📷 Зураг</b> <span class="small">түлхүүр <span class="mono">'+esc(key)+'</span>'+(d?' · '+esc({ok:'олдсон',notfound:'олдоогүй ('+(d.tries||0)+' удаа)',nocolor:'өнгөний кодгүй — автоматаар хайхгүй, утас/хавтаснаас нэмнэ',choose:'өнгөний кодгүй',error:'алдаа',empty:'устгасан'}[d.status]||d.status)+(d.src?' · '+esc({auto:'LPP сайтаас'+(d.method==='recsio'?' (Recsio)':'')+(d.country?' · '+d.country:''),folder:'хавтаснаас',phone:'утаснаас'}[d.src]||d.src):''):'')+'</span></div>'+
     (I.custom?'<div class="small" style="margin:4px 0">Доорх «Зургийн холбоос» талбарт холбоос байгаа тул сайт тэдгээрийг харуулна (хоосолбол энэ зургууд гарна).</div>':'')+
     '<div style="margin-top:6px">'+(own.length?own.map((u,i)=>th(u,i,true)).join(''):'<span class="small">Зураг алга.</span>')+'</div>'+
-    (d&&d.status==='choose'&&d.cand?'<div style="margin:6px 0;padding:8px;border-radius:8px;background:#fff4d6"><b>Аль өнгө вэ?</b> <span class="small">энэ бараа ямар өнгөтэйг дарж сонгоно</span><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">'+Object.entries(d.cand).map(([c,us])=>'<button class="btn" data-wcol="'+esc(c)+'" style="padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px">'+(us||[]).slice(0,2).map(u=>'<img src="'+esc(u)+'" loading="lazy" style="height:80px;border-radius:6px">').join('')+'<span class="mono">'+esc(c)+'</span></button>').join('')+'</div></div>':'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="btn pri" style="cursor:pointer">📷 Утаснаас зураг нэмэх<input type="file" id="we_ph" accept="image/*" capture="environment" multiple hidden></label>'+
-    (g.lpp?'<button class="btn" id="we_rs"'+(rq?' disabled':'')+'>🔄 Дахин хайх (LPP сайтаас)</button>':'')+'<span id="we_im" class="small">'+(rq?'⏳ Сервер хайж байна…':'')+'</span></div>';
+    (g.lpp&&/^[0-9A-Z]{4,6}-[0-9A-Z]{2,3}$/.test(key)?'<button class="btn" id="we_rs"'+(rq?' disabled':'')+'>🔄 Дахин хайх (LPP сайтаас)</button>':'')+'<span id="we_im" class="small">'+(rq?'⏳ Сервер хайж байна…':'')+'</span></div>';
   const save=async(urls,ex)=>{try{await wImgSave(key,urls,ex);wImgSec(g);wDrawItemsSoft()}catch(e){$('we_im').innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}};
   box.querySelectorAll('[data-wim]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.i,u=own.slice();
     if(b.dataset.wim==='x'){if(!confirm('Энэ зургийг устгах уу?'))return;const [x]=u.splice(i,1);await save(u);wImgDelFiles([x])}
@@ -3370,26 +3368,26 @@ function wImgSec(g){const box=$('we_img');if(!box)return;const key=g.ik,d=(WIMG&
     try{m.textContent='Илгээж байна…';const nu=await wImgUp(key,fs,(i,n)=>m.textContent='Илгээж байна '+i+'/'+n+'…');await save(own.concat(nu).slice(0,8),{src:own.length?(d&&d.src)||'phone':'phone',brand:(d&&d.brand)||String(g.b||'').toUpperCase()})}
     catch(er){m.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}};
   if($('we_rs'))$('we_rs').onclick=()=>wImgReq(key,String(g.b||'').toUpperCase(),null,()=>wImgSec(g));
-  box.querySelectorAll('[data-wcol]').forEach(b=>b.onclick=()=>wImgReq(key,(d&&d.brand)||String(g.b||'').toUpperCase(),b.dataset.wcol,()=>wImgSec(g)))}
+}
 // серверт нэг түлхүүрийн хайлт (Cloud Function webImgReq); дуусахыг хүлээж, шинэчилнэ
 async function wImgReq(key,brand,color,after){if(WIMGREQ[key])return;
   try{const ref=db.collection('pos_web_imgreq').doc(key);await ref.set({req:true,key,brand,color:color||null,by:auth.currentUser.email||'',at:new Date().toISOString()});
     WIMGREQ[key]=ref.onSnapshot(async s=>{const x=s.exists?s.data():null;if(!x||x.req)return;WIMGREQ[key]();delete WIMGREQ[key];
       const d=await db.collection('pos_web_img').doc(key).get();if(WIMG&&d.exists)WIMG[key]=d.data();if(d.exists&&d.data().status==='ok'&&WBUILT){WBUILT.imgs=WBUILT.imgs||{};WBUILT.imgs[key]=d.data().urls;wPubSoon()}
-      if(after)after();wImgChDraw();wDrawItemsSoft();if($('we_im'))$('we_im').innerHTML=x.res==='ok'?'<span class="chip">✓ '+(x.n||0)+' зураг олдлоо</span>':x.res==='choose'?'Хэд хэдэн өнгө байна — доороос сонгоно уу':x.res==='notfound'?'<span class="hot">LPP-ийн сайтаас олдсонгүй — утаснаас зураг нэмнэ үү</span>':'<span class="hot">Алдаа: '+esc(x.err||'')+'</span>'},()=>{});
+      if(after)after();wImgChDraw();wDrawItemsSoft();if($('we_im'))$('we_im').innerHTML=x.res==='ok'?'<span class="chip">✓ '+(x.n||0)+' зураг олдлоо</span>':x.res==='nocolor'?'Өнгөний кодгүй — утаснаас зураг нэмнэ үү':x.res==='notfound'?'<span class="hot">LPP-ийн сайтаас олдсонгүй — утаснаас зураг нэмнэ үү</span>':'<span class="hot">Алдаа: '+esc(x.err||'')+'</span>'},()=>{});
     if(after)after();setTimeout(()=>{if(WIMGREQ[key]){WIMGREQ[key]();delete WIMGREQ[key];if($('we_im'))$('we_im').innerHTML='<span class="hot">Сервер хариу өгөөгүй — Cloud Function (webImgReq) суулгасан эсэхийг шалгана уу</span>'}},180e3)}
   catch(e){alert('Алдаа: '+(e.code||e.message||e))}}
 let wDIS=null;function wDrawItemsSoft(){clearTimeout(wDIS);wDIS=setTimeout(()=>{try{wDrawItems();wImgNoDraw()}catch(e){}},300)}
 
 /* ---------- 📷 Зураггүй (дэд цэс) ---------- */
 function wImgRunDraw(){const e=$('wImgRun');if(!e)return;const r=WIMGRUN;
-  e.innerHTML=!r?'Шөнийн хайлт хараахан ажиллаагүй.':r.req?'⏳ Ажиллаж байна…':(r.err?'<span class="hot">Алдаа: '+esc(r.err)+'</span> · ':'')+(r.checked!=null?'Сүүлд: <b>'+esc(lt(r.at))+'</b> · нэр дэвшигч '+nfx(r.cand||0)+' · шалгасан '+nfx(r.checked)+' · <b>олдсон '+nfx(r.ok||0)+'</b> · олдоогүй '+nfx(r.notfound||0)+' · өнгө сонгох '+nfx(r.choose||0)+' · алдаа '+nfx(r.error||0)+(r.left?' · дараагийн шөнө үргэлжлэх '+nfx(r.left):'')+(r.sec!=null?' · '+r.sec+' сек':''):'')}
+  e.innerHTML=!r?'Шөнийн хайлт хараахан ажиллаагүй.':r.req?'⏳ Ажиллаж байна…':(r.err?'<span class="hot">Алдаа: '+esc(r.err)+'</span> · ':'')+(r.checked!=null?'Сүүлд: <b>'+esc(lt(r.at))+'</b> · нэр дэвшигч '+nfx(r.cand||0)+' · шалгасан '+nfx(r.checked)+' · <b>олдсон '+nfx(r.ok||0)+'</b> · олдоогүй '+nfx(r.notfound||0)+(r.nocolor?' · өнгөний кодгүй '+nfx(r.nocolor):'')+' · алдаа '+nfx(r.error||0)+(r.html||r.recsio?' · арга: HTML '+nfx(r.html||0)+(r.recsio?', Recsio '+nfx(r.recsio):''):'')+(r.left?' · дараагийн шөнө үргэлжлэх '+nfx(r.left):'')+(r.sec!=null?' · '+r.sec+' сек':''):'')}
 async function wImgNoShow(){const e=$('wImgNo');if(!WBUILT){e.innerHTML='<div class="small">Барааны жагсаалт бэлтгэж байна…</div>';try{WBUILT=await wBuild()}catch(er){e.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>';return}}
   if(!WIMG){e.innerHTML='<div class="small">Зургийн төлөв ачаалж байна…</div>';await wImgLoad()}wImgNoDraw()}
 function wImgNoDraw(){const e=$('wImgNo');if(!e||!WBUILT||!WIMG)return;const L=WBUILT.all.filter(g=>g.web&&g.stock>0&&!wImgsOf(g).u.length);
-  badge('web','imgno',L.filter(g=>!g.lpp||['notfound','choose'].includes((WIMG[g.ik]||{}).status)).length);
+  badge('web','imgno',L.length);
   const rows=L.map(g=>{const d=WIMG[g.ik]||{};const r=[g.mo,g.n,g.b,g.ik,g.lpp?'LPP':'бусад',g.stock,wImgSt(g),d.tries||0,d.lastTry?lt(d.lastTry):''];r.id=g.m;return r});
-  $('wImgNoM').innerHTML='Сайтад гарч буй, үлдэгдэлтэй, <b>зураггүй '+nfx(L.length)+'</b> загвар. LPP-ийнхийг сервер шөнө бүр хайна (улаан тоонд орохгүй); улаан тоо = хүн оролцох шаардлагатай: LPP биш (Хятад, DATOY, бичиг хэрэг) эсвэл LPP-ээс олдоогүй — мөр дээр дарж утаснаас зураг нэмнэ.';
+  $('wImgNoM').innerHTML='Сайтад гарч буй, үлдэгдэлтэй, <b>зураггүй '+nfx(L.length)+'</b> загвар. Өнгөний кодтой LPP загварыг сервер шөнө бүр хайна; «Өнгөний кодгүй», «Олдсонгүй», LPP биш (Хятад, DATOY, бичиг хэрэг) бараанд мөр дээр дарж утаснаас эсвэл хавтаснаас зураг нэмнэ.';
   xtable('wImgNo','webimgno',['Модель','Нэр','Брэнд','Түлхүүр','Төрөл','Үлдэгдэл','Төлөв','Хайсан удаа','Сүүлд хайсан'],rows,{noSum:[7],rowAttr:x=>' data-wid="'+esc(x.id)+'" style="cursor:pointer"'})}
 
 /* ---------- 🎨 Өнгө сонгох (дэд цэс) ---------- */
