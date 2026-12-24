@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.51">
+<meta name="vivi-ver" content="24.52">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3293,8 +3293,9 @@ function wDrawSet(){const e=$('wSet');if(!e||!WSET)return;const G=WCORE.WGRP_DEF
     '<label class="inl" style="margin-top:6px">«Шинээр ирсэн» гэж харуулах хоног <input type="number" min="1" id="wNewD" class="inp" style="width:70px" value="'+(+WSET.newDays||21)+'"></label><br>'+
     '<label class="inl" style="margin-top:6px"><input type="checkbox" id="wAuto"'+(WSET.auto!==false?' checked':'')+'> Серверээс цаг тутам автоматаар нийтлэх (үлдэгдэл, үнэ, урамшуулал) — хэн ч нэвтрээгүй байсан ч</label>'+
     '<h3 style="margin:16px 0 6px">4. Барааны зураг (LPP сайтаас автоматаар)</h3>'+
-    '<label class="inl"><input type="checkbox" id="wImgAuto"'+(WSET.imgAuto!==false?' checked':'')+'> Шөнө бүр (02:00) зураггүй LPP барааны зургийг хайх</label><br>'+
-    '<label class="inl" style="margin-top:6px">Нэг шөнө хамгийн ихдээ <input type="number" min="1" id="wImgN" class="inp" style="width:80px" value="'+(+WSET.imgMaxPerNight||400)+'"> загвар</label><br>'+
+    '<label class="inl"><input type="checkbox" id="wImgAuto"'+(WSET.imgAuto!==false?' checked':'')+'> Шөнө бүр зураггүй LPP барааны зургийг хайх</label><br>'+
+    '<label class="inl" style="margin-top:6px">Шөнийн цаг: <input type="number" min="0" max="23" id="wImgNf" class="inp" style="width:60px" value="'+(WSET.imgNightFrom!=null?+WSET.imgNightFrom:1)+'"> цагаас <input type="number" min="1" max="24" id="wImgNt" class="inp" style="width:60px" value="'+(WSET.imgNightTo!=null?+WSET.imgNightTo:7)+'"> цаг хүртэл — жагсаалт дуустал 10 минут тутам үргэлжлүүлнэ</label><br>'+
+    '<label class="inl" style="margin-top:6px">Нэг ажиллагаанд хамгийн ихдээ <input type="number" min="1" id="wImgN" class="inp" style="width:80px" value="'+(+WSET.imgMaxPerNight||400)+'"> загвар <span class="small">(нэг ажиллагаа ≤25 мин ≈ 140 загвар)</span></label><br>'+
     '<label class="inl" style="margin-top:6px">Олдоогүйг дахин хайх хоног <input type="number" min="0" id="wImgD" class="inp" style="width:70px" value="'+(WSET.imgRetryDays!=null?+WSET.imgRetryDays:7)+'"> · хамгийн ихдээ <input type="number" min="1" id="wImgT" class="inp" style="width:60px" value="'+(+WSET.imgMaxTries||4)+'"> удаа</label><br>'+
     '<label class="inl" style="margin-top:6px">Загвар бүрт зураг <input type="number" min="1" max="8" id="wImgP" class="inp" style="width:60px" value="'+(+WSET.imgMaxPhotos||4)+'"></label><br>'+
     '<label style="margin-top:6px;display:block" class="small">Хайх улсууд (дарааллаар, хэл/улс)</label><input id="wImgC" class="inp" value="'+esc(WSET.imgCountries||'pl/pl, ua/uk, ro/ro, bg/bg, hu/hu, cs/cz, sk/sk, lt/lt, lv/lv, et/ee, de/de')+'">'+
@@ -3302,7 +3303,7 @@ function wDrawSet(){const e=$('wSet');if(!e||!WSET)return;const G=WCORE.WGRP_DEF
   $('wSetSave').onclick=async()=>{const grp={};e.querySelectorAll('[data-wgrp]').forEach(s=>{grp[s.dataset.wgrp]=s.value});
     const locs=[...e.querySelectorAll('[data-wloc]:checked')].map(x=>x.dataset.wloc);if(!locs.length)return $('wSetM').textContent='Дор хаяж нэг байршил сонгоно уу';
     const v={grp,locs,showOld:$('wShowOld').checked,minQty:Math.max(1,Math.round(+$('wMinQ').value||1)),newDays:Math.max(1,Math.round(+$('wNewD').value||21)),auto:$('wAuto').checked,
-      imgAuto:$('wImgAuto').checked,imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),by:auth.currentUser.email||'',at:new Date().toISOString()};
+      imgAuto:$('wImgAuto').checked,imgNightFrom:Math.min(23,Math.max(0,Math.round(+$('wImgNf').value||0))),imgNightTo:Math.min(24,Math.max(1,Math.round(+$('wImgNt').value||7))),imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),by:auth.currentUser.email||'',at:new Date().toISOString()};
     try{await db.collection('pos_web').doc('settings').set(v);await auditCfg('web_settings',{by:v.by,locs,minQty:v.minQty,newDays:v.newDays,auto:v.auto});$('wSetM').textContent='Хадгаллаа. Сайтад тусгахын тулд «Одоо нийтлэх» дарна уу (эсвэл дараагийн цагийн нийтлэлтээр).';WBUILT=null}catch(er){$('wSetM').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er)+'</span>'}}}
 
 async function wBuildShow(){const e=$('wItems');e.innerHTML='<div class="small">Барааны жагсаалт бэлтгэж байна…</div>';
