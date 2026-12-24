@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.48">
+<meta name="vivi-ver" content="24.50">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -829,7 +829,8 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div class="small" style="margin-bottom:6px">Дараалал: маркетинг хүсэлт гаргана → <b>захирал батална</b> (эсвэл «✅ Ваучерын хүсэлт батлах» эрхтэй хүн) → нягтлан «Нээх» дарж ваучерын кодуудыг оруулна (гараар, сканнераар, Excel) — ваучер бүртгэгдэж, маркетингт кодууд очно. Аль ч шатанд шалтгаантай татгалзана. Хэн, хэзээ баталсан нь «Бүгдийг (архив)»-т, Excel-д.</div><div class="scroll" id="vrDecT" style="max-height:360px;overflow:auto"></div></div>
   <div class="card" style="margin-bottom:12px"><h2>1. Ваучер бүртгэх (заавал биш)</h2>
     <div class="small" style="margin:-4px 0 8px">Касс дээр бүртгэлгүй ваучер ирэхэд кассчин ваучер дээрх <b>код, дүн, хугацааг</b> оруулж өөрөө бүртгэнэ. Хэвлэсэн ваучеруудаа урьдчилан энд бүртгэвэл кассчин зөвхөн код оруулна (дүнг буруу бичих эрсдэлгүй).</div>
-    <div class="frm"><div><label class="f">Ваучерын код *</label><input id="vcCode" class="inp" autocomplete="off"></div><div><label class="f">Дүн (₮) *</label><input id="vcFace" class="inp" inputmode="numeric" placeholder="100000"></div>
+    <div id="vsBox" style="margin:0 0 10px;padding:8px 10px;background:var(--soft);border-radius:10px"></div>
+    <div class="frm"><div><label class="f">Ваучерын код (хоосон бол автоматаар)</label><input id="vcCode" class="inp" autocomplete="off"></div><div><label class="f">Тоо ширхэг (автомат дугаартай)</label><input id="vcQty" class="inp" inputmode="numeric" value="1"></div><div><label class="f">Дүн (₮) *</label><input id="vcFace" class="inp" inputmode="numeric" placeholder="100000"></div>
     <div><label class="f">Хүчинтэй хугацаа (хүртэл) *</label><input id="vcExp" type="date" class="inp"></div><div><label class="f">Тайлбар (хэнд өгсөн, зарсан эсэх…)</label><input id="vcNote" class="inp"></div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px"><button id="vcAdd" class="btn pri">Бүртгэх</button>
       <span class="small">эсвэл Excel-ээр олноор (баганын нэр: «Код», «Дүн», «Хугацаа»):</span><input type="file" id="vcFile" accept=".xlsx,.xls,.csv"></div>
@@ -850,6 +851,10 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
 <div id="tillMain" style="display:contents">
   <div class="card" style="grid-column:1/-1"><h2>Кассууд (компьютер) — нэр, касс №</h2><div class="small" style="margin:-4px 0 8px">Тохируулах шаардлагагүй: компьютер бүр үүлэнд холбогдоход дэлгүүртээ чөлөөтэй касс №-ийг өөрөө авч, энд гарч ирнэ (баримтын дугаар давхардахгүйн тулд). Хүсвэл нэр өгч болно. Кассчин нь нэрээрээ нэвтэрдэг — баримт бүрт кассчны нэр бичигдэнэ.</div><div id="devBan" class="hide" style="background:#fdecec;border:1px solid #f3b9b9;color:#8a1c1c;border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13.5px"></div><div class="scroll" id="cDevs"></div></div>
   <div class="card"><h2>Явуулын касс — одоогийн аян (байршил)</h2><div class="small">Явуулын касс (YV) хаана, ямар аянд борлуулж байгааг энд бичнэ. Касс бүх баримтад энэ нэрийг тэмдэглэж, тайланд аян бүрээр тусад нь харагдана. Аян дуусахад «Аян дуусгах» дарна.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><input id="trN" class="inp" placeholder="Жишээ: Дархан 2026-12" style="flex:1;min-width:220px"><button id="trSave" class="btn pri">Хадгалах</button><button id="trEnd" class="btn">Аян дуусгах</button></div><div id="trMsg" class="small" style="margin-top:6px"></div></div>
+  <div class="card"><h2>⚠ Давхар баримт (ижил сагсыг дахин бичих)</h2><div class="small">Касс дээр шинэ сагс тухайн кассын өмнөх баримттай бараа, дүнгээрээ яг адилхан, доорх хугацааны дотор байвал кассчинд сануулна. Кассчин «Тийм, шинэ худалдан авагч» эсвэл «Болих» сонгоно — сонголт нь доорх тайланд харагдана.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="inl"><input type="checkbox" id="dcOn"> Сануулга идэвхтэй</label><label class="small">Хугацаа (секунд)<input id="dcSec" class="inp" inputmode="numeric" style="width:90px"></label><button id="dcSave" class="btn pri">Хадгалах</button><span id="dcMsg" class="small"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;padding:8px 10px;background:var(--soft);border-radius:10px"><b class="small">Тайлан:</b><input type="date" id="dcA" class="inp" style="width:auto">→<input type="date" id="dcB" class="inp" style="width:auto"><button id="dcGo" class="btn pri">Харах</button><label class="small">Хоорондын хугацаа ≤<input id="dcMax" class="inp" inputmode="numeric" style="width:70px" value="600"> сек</label><button id="dcXl" class="btn">⬇ Excel</button><span id="dcN" class="small"></span></div>
+    <div class="scroll" id="dcT" style="max-height:420px;overflow:auto;margin-top:8px"></div></div>
   <div class="grid">
   <div class="card"><h2>Ажилтнууд, ПИН (бүх кассад)</h2><div class="scroll" id="cUsers"></div><div style="margin-top:10px"><button id="uNew" class="btn pri">+ Шинэ ажилтан</button></div></div>
   <div class="card"><h2>Буцаалтын тохиргоо</h2>
@@ -2477,7 +2482,29 @@ $('cRetF').addEventListener('click',async e=>{const b=e.target.closest('[data-ch
 
 /* ==== Явуулын касс: одоогийн аян — pos_config/trip {name, at, by} ==== */
 let PTRIP='';
-function watchTrip(){db.collection('pos_config').doc('trip').onSnapshot(d=>{PTRIP=d.exists?String(d.data().name||'').trim():'';const x=d.exists?d.data():{};
+
+/* ==== ⚠ Давхар баримт (9.25 касс + 24.50 самбар) — pos_config/dupchk {on, sec, at, by} ==== */
+let DUPC={};
+function dcWatch(){if(!$('dcOn')||dcWatch.on)return;dcWatch.on=1;db.collection('pos_config').doc('dupchk').onSnapshot(d=>{DUPC=d.exists?d.data():{};$('dcOn').checked=DUPC.on!==false;if(document.activeElement!==$('dcSec'))$('dcSec').value=+DUPC.sec||180;
+  $('dcMsg').textContent=DUPC.at?'сүүлд: '+(DUPC.by||'')+' · '+lt(DUPC.at):'(анхны утга: идэвхтэй, 180 сек)'},()=>{});
+  const t=iso(new Date());$('dcB').value=t;$('dcA').value=addD(t,-7);
+  $('dcSave').onclick=async()=>{const sec=Math.round(+String($('dcSec').value).replace(/\D/g,''));if(!(sec>=10&&sec<=3600))return $('dcMsg').textContent='10–3600 секунд';
+    const v={on:$('dcOn').checked,sec,at:new Date().toISOString(),by:auth.currentUser.email||''};
+    try{await db.collection('pos_config').doc('dupchk').set(v);await auditCfg('dupchk',{on:v.on,sec}).catch(()=>{})}catch(e){$('dcMsg').textContent='Хадгалсангүй: '+(e.code||e.message||e)}};
+  ['dcA','dcB'].forEach(id=>$(id).onchange=()=>{const [a,b]=rangeFix($('dcA').value,$('dcB').value,id==='dcA'?'f':'t');$('dcA').value=a;$('dcB').value=b});
+  $('dcGo').onclick=dcRun;$('dcXl').onclick=()=>xtXlsx('dupr','davhar_barimt','Давхар').catch(e=>alert(e.message||e))}
+async function dcRun(){const A=$('dcA').value,B=$('dcB').value,mx=+$('dcMax').value||600;if(!A||!B)return;$('dcN').textContent='Ачаалж байна…';
+  try{const s=await db.collection('pos_sales').where('date','>=',A.replace(/-/g,'/')).where('date','<=',B.replace(/-/g,'/')).get();
+    const D=s.docs.map(d=>d.data()).filter(x=>x.type==='sale'||x.type==='return').sort((a,b)=>(a.iso||'')<(b.iso||'')?-1:1);
+    const retOf={};D.filter(x=>x.type==='return'&&x.ref).forEach(x=>{(retOf[x.ref]=retOf[x.ref]||[]).push(x.id+(x.reason?' ('+x.reason+')':''))});
+    let aud={};try{const a=await db.collection('pos_audit').where('type','in',['dup_confirm','dup_cancel']).get();a.docs.forEach(d=>{const x=d.data();if(x.info&&x.info.prev)(aud[x.info.prev]=aud[x.info.prev]||[]).push(x.type==='dup_confirm'?'«Тийм» '+(x.cashier||''):'«Болих» '+(x.cashier||''))})}catch(e){}
+    const sig=x=>{const m={};(x.lines||[]).forEach(l=>{m[l.code]=(m[l.code]||0)+(+l.qty||0)});return Math.round(x.total)+'|'+Object.keys(m).sort().map(k=>k+'x'+m[k]).join(',')};
+    const last={},R=[];D.filter(x=>x.type==='sale').forEach(x=>{const k=x.store+'|'+x.reg,p=last[k];if(p&&sig(p)===sig(x)){const dt=Math.round((new Date(x.iso)-new Date(p.iso))/1000);if(dt<=mx){const pf=y=>(y.payments||[]).map(q=>q.bank||q.form).join(' + ');
+        R.push([x.date,STN[x.store]||x.store,x.reg,x.cashier||'',p.id,p.time||'',x.id,x.time||'',dt,x.total,pf(p),pf(x),(x.lines||[]).length,(retOf[x.id]||[]).concat(retOf[p.id]||[]).join(', '),(aud[p.id]||[]).join(', ')])}}last[k]=x});
+    R.reverse();xtable('dcT','dupr',['Огноо','Дэлгүүр','Касс','Кассчин','1-р баримт','Цаг','2-р баримт','Цаг','Зай (сек)','Дүн','1-р төлбөр','2-р төлбөр','Мөр','Буцаалт','Кассын сануулга'],R,{noSum:[0,2,8],cell:(r,c)=>c===13&&!r[13]?'<span class="hot">буцаалтгүй</span>':r[c]==null?'':typeof r[c]==='number'&&c===9?nfx(r[c]):esc(r[c])});
+    $('dcN').textContent=nfx(D.filter(x=>x.type==='sale').length)+' баримтаас '+R.length+' ижил хос · буцаалтгүй '+R.filter(r=>!r[13]).length}
+  catch(e){$('dcN').textContent='Алдаа: '+(e.code||e.message||e)}}
+function watchTrip(){try{dcWatch()}catch(e){}db.collection('pos_config').doc('trip').onSnapshot(d=>{PTRIP=d.exists?String(d.data().name||'').trim():'';const x=d.exists?d.data():{};
   if(document.activeElement!==$('trN'))$('trN').value=PTRIP;
   $('trMsg').innerHTML=PTRIP?'Одоогийн аян: <b>'+esc(PTRIP)+'</b>'+(x.at?' · '+esc(lt(x.at))+' · '+esc(x.by||''):''):'<span class="hot">Аян тохируулаагүй — явуулын кассын баримтад аяны нэр бичигдэхгүй.</span>';
   if(typeof draw==='function'&&db)drawStores()},e=>{$('trMsg').textContent='Алдаа: '+(e.code||e)})}
@@ -6501,7 +6528,24 @@ $('itDel').onclick=async()=>{const codes=itSel('itck');if(!codes.length)return;c
 
 /* ==== Ваучер (pos_vouchers/{код}) — касс ашиглахдаа transaction-оор үлдэгдэл хасна ==== */
 let VCH={};
-function watchVch(){db.collection('pos_vouchers').onSnapshot(s=>{VCH={};s.docs.forEach(d=>{const x=d.data();if(x&&x.code)VCH[x.code]=x});drawVch()},()=>{})}
+function watchVch(){db.collection('pos_vouchers').onSnapshot(s=>{VCH={};s.docs.forEach(d=>{const x=d.data();if(x&&x.code)VCH[x.code]=x});drawVch();vsDraw()},()=>{});
+  db.collection('pos_config').doc('vchseq').onSnapshot(d=>{VSEQ=d.exists?d.data():null;vsDraw()},()=>{})}
+/* ---- 🔢 Ваучерын автомат дугаар (pos_config/vchseq {next, at, by}) ----
+   Нягтлан код бичихгүй: «Бүртгэх»-д код хоосон бол, маркетингийн хүсэлтийг батлахад дараагийн дугаарууд автоматаар.
+   Аль хэдийн бүртгэлтэй дугаарыг алгасна. Дугаарыг transaction-оор авна — хоёр хүн зэрэг авсан ч давхардахгүй. */
+let VSEQ=null;
+const vsCan=()=>isBoss()||can('vch');
+function vsPeek(n){let nx=+(VSEQ&&VSEQ.next)||0;if(!nx)return [];const R=[];while(R.length<n){const c=String(nx);if(!VCH[c])R.push(c);nx++}return R}
+async function vsTake(n){const ref=db.collection('pos_config').doc('vchseq');return db.runTransaction(async tx=>{const d=await tx.get(ref),x=d.exists?d.data():{};let nx=+x.next||0;if(!nx)throw new Error('Ваучерын эхлэх дугаар тохируулаагүй байна');
+  const R=[];let guard=0;while(R.length<n){const c=String(nx);nx++;if(VCH[c])continue;if(++guard>n+200)break;R.push(c)}
+  tx.set(ref,{next:nx,at:new Date().toISOString(),by:auth.currentUser.email||''},{merge:true});return R})}
+function vsDraw(){const e=$('vsBox');if(!e)return;const nx=+(VSEQ&&VSEQ.next)||0,nxt=nx?vsPeek(1)[0]:'';
+  e.innerHTML='🔢 <b>Автомат дугаар:</b> '+(nx?'дараагийн ваучер <b style="font-size:16px">'+esc(nxt)+'</b>'+(VSEQ.by?' <span class="small">· сүүлд '+esc(VSEQ.by)+' · '+esc(lt(VSEQ.at))+'</span>':''):'<span class="hot">тохируулаагүй</span>')+
+    (vsCan()?' <span style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input id="vsN" class="inp" inputmode="numeric" style="width:130px" placeholder="дараагийн дугаар" value="'+(nx?'':'50001682')+'"><button class="btn" id="vsSave" style="min-height:30px;padding:2px 10px">'+(nx?'✏ Өөрчлөх':'Хадгалах')+'</button></span>':'')+
+    '<div class="small">Код хоосон үлдээвэл систем дараагийн дугаарыг өөрөө олгоно; маркетингийн хүсэлтийг батлахад кодууд автоматаар бөглөгдөнө. Касс ваучерыг энэ дугаараар (скан / гараар) таньна.</div>';
+  if($('vsSave'))$('vsSave').onclick=async()=>{const v=Math.round(+String($('vsN').value).replace(/\D/g,''));if(!(v>0))return alert('Дугаар оруулна уу');
+    if(nx&&v<=nx&&!isBoss())return alert('Зөвхөн захирал дугаарыг багасгаж болно');if(!confirm('Дараагийн ваучерын дугаар '+v+' болгох уу?'))return;
+    try{await db.collection('pos_config').doc('vchseq').set({next:v,at:new Date().toISOString(),by:auth.currentUser.email||''},{merge:true});await auditCfg('vchseq',{next:v,prev:nx||null}).catch(()=>{});$('vsN').value=''}catch(er){alert('Алдаа: '+(er.code||er.message||er))}}}
 const vchSt=v=>v.active===false?'хаасан':!(v.balance>0)?'бүрэн ашигласан':v.expires&&v.expires<todayIso()?'хугацаа дууссан':v.balance<v.face?'хэсэгчлэн ашигласан':'идэвхтэй';
 const vchCode=x=>String(x==null?'':x).replace(/\s+/g,'').toUpperCase();
 function vchRange(){const a=$('vD1').value,b=$('vD2').value;return d=>(!a||d>=a)&&(!b||d<=b)}
@@ -6521,7 +6565,10 @@ async function vchCreate(list,src){const by=auth.currentUser.email||'',at=new Da
     await ref.set({code:x.code,face:x.face,balance:x.face,expires:x.expires,active:true,note:x.note||'',created:at,createdBy:by,src:'panel',hist:[]});n++}
   await auditCfg('voucher_add',{by,n,codes:list.map(x=>x.code).slice(0,500),src});return {n,skip}}
 $('vcAdd').onclick=async()=>{const m=$('vcMsg'),x={code:vchCode($('vcCode').value),face:Math.round(num0($('vcFace').value)),expires:$('vcExp').value,note:$('vcNote').value.trim()};
-  if(!x.code||!(x.face>0)||!x.expires)return m.innerHTML='<span class="hot">Код, дүн, хугацаа заавал</span>';
+  if(!(x.face>0)||!x.expires)return m.innerHTML='<span class="hot">Дүн, хугацаа заавал</span>';
+  if(!x.code){const q=Math.max(1,Math.min(500,Math.round(num0($('vcQty').value))||1));if(!(VSEQ&&VSEQ.next))return m.innerHTML='<span class="hot">Код бичнэ үү, эсвэл дээр автомат дугаарын эхлэлийг тохируулна уу</span>';
+    if(!confirm(q+' ваучер · '+money(x.face)+' · автомат дугаар '+vsPeek(q)[0]+(q>1?'–'+vsPeek(q)[q-1]:'')+' — бүртгэх үү?'))return;
+    try{const C=await vsTake(q),r=await vchCreate(C.map(c=>({...x,code:c})),'auto');m.innerHTML='<span class="chip">✓ Бүртгэлээ '+r.n+' ш</span> '+esc(C[0]+(C.length>1?' – '+C[C.length-1]:''))+(r.skip.length?' <span class="hot">алгассан: '+esc(r.skip.join(', '))+'</span>':'');$('vcQty').value='1'}catch(e){m.innerHTML='<span class="hot">'+esc(e.code||e.message||e)+'</span>'}return}
   try{const r=await vchCreate([x],'manual');m.innerHTML=r.n?'<span class="chip">Бүртгэлээ</span> '+esc(x.code):'<span class="hot">'+esc(x.code)+' аль хэдийн бүртгэлтэй</span>';if(r.n){$('vcCode').value='';$('vcCode').focus()}}catch(e){m.innerHTML='<span class="hot">'+esc(e.code||e.message||e)+'</span>'}};
 const vchDate=v=>{if(v instanceof Date)return iso(v);if(typeof v==='number'&&v>20000&&v<80000)return iso(new Date(Math.round((v-25569)*864e5)));const t=String(v||'').trim().replace(/[./]/g,'-');let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=/^(\d{1,2})-(\d{1,2})-(\d{4})/.exec(t);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
 $('vcFile').onchange=async e=>{const f=e.target.files[0],m=$('vcMsg');if(!f)return;m.textContent='Уншиж байна…';
@@ -6835,14 +6882,15 @@ async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanD
       try{await db.collection('pos_vreq').doc(id).update(ok?{status:'appr',appr:o}:{status:'rej',appr:null,dec:o,seen:false});await auditCfg(ok?'vreq_appr':'vreq_rej',{by:em,id,note:n}).catch(()=>{});pClose()}catch(e){$('vd_m').textContent=e.code||e.message||e}};
     $('vaOk').onclick=()=>go(true);$('vaR').onclick=()=>go(false)}
   if(!dec)return;
-  const parse=()=>[...new Set($('vdC').value.split(/[\s,;]+/).map(vchCode).filter(Boolean))],chk=()=>{const C=parse();$('vdN').innerHTML=C.length+' / '+x.qty+' код'+(C.length===x.qty?' ✓':'');return C};$('vdC').oninput=chk;
+  const parse=()=>[...new Set($('vdC').value.split(/[\s,;]+/).map(vchCode).filter(Boolean))],chk=()=>{const C=parse();$('vdN').innerHTML=C.length+' / '+x.qty+' код'+(C.length===x.qty?' ✓':'')+(vdAuto?' · 🔢 автомат дугаар':'');return C};let vdAuto=false;$('vdC').oninput=()=>{vdAuto=false;chk()};
+  {const P=vsPeek(x.qty);if(P.length===x.qty){$('vdC').value=P.join('\n');vdAuto=true}}chk();
   $('vdF').onchange=async()=>{const f=$('vdF').files[0];if(!f)return;const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'}),A=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
-    let h=A.findIndex(r=>r.some(c=>/код|code/i.test(String(c)))),ci=h>=0?A[h].findIndex(c=>/код|code/i.test(String(c))):0;$('vdC').value=A.slice(h+1).map(r=>r[ci]).filter(Boolean).join('\n');$('vdF').value='';chk()};
+    let h=A.findIndex(r=>r.some(c=>/код|code/i.test(String(c)))),ci=h>=0?A[h].findIndex(c=>/код|code/i.test(String(c))):0;$('vdC').value=A.slice(h+1).map(r=>r[ci]).filter(Boolean).join('\n');$('vdF').value='';vdAuto=false;chk()};
   $('vdR').onclick=async()=>{const n=(prompt('Татгалзах шалтгаан (заавал):')||'').trim();if(!n)return;try{await db.collection('pos_vreq').doc(id).update({status:'rej',dec:{at:new Date().toISOString(),by:em,name:(ME&&ME.name)||em,note:n},seen:false});await auditCfg('vreq_rej',{by:em,id,note:n}).catch(()=>{});pClose()}catch(e){$('vd_m').textContent=e.code||e.message||e}};
-  $('vdOk').onclick=async()=>{const C=chk(),exp=$('vdE').value;if(C.length!==x.qty)return $('vd_m').textContent='Кодын тоо '+x.qty+' байх ёстой (одоо '+C.length+')';if(!exp)return $('vd_m').textContent='Хүчинтэй хугацаа';
+  $('vdOk').onclick=async()=>{let C=chk(),took=false;const exp=$('vdE').value;if(!exp)return $('vd_m').textContent='Хүчинтэй хугацаа';if(vdAuto&&C.length===x.qty){took=true;if(!confirm(x.qty+' ваучер автомат дугаартай ('+C[0]+(C.length>1?' – '+C[C.length-1]:'')+') бүртгээд батлах уу?'))return;try{C=await vsTake(x.qty);$('vdC').value=C.join('\n');vdAuto=false;chk()}catch(e){return $('vd_m').textContent=e.code||e.message||e}}if(C.length!==x.qty)return $('vd_m').textContent='Кодын тоо '+x.qty+' байх ёстой (одоо '+C.length+')';if(!exp)return $('vd_m').textContent='Хүчинтэй хугацаа';
     const dup=[];for(const c of C){if(VCH[c]||(await db.collection('pos_vouchers').doc(c).get()).exists)dup.push(c)}if(dup.length)return $('vd_m').textContent='Аль хэдийн бүртгэлтэй код: '+dup.join(', ');
     const codes=[];let k=0;(x.lines||[]).forEach(l=>{for(let j=0;j<l.qty;j++)codes.push({code:C[k++],face:l.face})});
-    if(!confirm(codes.length+' ваучер бүртгээд хүсэлтийг батлах уу?'))return;$('vdOk').disabled=true;
+    if(!took&&!confirm(codes.length+' ваучер бүртгээд хүсэлтийг батлах уу?'))return;$('vdOk').disabled=true;
     try{const r=await vchCreate(codes.map(c=>({code:c.code,face:c.face,expires:exp,note:'Маркетинг хүсэлт '+x.id+' · '+(x.purpose||'')+(x.to?' · '+x.to:'')})),'vreq');if(r.skip.length)throw new Error('Бүртгэгдээгүй: '+r.skip.join(', '));
       await db.collection('pos_vreq').doc(id).update({status:'ok',codes,exp,dec:{at:new Date().toISOString(),by:em,name:(ME&&ME.name)||em,note:''},seen:false});await auditCfg('vreq_ok',{by:em,id,n:codes.length}).catch(()=>{});pClose()}
     catch(e){$('vdOk').disabled=false;$('vd_m').textContent=e.code||e.message||e}}}

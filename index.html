@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.24.2">
+<meta name="vivi-ver" content="9.25">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -565,6 +565,7 @@ function shiftOut(sh){shiftq=shiftq.filter(q=>q.id!==sh.id);shiftq.push(JSON.par
 function cloudListen(){
   if(cloudListen.on)return;cloudListen.on=true;kfListen();try{webListen()}catch(e){};movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();
   // Явуулын кассын одоогийн аян (самбараас тохируулна)
+  fb.db.collection('pos_config').doc('dupchk').onSnapshot(d=>{DUPC=d.exists?d.data():{};store.set('dupc',DUPC)},()=>{});
   fb.db.collection('pos_config').doc('trip').onSnapshot(d=>{const v=d.exists?String(d.data().name||'').trim():'';if(v!==TRIP){TRIP=v;store.set('trip',v);if(S.user)header()}},()=>{});
   fb.db.collection('pos_config').doc('partners').onSnapshot(d=>{try{const L=d.exists?JSON.parse(d.data().d||'[]'):null;if(L&&L.length){PARTNERS=L;PIDX=new Map(L.map(p=>[String(p[1]).toLowerCase(),p[0]]));store.set('partners',L)}}catch(e){}},()=>{});
   fb.db.collection('pos_catalog').doc('meta').onSnapshot(d=>{if(d.exists)catSync(d.data())},e=>{fb.err='каталог: '+(e&&e.code||e);cloudStatus()});
@@ -946,10 +947,22 @@ function showParked(){
     const p=parked.splice(+tr.dataset.i,1)[0];store.set('parked',parked);S.cart=p.cart;S.sel=0;S.fromPark=p.id;pkOut(p.id,{status:'open',openAt:now().toISOString(),openBy:S.user.name,...(pkDoc(p.id).id?{}:{t:p.t,cashier:p.cashier,lines:pkLines(p.cart),total:computePromo(p.cart).total,qty:pkQty(p.cart),nPark:1})},'unpark');log('unpark',{id:p.id});closeModal();render()};
 }
 /* ---------- payment ---------- */
+/* ---- 9.25: давхар баримтын сануулга — өмнөх баримттай яг адилхан сагс N секундын дотор (pos_config/dupchk {on, sec}) ---- */
+var DUPC=store.get('dupc',{});
+function dupSig(lines,total){const m={};lines.forEach(l=>{m[l.code]=(m[l.code]||0)+(+l.qty||0)});return Math.round(total)+'|'+Object.keys(m).sort().map(k=>k+'x'+m[k]).join(',')}
+function dupHit(t){if(DUPC.on===false)return null;const sec=+DUPC.sec||180;if(!(sec>0))return null;
+  const last=[...sales].reverse().find(x=>x.store===S.user.store&&String(x.reg)===String(S.user.reg)&&x.type!=='return');if(!last||last.type!=='sale')return null;
+  const age=(now()-new Date(last.iso))/1000;if(!(age>=0&&age<=sec))return null;
+  const cl=[];S.cart.forEach(l=>l.parts.forEach(p=>cl.push({code:l.code,qty:p.qty})));
+  return dupSig(cl,t.total)===dupSig(last.lines||[],last.total)?{last,age:Math.round(age)}:null}
 function openPay(){
   if(!tabOk||clockBad)return;if(!shiftGuard())return;
   if(S.exch)return exchPay();
   const t=computePromo(S.cart);if(!S.cart.length)return;
+  if(!openPay.dupOk){const h=dupHit(t);if(h){
+    openModal('<h2 style="color:var(--red)">⚠ Өмнөх баримттай яг адилхан</h2><div>Энэ сагс <b>'+esc(h.last.id)+'</b> баримттай (≈'+h.age+' секундын өмнө, '+fmt(h.last.total)+' ₮, '+esc((h.last.payments||[]).map(p=>p.bank||p.form).join(' + '))+') бараа, дүнгээрээ ижил байна.</div><div class="small" style="margin-top:8px">Өмнөх төлбөр орсон бол дахин бүү бичээрэй. Өөр худалдан авагч яг ижил бараа авч байгаа бол «Тийм» дарна.</div><div class="rowbtn"><button id="mpc" autofocus>Болих — дахин бичихгүй</button><button class="pri" id="dupY">Тийм, шинэ худалдан авагч</button></div>',true);
+    $('dupY').onclick=()=>{log('dup_confirm',{prev:h.last.id,prevUid:h.last.uid,total:h.last.total,age:h.age});closeModal();openPay.dupOk=true;try{openPay()}finally{openPay.dupOk=false}};
+    $('mpc').onclick=()=>{log('dup_cancel',{prev:h.last.id,total:h.last.total,age:h.age});closeModal()};return}}
   const pays=[];let ebar=false;const ON=S.user.store==='ON',ord=openPay.ord||{no:'',name:'',phone:'',addr:''};openPay.ord=ord;
   const paid=()=>pays.reduce((a,p)=>a+p.amount,0);
   const draw=()=>{
