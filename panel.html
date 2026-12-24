@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.46">
+<meta name="vivi-ver" content="24.47">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -911,7 +911,9 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><button class="btn" id="wImgNoRe">↻ Шинэчлэх</button><button class="btn" id="wImgNoXl">⬇ Excel</button></div>
     <div id="wImgNoM" class="small" style="margin-bottom:6px"></div><div id="wImgNo" class="scroll" style="max-height:60vh;overflow:auto"></div></div>
     <div class="card"><h2>📁 Хавтаснаас зураг оруулах (нэг удаа)</h2><div class="small">Таны скриптийн <b>images</b> хавтсыг (images/SINSAY/12 277GW-33X/1.jpg …) сонгоно. Хавтасны нэрийн сүүлийн үг = загвар-өнгө. Илгээхийн өмнө юу тохирсныг харуулна.</div>
-      <label class="btn pri" style="cursor:pointer;margin-top:8px">📁 Хавтас сонгох<input type="file" id="wFold" webkitdirectory multiple hidden></label><div id="wFoldR" style="margin-top:6px"></div></div></div>
+      <label class="btn pri" style="cursor:pointer;margin-top:8px">📁 Хавтас сонгох<input type="file" id="wFold" webkitdirectory multiple hidden></label><div id="wFoldR" style="margin-top:6px"></div></div>
+    <div class="card"><h2>🎨 Тирийн Excel-ээс өнгөний код (LPP SKU)</h2><div class="small">LPP-ийн сайтаас зураг зөвхөн <b>загвар-өнгө</b> (жиш: 2641B-MLC) кодоор олддог. Кассын нэрэнд өнгөний код ихэвчлэн алга тул тирийн Excel-ийг (EAN + «Загвар»/SKU, эсвэл загвар + өнгөний код баганатай) оруулна — олон файл зэрэг болно. Багануудыг гарчгаар нь өөрөө олно. Дараа нь «▶ Одоо ажиллуулах».</div>
+      <label class="btn pri" style="cursor:pointer;margin-top:8px">📄 Excel сонгох<input type="file" id="wSku" accept=".xlsx,.xls,.csv" multiple hidden></label><div id="wSkuR" style="margin-top:6px"></div><div id="wSkuL" class="small" style="margin-top:8px"></div></div></div>
   
 <div data-wsub="set" hidden><div class="card"><h2>🌐 Сайт руу нийтлэх</h2><div class="small" style="margin-bottom:8px">Сервер цаг тутам (20 минутад) автоматаар нийтэлнэ — үлдэгдэл, үнэ, урамшуулал, хүргэлтийн бүс. Тохиргоо, барааны засварыг шууд гаргах бол «Одоо нийтлэх».</div><div id="wPubS"></div><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn pri" id="wPub">Одоо нийтлэх</button><span id="wPubM" class="small"></span></div></div><div class="card"><h2>⚙ Вэб дэлгүүрийн тохиргоо</h2><div id="wSet"><div class="small">Ачаалж байна…</div></div><div class="small" style="margin-top:10px">Хүргэлтийн бүс, үнэ — «Касс, ажилтан → Хүргэлтийн төлбөр»-өөс (нэг газар).</div></div></div>
 </section>
@@ -3098,10 +3100,18 @@ const zonesOf=cfg=>(cfg&&Array.isArray(cfg.delivery)&&cfg.delivery.length?cfg.de
 /* ---------- зураг (24.40): түлхүүр = LPP-ийн «загвар-өнгө» (wh_whmaster-ээс, эсвэл нэр/загвараас), өнгөгүй бол загвар; LPP биш бараанд баркод ---------- */
 const LPPB=['SINSAY','RESERVED','MOHITO','CROPP','HOUSE'],LPPS=['ORION WOJCIECH BARANKIEWICZ','NETWORK 360'],MC_RE=/^[0-9A-Z]{4,6}-[0-9A-Z]{2,3}$/,COL_RE=/^(?=[0-9A-Z]*\d)[0-9A-Z]{3}$|^MLC$/;
 const kUp=s=>String(s==null?'':s).trim().toUpperCase();
-function imgKey(code,bc,name,model,sup,M){const m=M&&(M[bc]||M[code]),mo=kUp(model);
-  if(m&&MC_RE.test(kUp(m[0])))return kUp(m[0]);if(MC_RE.test(mo))return mo;
-  const lpp=!!m||LPPS.includes(kUp(sup))||LPPB.some(b=>kUp(name).startsWith(b+' '));
-  if(lpp&&/^[0-9A-Z]{4,6}$/.test(mo)){const t=kUp(name).split(/\s+/),i=t.indexOf(mo);return i>=0&&COL_RE.test(t[i+1]||'')?mo+'-'+t[i+1]:mo}
+// 24.47: K = pos_lppsku (тирийн Excel-ээс баркод → «ЗАГВАР-ӨНГӨ»); M = wh_whmaster. LPP биш бараанд үргэлж баркод.
+const MO_RE=/^(?=[0-9A-Z]*\d)[0-9A-Z]{4,6}$/,MO5_RE=/^(?=[0-9A-Z]*\d)(?=[0-9A-Z]*[A-Z])[0-9A-Z]{5}$/;
+function lppOf(code,bc,name,sup,M,K){const m=M&&(M[bc]||M[code]),s=K&&(K[bc]||K[code]),n=kUp(name),b=LPPB.find(x=>n.startsWith(x+' '))||(m&&LPPB.includes(kUp(m[3]))?kUp(m[3]):'');
+  return (s||m||b||LPPS.includes(kUp(sup)))?(b||'LPP'):''}
+function imgKey(code,bc,name,model,sup,M,K){const s=K&&(K[bc]||K[code]);if(s&&MC_RE.test(kUp(s)))return kUp(s);
+  if(!lppOf(code,bc,name,sup,M,K))return kUp(bc||code);
+  const m=M&&(M[bc]||M[code]),mo=kUp(model);if(m&&MC_RE.test(kUp(m[0])))return kUp(m[0]);if(MC_RE.test(mo))return mo;
+  let md=MO_RE.test(mo)?mo:'';const t=kUp(name).split(/\s+/);
+  for(const w0 of t){const w=w0.replace(/^INDEX-/,'').replace(/-+$/,''),x=w.match(/^([0-9A-Z]{4,6}-[0-9A-Z]{2,3})(-[0-9A-Z]{1,4})?$/);if(x&&(!md||x[1].startsWith(md+'-')))return x[1]}
+  if(!md)md=t.find(w=>MO5_RE.test(w))||'';
+  if(md){const i=t.indexOf(md);if(i>=0&&COL_RE.test(t[i+1]||''))return md+'-'+t[i+1];
+    if(m&&m[2]){const u=kUp(m[2]).split(/\s+/),j=u.indexOf(md);if(j>=0&&COL_RE.test(u[j+1]||''))return md+'-'+u[j+1]}return md}
   return kUp(bc||code)}
 const imgShard=k=>'s'+(parseInt(fnv(String(k)).slice(-4),16)%32).toString(16).padStart(2,'0');
 /* ---------- каталог бэлтгэх ----------
@@ -3109,16 +3119,16 @@ const imgShard=k=>'s'+(parseInt(fnv(String(k)).slice(-4),16)%32).toString(16).pa
 function build(I){const set=Object.assign(defSet(),I.set||{}),t=I.today,items=I.items||{},PL=(I.plists||[]).filter(p=>p&&p.active);
   const PS=wPromos(I.promos,t),P=wPromoCtx(PS,t),minQ=Math.max(1,+set.minQty||1),G=new Map();
   (I.rows||[]).forEach(r=>{let [code,bc,name,base,price,sup,grp,model,size]=r;code=String(code);
-    const x={code,bc:bc?String(bc):'',name,base,price,model:model||'',size:size||''},sp=spFor(PL,x,'ON',t);if(sp)price=sp.v;if(!(+price>0))return;const ik=imgKey(code,x.bc,name,model,sup,I.master);
+    const x={code,bc:bc?String(bc):'',name,base,price,model:model||'',size:size||''},sp=spFor(PL,x,'ON',t);if(sp)price=sp.v;if(!(+price>0))return;const ik=imgKey(code,x.bc,name,model,sup,I.master,I.lppsku),lb=lppOf(code,x.bc,name,sup,I.master,I.lppsku);
     const c=wClean(name,model,size),key=wSlug(model||code)+'-'+fnv((model||code)+'|'+c.name).slice(0,5);
-    let g=G.get(key);if(!g){g={m:key,mo:String(model||code),n:c.name,b:c.brand,grp:grp||'',c:wCat(set,grp,name),sz:[],stock:0,kc:{}};G.set(key,g)}g.kc[ik]=(g.kc[ik]||0)+1;
+    let g=G.get(key);if(!g){g={m:key,mo:String(model||code),n:c.name,b:c.brand,grp:grp||'',c:wCat(set,grp,name),sz:[],stock:0,kc:{}};G.set(key,g)}g.kc[ik]=(g.kc[ik]||0)+1;if(lb){g.ln=(g.ln||0)+1;if(lb!=='LPP')g.lb=lb}
     let q=I.stock.get(code)||0;if(q<minQ)q=0;g.stock+=q;
     const l={code,bc:x.bc,sup:sup||'',grp:grp||'',name,model:model||''},pm=[],pc=[],pl={};
     PS.forEach((p,i)=>{if(P.byCode(p,l))pc.push(i);if(!P.match(p,l))return;pm.push(i);const v=P.pl(p,l);if(v!=null)pl[i]=Math.round(v)});
     g.sz.push([c.size,code,q,Math.round(price),Math.round(Math.max(+base||0,price)),pm.length?pm:0,pc.length?pc:0,Object.keys(pl).length?pl:0])});
   const first=I.seen==null,seen=Object.assign({},I.seen||{}),nd=new Date(t+'T12:00:00Z');nd.setUTCDate(nd.getUTCDate()-(+set.newDays||21));const newFrom=nd.toISOString().slice(0,10);
   const all=[];let seenCh=false;
-  const IM=I.imgs||{};G.forEach(g=>{const K=Object.keys(g.kc);g.ik=K.sort((a,b)=>(IM[b]?1:0)-(IM[a]?1:0)||g.kc[b]-g.kc[a]||a.localeCompare(b))[0]||'';g.lpp=MC_RE.test(g.ik)||(LPPB.includes(kUp(g.b))&&/^[0-9A-Z]{4,6}$/.test(g.ik));delete g.kc;
+  const IM=I.imgs||{};G.forEach(g=>{const K=Object.keys(g.kc);g.ik=K.sort((a,b)=>(IM[b]?1:0)-(IM[a]?1:0)||g.kc[b]-g.kc[a]||a.localeCompare(b))[0]||'';g.lpp=!!g.ln&&(MC_RE.test(g.ik)||MO_RE.test(g.ik));if(I.lppbrand&&I.lppbrand[g.ik])g.lb=I.lppbrand[g.ik];if(!g.lb&&LPPB.includes(kUp(g.b)))g.lb=kUp(g.b);delete g.kc;delete g.ln;
     const o=items[g.m]||{};g.cat=o.cat!=null&&o.cat!==''?o.cat:g.c;
     if(!g.stock){g.web=false;g.why='үлдэгдэлгүй';all.push(g);return}
     if(!seen[g.m]){seen[g.m]=first?'2000-01-01':t;seenCh=true}
@@ -3140,7 +3150,7 @@ function chunkList(rows){const chunks=[];let cur=[],size=2;
   return chunks.map((c,i)=>{const d=JSON.stringify(c);return {id:'c'+String(i).padStart(3,'0'),d,hash:fnv(d),n:c.length}})}
 function Buffer_len(s){let n=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);n+=c<0x80?1:c<0x800?2:(c>=0xD800&&c<0xDC00)?(i++,4):3}return n}
 const WST=[['new','Шинэ'],['paid','Төлөгдсөн'],['packing','Бэлтгэж байна'],['shipping','Хүргэлтэд гарсан'],['done','Хүргэгдсэн'],['cancel','Цуцалсан']];
-return {LPPB,imgKey,imgShard,WCATS,WGRP_DEF,WBR,WST,defSet,fnv,wClean,wCat,wSlug,spZ,spV,spFor,wPromos,wPromoCtx,promoMeta,stockMap,zonesOf,build,pubModel,publishData,chunkList};
+return {LPPB,MC_RE,imgKey,lppOf,imgShard,WCATS,WGRP_DEF,WBR,WST,defSet,fnv,wClean,wCat,wSlug,spZ,spV,spFor,wPromos,wPromoCtx,promoMeta,stockMap,zonesOf,build,pubModel,publishData,chunkList};
 })();
 const WIN=(function(core){
 const ubDate = (ms = Date.now()) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);   // Улаанбаатар (UTC+8)
@@ -3172,6 +3182,9 @@ async function inputs(db){
   let master = null, imgs = {};
   try { const mm = await db.collection('wh_whmaster').doc('meta').get(); if (mm.exists){ const n = +mm.data().n || 0, P = await Promise.all(Array.from({length: n}, (_, i) => db.collection('wh_whmaster').doc('p_' + i).get())); master = JSON.parse(P.map(d => d.exists ? d.data().part : '').join('')); } } catch (e) { master = null; }
   try { (await db.collection('pos_web_imgidx').get()).docs.forEach(d => Object.assign(imgs, (d.data() || {}).m || {})); } catch (e) { imgs = {}; }
+  // 24.47: тирийн Excel-ээс баркод → LPP SKU (загвар-өнгө)
+  let lppsku = {}, lppbrand = {};
+  try { (await db.collection('pos_lppsku').get()).docs.sort((a, b) => String(a.data().at || '').localeCompare(String(b.data().at || ''))).forEach(d => { try { Object.assign(lppsku, JSON.parse(d.data().d || '{}')); Object.assign(lppbrand, JSON.parse(d.data().b || '{}')); } catch (e) {} }); } catch (e) { lppsku = {}; }
   if (!sv) throw new Error('pos_stock_view бэлэн биш');
   // каталог + pos_items (кассын applyItx-тэй ижил: идэвхгүй давхаргыг тооцохгүй)
   const rows = new Map(); cat.rows.forEach(r => rows.set(String(r[0]), r));
@@ -3187,7 +3200,7 @@ async function inputs(db){
   let seenObj = null; if (seen.exists){ try { seenObj = JSON.parse(seen.data().d || '{}'); } catch (e) { seenObj = {}; } }
   const items = {}; wi.docs.forEach(d => items[d.id] = d.data());
   const cfg = st.exists && Array.isArray(st.data().list) ? st.data().list[0] || {} : {};
-  return {I: {rows: [...rows.values()], master, imgs, stock, promos: pr.exists && Array.isArray(pr.data().list) ? pr.data().list : [], plists, set, items, seen: seenObj, today}, cfg, stockAsOf: sv.meta.version || ''};
+  return {I: {rows: [...rows.values()], master, lppsku, lppbrand, imgs, stock, promos: pr.exists && Array.isArray(pr.data().list) ? pr.data().list : [], plists, set, items, seen: seenObj, today}, cfg, stockAsOf: sv.meta.version || ''};
 }
 
 return {inputs,ubDate}})(WCORE);
@@ -3220,7 +3233,7 @@ function wBan(nw){const b=$('webBan');if(!b)return;if(!WOPEN.length){b.classList
 function wDeep(){const id=WDEEP;const o=WORDS.find(x=>x.id===id)||WOPEN.find(x=>x.id===id);if(o){WDEEP='';wOrdOpen(id);return}
   db.collection('web_orders').doc(id).get().then(d=>{if(!d.exists||WDEEP!==id)return;WDEEP='';const x=d.data();WORDS=WORDS.filter(y=>y.id!==x.id).concat([x]);wOrdOpen(id)}).catch(()=>{})}
 function wbSub(k){document.querySelectorAll('section[data-panel="web"] [data-wsub]').forEach(c=>c.hidden=c.dataset.wsub!==k);try{localStorage.setItem('vivipanel_sub_web',k)}catch(e){}subMark('web',k);
-  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno')wImgNoShow();if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
+  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno'){wImgNoShow();wSkuList()}if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
 
 /* ---------- каталог (самбарт харах — сервертэй ижил цөм, ижил өгөгдөл) ---------- */
 async function wBuild(){const R=await WIN.inputs(db);const B=WCORE.build(R.I);B.items=R.I.items;B.imgs=R.I.imgs||{};B.stockAsOf=R.stockAsOf;return B}
@@ -3421,8 +3434,44 @@ async function wFoldGo(){const W=WFOLD;if(!W)return;$('wFoldGo').disabled=true;$
   $('wFoldStop').hidden=true;$('wFoldP').innerHTML=(W.stop?'Зогсоосон. ':'✓ Дууслаа. ')+'Амжилттай '+nfx(ok)+(bad?' · <span class="hot">алдаа '+nfx(bad)+': '+esc(errs.join(' · '))+'</span>':'')+' — сайтад 1–2 минутад гарна.';
   await auditCfg('web_img_folder',{ok,bad,n}).catch(()=>{});wDrawItemsSoft()}
 
+
+/* ---------- 🎨 Тирийн Excel → LPP SKU (баркод → загвар-өнгө), 24.47 ---------- */
+let WSKU=null;
+const wSkuDer=v=>{const u=String(v==null?'':v).trim().toUpperCase().replace(/^INDEX-/,'').replace(/\s+/g,''),m=u.match(/^([0-9A-Z]{4,6}-[0-9A-Z]{2,3})(-[0-9A-Z]{1,6})?$/);return m?m[1]:''};
+const wEan=v=>{const t=(typeof v==='number'?(Number.isInteger(v)?v.toFixed(0):''):String(v==null?'':v)).trim().replace(/\.0+$/,'');return /^(\d{8}|\d{12,14})$/.test(t)?t:''};
+async function wSkuParse(f){const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'}),out={m:{},b:{},rows:0,sheets:[]};
+  for(const sn of wb.SheetNames){const A=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});if(A.length<2)continue;let best=null;
+    for(let h=0;h<Math.min(10,A.length-1);h++){const H=(A[h]||[]).map(x=>String(x||'').trim().toLowerCase()),B=A.slice(h+1,h+401).filter(r=>r&&r.length),nc=Math.max(0,...A.slice(h,h+60).map(r=>(r||[]).length));if(!B.length)continue;
+      let ean=-1,eS=0;for(let c=0;c<nc;c++){const v=B.filter(r=>wEan(r[c])).length+(/ean|баркод|bar ?code|штрих|gtin/.test(H[c]||'')?40:0);if(v>eS){eS=v;ean=c}}
+      let sku=-1,sS=0;for(let c=0;c<nc;c++){if(c===ean)continue;const v=B.filter(r=>wSkuDer(r[c])).length;if(v>sS||(v&&v===sS&&/загвар|model|sku|барааны код/.test(H[c]||''))){sS=v;sku=c}}
+      let mo=-1,co=-1,pS=0;if(sS<B.length*0.3){for(let c=0;c<nc;c++){const v=B.filter(r=>/^(?=[0-9A-Z]*\d)[0-9A-Z]{4,6}$/.test(String(r[c]||'').trim().toUpperCase())).length;if(v>pS){pS=v;mo=c}}
+        let cS=0;for(let c=0;c<nc;c++){if(c===mo||c===ean)continue;const v=B.filter(r=>/^(?=[0-9A-Z]*\d)[0-9A-Z]{2,3}$|^MLC$/.test(String(r[c]||'').trim().toUpperCase())).length+(/колір|kolor|color|colour|өнгө/.test(H[c]||'')?20:0);if(v>cS){cS=v;co=c}}if(cS<B.length*0.3)co=-1}
+      const br=H.findIndex(x=>/брэнд|brand|марка/.test(x)),sc=eS+Math.max(sS,co>=0?pS:0);
+      if(eS>=B.length*0.2&&(sS>=B.length*0.2||co>=0)&&(!best||sc>best.sc))best={h,ean,sku:sS>=B.length*0.2?sku:-1,mo,co,br,sc}}
+    if(!best)continue;let n=0;
+    for(const r of A.slice(best.h+1)){if(!r)continue;const e=wEan(r[best.ean]);if(!e)continue;let k=best.sku>=0?wSkuDer(r[best.sku]):'';if(!k&&best.co>=0){const a=String(r[best.mo]||'').trim().toUpperCase(),c=String(r[best.co]||'').trim().toUpperCase();if(a&&c)k=wSkuDer(a+'-'+c)}
+      if(!k)continue;out.m[e]=k;n++;if(best.br>=0){const b=String(r[best.br]||'').trim().toUpperCase();if(WCORE.LPPB.includes(b))out.b[k]=b}}
+    out.rows+=n;out.sheets.push(sn+': '+n)}
+  return out}
+async function wSkuPick(files){const e=$('wSkuR');e.innerHTML='<span class="small">Уншиж байна…</span>';const all={m:{},b:{}},L=[];
+  for(const f of files){try{const r=await wSkuParse(f);Object.assign(all.m,r.m);Object.assign(all.b,r.b);L.push([f.name,r.rows,r.sheets.join(', ')||'тохирох багана олдсонгүй'])}catch(er){L.push([f.name,0,'алдаа: '+(er.message||er)])}}
+  let inPos=0;try{await loadPCat();Object.keys(all.m).forEach(k=>{if(PCATi.has(k))inPos++})}catch(_){}
+  const n=Object.keys(all.m).length,skus=new Set(Object.values(all.m)).size;WSKU={...all,names:files.map(f=>f.name).join(', ')};
+  e.innerHTML='<table class="small" style="margin:4px 0"><tr><th style="text-align:left">Файл</th><th>Мөр</th><th style="text-align:left">Хуудас</th></tr>'+L.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+nfx(x[1])+'</td><td>'+esc(x[2])+'</td></tr>').join('')+'</table>'+
+    (n?'<div><b>'+nfx(n)+'</b> баркод → <b>'+nfx(skus)+'</b> загвар-өнгө · POS-д байгаа баркод '+nfx(inPos)+'</div><button class="btn pri" id="wSkuGo" style="margin-top:6px">💾 Хадгалах</button>':'<span class="hot">Баркод + загвар-өнгө (эсвэл загвар + өнгөний код) багана олдсонгүй</span>');
+  if($('wSkuGo'))$('wSkuGo').onclick=wSkuSave}
+async function wSkuSave(){const W=WSKU;if(!W)return;$('wSkuGo').disabled=true;const by=auth.currentUser.email||'',at=new Date().toISOString(),E=Object.entries(W.m),CH=20000;
+  try{for(let i=0;i<E.length;i+=CH){const part=Object.fromEntries(E.slice(i,i+CH)),sk=new Set(Object.values(part)),b=Object.fromEntries(Object.entries(W.b).filter(([k])=>sk.has(k)));
+      await db.collection('pos_lppsku').add({name:W.names.slice(0,300),at,by,n:E.slice(i,i+CH).length,d:JSON.stringify(part),b:JSON.stringify(b)})}
+    await auditCfg('web_lppsku',{n:E.length,files:W.names}).catch(()=>{});WSKU=null;WBUILT=null;WIMG=null;
+    $('wSkuR').innerHTML='<span class="chip">✓ '+nfx(E.length)+' баркод хадгаллаа. Одоо дээрх «▶ Одоо ажиллуулах»-ыг дарвал сервер эдгээрийн зургийг хайна.</span>';wSkuList();wPubSoon()}
+  catch(er){$('wSkuR').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
+async function wSkuList(){const e=$('wSkuL');if(!e)return;try{const s=await db.collection('pos_lppsku').get();const D=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  e.innerHTML=D.length?'<b>Оруулсан:</b> '+nfx(D.reduce((a,x)=>a+(+x.n||0),0))+' баркод<br>'+D.map(x=>esc(lt(x.at))+' · '+esc(x.by||'')+' · '+nfx(x.n||0)+' · '+esc((x.name||'').slice(0,80))+(isBoss()?' <a href="#" data-skud="'+x.id+'" style="color:var(--red)">устгах</a>':'')).join('<br>'):'Одоогоор оруулаагүй.';
+  e.querySelectorAll('[data-skud]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();if(!confirm('Энэ оруулалтыг устгах уу?'))return;await db.collection('pos_lppsku').doc(a.dataset.skud).delete();WBUILT=null;wSkuList()})}catch(er){e.textContent=''}}
 /* ---------- товчлуурууд ---------- */
 $('wPub').onclick=wPubReq;
+$('wSku').onchange=e=>{const f=[...(e.target.files||[])];e.target.value='';if(f.length)wSkuPick(f)};
 $('wImgNoRe').onclick=async()=>{WBUILT=null;WIMG=null;await wImgNoShow()};$('wImgNoXl').onclick=()=>xtXlsx('webimgno','VIVI_web_zuraggui_'+iso(new Date()),'Зураггүй').catch(e=>alert(e.message||e));
 $('wFold').onchange=e=>{const f=e.target.files;if(f&&f.length)wFoldPrev([...f]);e.target.value=''};
 $('wImgRunGo').onclick=async()=>{if(!confirm('Шөнийн зургийн хайлтыг одоо ажиллуулах уу? (8 минут хүртэл; үлдсэнийг шөнө үргэлжлүүлнэ)'))return;try{await db.collection('pos_web').doc('imgrun').set({req:true,reqBy:auth.currentUser.email||'',reqAt:new Date().toISOString()},{merge:true})}catch(e){alert('Алдаа: '+(e.code||e.message||e))}};
