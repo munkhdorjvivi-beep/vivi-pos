@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.25">
+<meta name="vivi-ver" content="9.25.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -1148,13 +1148,13 @@ function returnLines(s){
   openModal('<h2>Буцаалт — '+s.id+'</h2><div class="list"><table><thead><tr><th>Бараа</th><th class="n">Авсан</th><th class="n">Төлсөн үнэ</th><th class="n">Буцаах тоо</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.l.name)+(r.l.promo==='free'?' <span class="badge">1+1 үнэгүй</span>':(r.l.promo==='same'||r.l.promo==='pct')?' <span class="badge b30">хөнгөлөлттэй</span>':'')+'</td><td class="n">'+r.l.qty+'</td><td class="n">'+fmt(r.l.unit)+'</td><td class="n"><input data-r="'+r.i+'" inputmode="numeric" value="0" style="width:80px;text-align:right" '+(r.av?'':'disabled')+'><div class="small">боломжит: '+r.av+'</div></td></tr>').join('')+'</tbody></table></div>'+
   (s.lines.some(l=>l.prog)?'<div class="small" style="margin-top:6px">1+1 урамшуулалтай баримт: үлдэх бараанд урамшууллыг дахин тооцож, төлсөн дүнгийн зөрүүг буцаана.</div>':'')+
   '<div class="tiles" style="grid-template-columns:1fr"><div class="tile y"><div class="l">БУЦААХ ДҮН</div><div class="v" id="rsum">0</div></div></div>'+
-  '<label>Буцаалтын төрөл</label><div style="display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 4px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="money" checked> Мөнгөөр буцаана</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="goods"> Зөвхөн бараа — мөнгө буцаахгүй</label></div>'+
+  '<label>Буцаалтын төрөл</label><div style="display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 4px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="money" checked> Мөнгөөр буцаана</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="goods"> Зөвхөн бараа — мөнгө буцаахгүй</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="rk" value="over"> Илүү шилжүүлсэн мөнгөний буцаалт</label></div>'+
   '<div id="rkH" class="small hide" style="margin:-2px 0 4px">Төлбөр бодитоор орж ирээгүй үед (карт алдаа заасан, шилжүүлэг ирээгүй г.м.): бараа үлдэгдэлд буцаж орно, үйлчлүүлэгчид мөнгө шилжүүлэхгүй, дансны тооцооноос хасагдана. Самбар заавал зөвшөөрнө. Бэлэн мөнгөөр төлсөн баримтад хэрэглэхгүй.</div>'+
   '<label id="rfL">Мөнгө буцаах хэлбэр</label><select id="rf"><option value="cash">Бэлнээр</option>'+BANKS.map((b,i)=>'<option value="b'+i+'">'+esc(b[0])+'</option>').join('')+(crP?'<option value="cr">Зээлээр · '+esc(crP.partner||'')+'</option>':'')+(s.payments||[]).filter(p=>p.form==='Ваучер'&&p.voucher&&p.amount>0).map(p=>'<option value="v:'+esc(p.voucher)+'">Ваучерт буцаах · '+esc(p.voucher)+' (төлсөн '+fmt(p.amount)+')</option>').join('')+'</select><label>Шалтгаан</label><input id="rw">'+custForm('r')+'<div id="rm" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="rb">Болих</button><button class="pri" id="ro">Буцаалт хийх</button></div>');
   $('rf').value=rfDefault(s);const goods=()=>{const x=$('mbox').querySelector('input[name="rk"]:checked');return !!x&&x.value==='goods'};
   custBind('r',()=>{if(goods())return false;if(($('rf').value||'').startsWith('v:'))return false;try{return refundFor(s,st,take())>0}catch(e){return true}});
   // 9.22: «Зөвхөн бараа — мөнгө буцаахгүй»: анхны (бэлэн биш) төлбөрийн хэлбэрээр хасна, данс асуухгүй, мөнгө шилжүүлэхгүй
-  $('mbox').querySelectorAll('input[name="rk"]').forEach(x=>x.onchange=()=>{const g=goods();$('rkH').classList.toggle('hide',!g);$('rfL').textContent=g?'Анхны төлбөрийн хэлбэр (тооцооноос хасна)':'Мөнгө буцаах хэлбэр';
+  $('mbox').querySelectorAll('input[name="rk"]').forEach(x=>x.onchange=()=>{if(x.value==='over'&&x.checked)return overForm(s,1);const g=goods();$('rkH').classList.toggle('hide',!g);$('rfL').textContent=g?'Анхны төлбөрийн хэлбэр (тооцооноос хасна)':'Мөнгө буцаах хэлбэр';
     if(g){const P=(s.payments||[]).filter(p=>p.form!=='Бэлнээр'&&p.form!=='Ваучер'&&(+p.amount||0)>0),b=P.find(p=>p.form==='Банкаар'&&BANKS.some(x=>x[0]===p.bank));if(b)$('rf').value='b'+BANKS.findIndex(x=>x[0]===b.bank);else if(P.some(p=>p.form==='Зээлээр')&&crP)$('rf').value='cr'}
     else $('rf').value=rfDefault(s);const a=$('rAcc');if(a)a.classList.toggle('hide',g||!custBind.f.r())});
   const take=()=>{const t={};rows.forEach(r=>{const q=Math.floor(num($('mbox').querySelector('[data-r="'+r.i+'"]').value));if(q>0)t[r.i]=q});return t};
@@ -1632,11 +1632,12 @@ function openOver(){
     RCPT_UI+'<div class="rowbtn"><button id="pc">Болих</button></div>');
   $('mbox').classList.add('wide');$('pc').onclick=closeModal;rcptBind(overForm);
 }
-function overForm(s){
+function overForm(s,fromRet){
+  const E=t=>{const e=$('pm2')||$('rm');if(e)e.innerHTML=t;if(fromRet){const m=$('mbox').querySelector('input[name="rk"][value="money"]');if(m)m.checked=true}};
   const BP=(s.payments||[]).map((p,i)=>({p,i})).filter(x=>x.p.form==='Банкаар'&&(+x.p.amount||0)>0);
-  if(!BP.length){$('pm2').innerHTML='<b style="color:var(--red)">'+esc(s.id)+' — дансаар (банк, QPay) төлсөн төлбөр алга. Илүү төлбөр зөвхөн шилжүүлгээр үүснэ.</b>';return}
+  if(!BP.length){E('<b style="color:var(--red)">'+esc(s.id)+' — дансаар (банк, QPay) төлсөн төлбөр алга. Илүү төлбөр зөвхөн шилжүүлгээр үүснэ.</b>');return}
   const dup=requests.concat(reqq).find(r=>r.kind==='overpay'&&r.refUid===s.uid&&r.status!=='rejected');
-  if(dup){$('pm2').innerHTML='<b style="color:var(--red)">'+esc(s.id)+' — энэ баримтад илүү төлбөр буцаах хүсэлт аль хэдийн байна ('+esc((OV_ST[dup.status]||[dup.status])[0])+').</b>';return}
+  if(dup){E('<b style="color:var(--red)">'+esc(s.id)+' — энэ баримтад илүү төлбөр буцаах хүсэлт аль хэдийн байна ('+esc((OV_ST[dup.status]||[dup.status])[0])+').</b>');return}
   openModal('<h2>Илүү төлбөр буцаах — '+esc(s.id)+'</h2><div class="small">'+esc(s.date)+' '+esc((s.time||'').slice(0,5))+' · '+esc(s.cashier)+' · баримтын дүн <b>'+fmt(s.total)+' ₮</b><br>'+(s.payments||[]).map(p=>esc(p.form+(p.bank?' · '+p.bank:''))+': '+fmt(p.amount)).join('<br>')+'</div>'+
     (BP.length>1?'<label>Аль төлбөрөөр илүү шилжүүлсэн</label><select id="ovP">'+BP.map(x=>'<option value="'+x.i+'">'+esc(x.p.bank||x.p.form)+' — '+fmt(x.p.amount)+'</option>').join('')+'</select>':'')+
     '<div class="two" style="grid-template-columns:1fr 1fr"><div><label>Баримтад бичигдсэн (₮)</label><input id="ovA" readonly></div><div><label>Үйлчлүүлэгч бодитоор шилжүүлсэн (₮) *</label><input id="ovT" inputmode="numeric" placeholder="жишээ 10000"></div></div>'+
