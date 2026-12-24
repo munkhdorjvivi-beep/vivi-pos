@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.50">
+<meta name="vivi-ver" content="24.51">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -902,7 +902,8 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div class="frm"><div style="grid-column:1/-1"><label class="f">Зорилго *</label><input id="vrP" class="inp" placeholder="ж: FB тоглоомын шагнал, нөлөөлөгч, төрсөн өдрийн бэлэг"></div>
       <div><label class="f">Хэнд (заавал биш)</label><input id="vrTo" class="inp"></div><div><label class="f">Хүчинтэй хугацаа *</label><input id="vrE" type="date" class="inp"></div><div><label class="f">Холбогдох удирдамж</label><select id="vrG" class="inp"></select></div>
       <div style="grid-column:1/-1"><label class="f">Ваучер (тоо × дүн) *</label><div id="vrL"></div><button class="btn" id="vrAdd" type="button" style="margin-top:4px">+ мөр</button> <span id="vrT" class="small"></span></div>
-      <div style="grid-column:1/-1"><label class="f">Тэмдэглэл</label><input id="vrN" class="inp"></div></div>
+      <div style="grid-column:1/-1"><label class="f">Тэмдэглэл</label><input id="vrN" class="inp"></div>
+      <div style="grid-column:1/-1"><label class="f">📎 Хавсралт (заавал биш — зураг, PDF, Excel, Word; файл бүр 15 MB хүртэл)</label><label class="btn" style="cursor:pointer">📎 Файл сонгох<input type="file" id="vrF" multiple class="hide"></label> <span id="vrFL" class="small"></span></div></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn pri" id="vrSend">📤 Хүсэлт илгээх</button><span id="vrM" class="small"></span></div></div>
   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">Хүсэлтүүд</h2><input type="date" id="vrA" class="inp" style="width:auto"><span>→</span><input type="date" id="vrB" class="inp" style="width:auto"><button class="btn" id="vrXl">⬇ Excel</button></div>
     <div class="scroll" id="vrList" style="max-height:560px;overflow:auto"></div></div></div>
@@ -6833,7 +6834,7 @@ const VR_ST={wait:'⏳ Захирлын батламж хүлээж буй',appr
 function vrWatch(){if(VRW||!(vrCanReq()||vrCanDec()||vrCanAppr()))return;VRW=true;db.collection('pos_vreq').onSnapshot(s=>{VR={};s.docs.forEach(d=>VR[d.id]={...d.data(),id:d.id});vrBadges();vrDraw();vrDecDraw()},e=>console.warn('pos_vreq',e))}
 function vrBadges(){const em=gdMe(),L=Object.values(VR);badge('guide','vreq',vrCanReq()?L.filter(x=>x.by===em&&(x.status==='ok'||x.status==='rej')&&!x.seen).length:0);
   const n=L.filter(x=>(vrCanAppr()&&x.status==='wait')||(vrCanDec()&&x.status==='appr')).length;badge('vch','_',n);const b=$('vrDecN');if(b)b.textContent=n?'('+n+')':''}
-const vrRow=x=>[x.at?lt(x.at):'',x.byName||x.by||'',x.purpose||'',(x.lines||[]).map(l=>l.qty+' × '+grp3(l.face)).join(', '),+x.qty||0,+x.total||0,x.exp||'',x.to||'',VR_ST[x.status]||x.status,x.appr?(x.appr.name||x.appr.by||'')+' · '+lt(x.appr.at):'',x.dec?(x.dec.name||x.dec.by||'')+' · '+lt(x.dec.at):'',(x.dec&&x.dec.note)||(x.appr&&x.appr.note)||'',(x.codes||[]).length?x.codes.map(c=>c.code).join(', '):'',x.id];
+const vrRow=x=>[x.at?lt(x.at):'',x.byName||x.by||'',(x.purpose||'')+((x.files||[]).length?' 📎'+x.files.length:''),(x.lines||[]).map(l=>l.qty+' × '+grp3(l.face)).join(', '),+x.qty||0,+x.total||0,x.exp||'',x.to||'',VR_ST[x.status]||x.status,x.appr?(x.appr.name||x.appr.by||'')+' · '+lt(x.appr.at):'',x.dec?(x.dec.name||x.dec.by||'')+' · '+lt(x.dec.at):'',(x.dec&&x.dec.note)||(x.appr&&x.appr.note)||'',(x.codes||[]).length?x.codes.map(c=>c.code).join(', '):'',x.id];
 const VR_HEAD=['Огноо','Хүсэгч','Зорилго','Ваучер','Тоо','Нийт дүн','Хүчинтэй','Хэнд','Төлөв','Баталсан (захирал)','Код олгосон / татгалзсан','Тайлбар','Кодууд',''];
 function vrDraw(){if(!$('vrList'))return;$('vrForm').hidden=!vrCanReq();if(!$('vrA').value){const t=todayIso();$('vrB').value=t;$('vrA').value=addD(t,-90)}
   const A=$('vrA').value,B=$('vrB').value,L=Object.values(VR).filter(x=>{const d=(x.at||'').slice(0,10);return d>=A&&d<=B}).sort((a,b)=>(b.at||'')<(a.at||'')?-1:1);
@@ -6843,15 +6844,28 @@ function vrAddLine(){const d=document.createElement('div');d.style.cssText='disp
   $('vrL').appendChild(d);moneyInp(d.querySelector('[data-vf]'));d.querySelector('button').onclick=()=>{d.remove();vrSum()};d.querySelectorAll('input').forEach(i=>i.oninput=vrSum)}
 function vrRead(){return [...document.querySelectorAll('#vrL [data-vq]')].map(e=>({qty:Math.round(+String(e.value).replace(/\D/g,''))||0,face:Math.round(+String(e.parentNode.querySelector('[data-vf]').value).replace(/\D/g,''))||0})).filter(l=>l.qty>0&&l.face>0)}
 function vrSum(){const L=vrRead();$('vrT').textContent=L.length?'Нийт: '+L.reduce((a,l)=>a+l.qty,0)+' ваучер · '+money(L.reduce((a,l)=>a+l.qty*l.face,0)):''}
-function vrInit(){if($('vrSend').dataset.on)return;$('vrSend').dataset.on=1;vrLines();$('vrAdd').onclick=vrAddLine;
+
+/* ---- 📎 Ваучерын хүсэлтийн хавсралт (24.51) — Storage vreq/{id}/…, pos_vreq.files [{name,url,size,type,path,at,by}] ---- */
+let VRF=[];
+const vrFmt=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function vrFDraw(){const e=$('vrFL');if(!e)return;e.innerHTML=VRF.map((f,i)=>'<span class="chip" style="margin:2px">'+esc(f.name)+' · '+vrFmt(f.size)+' <a href="#" data-vrfx="'+i+'" style="color:var(--red)">✕</a></span>').join('');
+  e.querySelectorAll('[data-vrfx]').forEach(a=>a.onclick=ev=>{ev.preventDefault();VRF.splice(+a.dataset.vrfx,1);vrFDraw()})}
+function vrFPick(list){const big=[];[...list].forEach(f=>{if(f.size>15*1048576)big.push(f.name);else VRF.push(f)});vrFDraw();if(big.length)alert('15 MB-аас том тул хасав: '+big.join(', '))}
+async function vrUpload(id,files,em){if(!files.length)return [];const st=await wStorage(),out=[];
+  for(const f of files){const safe=String(f.name||'file').replace(/[\\/#?\[\]*]/g,'_').slice(-120),path='vreq/'+id+'/'+Date.now().toString(36)+'_'+safe,ref=st.ref(path);
+    await ref.put(f,{contentType:f.type||'application/octet-stream'});out.push({name:f.name,url:await ref.getDownloadURL(),size:f.size,type:f.type||'',path,at:new Date().toISOString(),by:em})}
+  return out}
+const vrFilesHtml=x=>(x.files||[]).length?'<div style="margin-top:6px"><b class="small">📎 Хавсралт:</b> '+x.files.map(f=>'<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="chip" style="margin:2px;text-decoration:none">'+esc(f.name)+' · '+vrFmt(f.size||0)+'</a>').join('')+'</div>':'';
+function vrInit(){if($('vrSend').dataset.on)return;$('vrSend').dataset.on=1;vrLines();$('vrAdd').onclick=vrAddLine;$('vrF').onchange=e=>{vrFPick(e.target.files||[]);e.target.value=''};
   ['vrA','vrB'].forEach(id=>$(id).onchange=()=>{const [a,b]=rangeFix($('vrA').value,$('vrB').value,id==='vrA'?'f':'t');$('vrA').value=a;$('vrB').value=b;vrDraw()});
   $('vrXl').onclick=()=>xtXlsx('vreq','vaucher_hus','Хүсэлт').catch(e=>alert(e.message||e));
   $('vrSend').onclick=async()=>{const m=t=>$('vrM').innerHTML='<span class="hot">'+esc(t)+'</span>',L=vrRead(),p=$('vrP').value.trim(),exp=$('vrE').value;
     if(!p)return m('Зорилго бичнэ үү');if(!L.length)return m('Ваучерын тоо, дүн');if(!exp||exp<todayIso())return m('Хүчинтэй хугацаа (өнөөдрөөс хойш)');
     const qty=L.reduce((a,l)=>a+l.qty,0),total=L.reduce((a,l)=>a+l.qty*l.face,0);if(!confirm(qty+' ваучер, нийт '+money(total)+' — хүсэлт илгээх үү?'))return;
     const at=new Date().toISOString(),em=gdMe(),id='VR'+Date.now().toString(36).toUpperCase();
-    try{await db.collection('pos_vreq').doc(id).set({id,purpose:p,lines:L,qty,total,exp,to:$('vrTo').value.trim(),gd:$('vrG').value,note:$('vrN').value.trim(),status:'wait',at,by:em,byName:(ME&&ME.name)||em,seen:false});await auditCfg('vreq_new',{by:em,id,qty,total}).catch(()=>{});
-      ['vrP','vrTo','vrN'].forEach(k=>$(k).value='');$('vrL').dataset.n='';vrLines();vrSum();$('vrM').innerHTML='<span class="chip">✓ Илгээлээ — нягтлан «Ваучер» цэсэнд батална</span>'}catch(e){m(e.code||e.message||e)}};
+    $('vrSend').disabled=true;try{$('vrM').textContent=VRF.length?'Файл илгээж байна…':'';const files=await vrUpload(id,VRF,em);
+      await db.collection('pos_vreq').doc(id).set({id,purpose:p,lines:L,qty,total,exp,to:$('vrTo').value.trim(),gd:$('vrG').value,note:$('vrN').value.trim(),status:'wait',at,by:em,byName:(ME&&ME.name)||em,seen:false,files});VRF=[];vrFDraw();$('vrSend').disabled=false;await auditCfg('vreq_new',{by:em,id,qty,total}).catch(()=>{});
+      ['vrP','vrTo','vrN'].forEach(k=>$(k).value='');$('vrL').dataset.n='';vrLines();vrSum();$('vrM').innerHTML='<span class="chip">✓ Илгээлээ — нягтлан «Ваучер» цэсэнд батална</span>'}catch(e){$('vrSend').disabled=false;m(e.code||e.message||e)}};
   vrGdOpts()}
 function vrGdOpts(){const s=$('vrG');if(!s)return;const cur=s.value;s.innerHTML='<option value="">— Удирдамж (заавал биш)</option>'+Object.values(GD).filter(g=>g.status!=='draft').sort((a,b)=>(b.created||'')<(a.created||'')?-1:1).map(g=>'<option value="'+esc(g.id)+'">№ '+gdNo(g)+' '+esc(g.title||'')+'</option>').join('');s.value=cur}
 // Хүсэлт харах (хүсэгч — шийдвэрийг харсан гэж тэмдэглэнэ; кодуудын ашиглалт)
@@ -6866,6 +6880,7 @@ async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanD
     (x.status==='wait'&&!apr?'<div class="small" style="margin-top:6px">⏳ Захирлын батламж хүлээж байна — баталсны дараа нягтлан код олгоно.</div>':'')+
     (apr?'<div style="margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:10px"><b>Захирлын батламж</b> <span class="small">— баталбал нягтлан ваучерын кодыг олгоно</span><input id="vaN" class="inp" style="width:100%;margin-top:6px" placeholder="Тайлбар (заавал биш; татгалзвал заавал)"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn warn" id="vaR">✕ Татгалзах</button><span style="flex:1"></span><button class="btn pri" id="vaOk">✅ Батлах</button></div></div>':'')+
     (x.dec?'<div style="margin-top:6px">'+(x.status==='rej'?'✕ Татгалзсан':'✓ Олгосон')+': '+esc(x.dec.name||x.dec.by||'')+' · '+esc(lt(x.dec.at))+(x.dec.note?' — <b>'+esc(x.dec.note)+'</b>':'')+'</div>':'')+
+    vrFilesHtml(x)+(x.by===em&&x.status==='wait'?'<div style="margin-top:6px"><label class="btn" style="cursor:pointer;min-height:30px;padding:2px 10px">📎 Файл нэмэх<input type="file" id="vrFA" multiple class="hide"></label> <span id="vrFAm" class="small"></span></div>':'')+
     ((x.codes||[]).length?'<div id="vrU" class="small" style="margin-top:6px">Кодууд ачаалж байна…</div>':'')+
     (dec?'<div style="margin-top:10px;padding:10px;border:2px solid var(--red);border-radius:10px"><b>Батлах — ваучерын кодуудыг оруулна</b> <span class="small">(мөр бүрт нэг код; гараар, сканнераар эсвэл Excel «Код» багана). Дараалал: '+(x.lines||[]).map(l=>l.qty+' ш '+money(l.face)).join(', дараа нь ')+'</span>'+
       '<textarea id="vdC" class="inp" rows="6" style="width:100%;margin-top:6px;font-family:monospace" placeholder="VV0001&#10;VV0002"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><label class="btn" style="cursor:pointer">Excel-ээс<input type="file" id="vdF" accept=".xlsx,.xls,.csv" class="hide"></label>'+
@@ -6873,6 +6888,8 @@ async function vrOpen(id){const x=VR[id];if(!x)return;const em=gdMe(),dec=vrCanD
       '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn warn" id="vdR">✕ Татгалзах</button><span style="flex:1"></span><button class="btn pri" id="vdOk">✓ Батлах, ваучер бүртгэх</button></div></div>':'')+
     '<div id="vd_m" class="small hot" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px">'+((x.codes||[]).length?'<button class="btn" id="vrCx">⬇ Кодууд Excel</button>':'')+(x.by===em&&x.status==='wait'?'<button class="btn" id="vrCan">↩ Хүсэлтээ цуцлах</button>':'')+(isBoss()?'<button class="btn warn" id="vrDel">Устгах</button>':'')+'<span style="flex:1"></span><button class="btn" id="vd_x">Хаах</button></div>';
   $('pm').classList.remove('hide');$('vd_x').onclick=pClose;
+  if($('vrFA'))$('vrFA').onchange=async e=>{const F=[...(e.target.files||[])].filter(f=>f.size<=15*1048576);if(!F.length)return;$('vrFAm').textContent='Илгээж байна…';
+    try{const add=await vrUpload(id,F,em);await db.collection('pos_vreq').doc(id).update({files:(x.files||[]).concat(add)});x.files=(x.files||[]).concat(add);vrOpen(id)}catch(er){$('vrFAm').textContent='Алдаа: '+(er.code||er.message||er)}};
   if($('vrDel'))$('vrDel').onclick=async()=>{if(!confirm('Хүсэлтийг устгах уу? (бүртгэсэн ваучер устахгүй)'))return;await db.collection('pos_vreq').doc(id).delete();await auditCfg('vreq_del',{by:em,id}).catch(()=>{});pClose()};
   if($('vrCan'))$('vrCan').onclick=async()=>{if(!confirm('Хүсэлтээ цуцлах уу?'))return;await db.collection('pos_vreq').doc(id).update({status:'cancel',dec:{at:new Date().toISOString(),by:em,name:(ME&&ME.name)||em,note:'хүсэгч цуцалсан'}});pClose()};
   if($('vrCx'))$('vrCx').onclick=async()=>{const X=await xlsx(),wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Код','Дүн','Хүчинтэй','Зорилго']].concat(x.codes.map(c=>[c.code,c.face,x.exp,x.purpose]))),'Ваучер');X.writeFile(wb,'vaucher_'+x.id+'.xlsx')};
