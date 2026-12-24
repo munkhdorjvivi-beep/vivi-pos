@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.47">
+<meta name="vivi-ver" content="24.48">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3388,13 +3388,13 @@ async function wImgReq(key,brand,color,after){if(WIMGREQ[key])return;
     WIMGREQ[key]=ref.onSnapshot(async s=>{const x=s.exists?s.data():null;if(!x||x.req)return;WIMGREQ[key]();delete WIMGREQ[key];
       const d=await db.collection('pos_web_img').doc(key).get();if(WIMG&&d.exists)WIMG[key]=d.data();if(d.exists&&d.data().status==='ok'&&WBUILT){WBUILT.imgs=WBUILT.imgs||{};WBUILT.imgs[key]=d.data().urls;wPubSoon()}
       if(after)after();wImgChDraw();wDrawItemsSoft();if($('we_im'))$('we_im').innerHTML=x.res==='ok'?'<span class="chip">✓ '+(x.n||0)+' зураг олдлоо</span>':x.res==='nocolor'?'Өнгөний кодгүй — утаснаас зураг нэмнэ үү':x.res==='notfound'?'<span class="hot">LPP-ийн сайтаас олдсонгүй — утаснаас зураг нэмнэ үү</span>':'<span class="hot">Алдаа: '+esc(x.err||'')+'</span>'},()=>{});
-    if(after)after();setTimeout(()=>{if(WIMGREQ[key]){WIMGREQ[key]();delete WIMGREQ[key];if($('we_im'))$('we_im').innerHTML='<span class="hot">Сервер хариу өгөөгүй — Cloud Function (webImgReq) суулгасан эсэхийг шалгана уу</span>'}},180e3)}
+    if(after)after();setTimeout(()=>{if(WIMGREQ[key]){WIMGREQ[key]();delete WIMGREQ[key];if($('we_im'))$('we_im').innerHTML='<span class="hot">Сервер хариу өгөөгүй — Cloud Function (webImgEu) суулгасан эсэхийг шалгана уу</span>'}},15*60e3)}
   catch(e){alert('Алдаа: '+(e.code||e.message||e))}}
 let wDIS=null;function wDrawItemsSoft(){clearTimeout(wDIS);wDIS=setTimeout(()=>{try{wDrawItems();wImgNoDraw()}catch(e){}},300)}
 
 /* ---------- 📷 Зураггүй (дэд цэс) ---------- */
 function wImgRunDraw(){const e=$('wImgRun');if(!e)return;const r=WIMGRUN;
-  e.innerHTML=!r?'Шөнийн хайлт хараахан ажиллаагүй.':r.req?'⏳ Ажиллаж байна…':(r.err?'<span class="hot">Алдаа: '+esc(r.err)+'</span> · ':'')+(r.checked!=null?'Сүүлд: <b>'+esc(lt(r.at))+'</b> · нэр дэвшигч '+nfx(r.cand||0)+' · шалгасан '+nfx(r.checked)+' · <b>олдсон '+nfx(r.ok||0)+'</b> · олдоогүй '+nfx(r.notfound||0)+(r.nocolor?' · өнгөний кодгүй '+nfx(r.nocolor):'')+' · алдаа '+nfx(r.error||0)+(r.html||r.recsio?' · арга: HTML '+nfx(r.html||0)+(r.recsio?', Recsio '+nfx(r.recsio):''):'')+(r.left?' · дараагийн шөнө үргэлжлэх '+nfx(r.left):'')+(r.sec!=null?' · '+r.sec+' сек':''):'')}
+  e.innerHTML=!r?'Шөнийн хайлт хараахан ажиллаагүй.':r.req?'⏳ Дараалалд — 10 минутын дотор сервер (Европ) эхлүүлнэ…':r.running?'⏳ Ажиллаж байна…':(r.blocked?'<span class="hot">'+esc(r.blocked)+'</span> · ':'')+(r.err?'<span class="hot">Алдаа: '+esc(r.err)+'</span> · ':'')+(r.checked!=null?'Сүүлд: <b>'+esc(lt(r.at))+'</b> · нэр дэвшигч '+nfx(r.cand||0)+' · шалгасан '+nfx(r.checked)+' · <b>олдсон '+nfx(r.ok||0)+'</b> · олдоогүй '+nfx(r.notfound||0)+(r.nocolor?' · өнгөний кодгүй '+nfx(r.nocolor):'')+' · алдаа '+nfx(r.error||0)+(r.html||r.recsio?' · арга: HTML '+nfx(r.html||0)+(r.recsio?', Recsio '+nfx(r.recsio):''):'')+(r.left?' · дараагийн шөнө үргэлжлэх '+nfx(r.left):'')+(r.sec!=null?' · '+r.sec+' сек':''):'')}
 async function wImgNoShow(){const e=$('wImgNo');if(!WBUILT){e.innerHTML='<div class="small">Барааны жагсаалт бэлтгэж байна…</div>';try{WBUILT=await wBuild()}catch(er){e.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>';return}}
   if(!WIMG){e.innerHTML='<div class="small">Зургийн төлөв ачаалж байна…</div>';await wImgLoad()}wImgNoDraw()}
 function wImgNoDraw(){const e=$('wImgNo');if(!e||!WBUILT||!WIMG)return;const L=WBUILT.all.filter(g=>g.web&&g.stock>0&&!wImgsOf(g).u.length);
