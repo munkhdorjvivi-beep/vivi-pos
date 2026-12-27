@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.56">
+<meta name="vivi-ver" content="24.57">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1087,7 +1087,8 @@ const payTxt=L=>(L||[]).map(p=>esc(p.form+(p.bank?' · '+p.bank:'')+(p.partner?'
 const bstyle='font:inherit;min-height:40px;border:0;border-radius:8px;color:#fff;padding:6px 14px;cursor:pointer';
 function rqBody(r){const k=r.kind||'return';
   if(k==='disc')return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><span class="chip b">🎟 Хөнгөлөлтийн хүсэлт</span><b style="font-size:18px">−'+esc(r.pct)+'%</b><span>'+esc(r.storeName)+' · касс '+esc(r.reg||'')+' · '+esc(r.cashier)+'</span><span class="small">баримтын дүн '+money(r.total)+'</span></div>'+
-    '<div class="small" style="margin-top:4px">Шалтгаан: <b>'+esc(r.why||'')+'</b></div><div class="small" style="margin-top:4px;opacity:.85">'+(r.lines||[]).map(l=>esc(l.name)+' ×'+l.qty+' '+money(l.price)+(l.promo?' <i>('+esc(l.promo)+' — хөнгөлөлт орохгүй)</i>':'')).join('<br>')+'</div>'+
+    '<div class="small" style="margin-top:4px">Шалтгаан: <b>'+esc(r.why||'')+'</b></div>'+(r.sel?'<div class="small" style="margin-top:4px"><b>Хөнгөлөх бараа ('+(r.lines||[]).reduce((a,l)=>a+(+l.qty||0),0)+' ш):</b><br>'+(r.lines||[]).map(l=>{const u=+l.unit||+l.price||0,nu=Math.round(u*(1-(+r.pct||0)/100));return esc(l.name)+' ×'+l.qty+' · '+(u!==+l.price?'<s>'+money(l.price)+'</s> ':'')+money(u)+(l.promo?' <i>('+esc(l.promo)+')</i>':'')+' → <b>'+money(nu)+'</b>'}).join('<br>')+'<div style="margin-top:4px">Хөнгөлөлт: <b>'+money(r.selDisc||0)+'</b>'+(r.rest?' · баримтын бусад '+r.rest.n+' бараа '+money(r.rest.total)+' — хөнгөлөлтгүй':'')+'</div></div>':
+    '<div class="small" style="margin-top:4px;opacity:.85">'+(r.lines||[]).map(l=>esc(l.name)+' ×'+l.qty+' '+money(l.price)+(l.promo?' <i>('+esc(l.promo)+' — хөнгөлөлт орохгүй)</i>':'')).join('<br>')+'</div>')+
     (discOk()?'':'<div class="small hot" style="margin-top:4px">Захирал эсвэл «🎟 хөнгөлөлт батлах» эрхтэй хүн батална.</div>');
   if(k==='overpay')return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><span class="chip b">Илүү төлбөр буцаах</span><b>'+money(r.over)+'</b><span>'+esc(r.storeName)+' · '+esc(r.cashier)+'</span><span class="small">баримт '+esc(r.ref)+' ('+esc(r.refDate||'')+' '+esc(r.refTime||'')+', '+esc(r.refCashier||'')+')</span></div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;justify-content:start;margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:8px" class="small"><span>Баримтад бичигдсэн ('+esc(r.payBank||'банк')+')</span><span>Үйлчлүүлэгч шилжүүлсэн</span><span>Буцааж шилжүүлэх</span><b>'+money(r.payAmt)+'</b><b>'+money(r.paid)+'</b><b style="color:var(--red)">'+money(r.over)+'</b></div>'+

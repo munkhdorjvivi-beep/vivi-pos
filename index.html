@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.25.1">
+<meta name="vivi-ver" content="9.26">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -663,6 +663,8 @@ function computePromo(cart,ps){
       if(full)l.parts.push({qty:full,unit:l.price,sum:full*l.price,promo:'',pname:''});
       if(l.same)l.parts.push({qty:l.same,unit:su,sum:l.same*su,promo:'same',pname:l.promoName});
       if(l.free)l.parts.push({qty:l.free,unit:0,sum:0,promo:'free',pname:l.promoName})}
+    // 9.26: сонгосон (гэмтэлтэй г.м.) бараанд зөвшөөрсөн хөнгөлөлт — урамшуулалтай эсэхээс үл хамааран одоогийн үнээс нэмж хөнгөлнө
+    if(l.xdp>0){l.xpre=l.total;l.parts.forEach(pt=>{pt.unit=Math.round(pt.unit*(1-l.xdp/100));pt.sum=pt.unit*pt.qty;pt.xdp=l.xdp;pt.pname=(pt.pname?pt.pname+' + ':'')+(l.xdn||('−'+l.xdp+'%'));if(!pt.promo)pt.promo='pct'});l.total=l.parts.reduce((a,pt)=>a+pt.sum,0)}
     total+=l.total;base+=l.base*l.qty;qty+=l.qty;
   });
   return {total,base,qty,disc:base-total};
@@ -672,8 +674,8 @@ if(typeof module!=='undefined')module.exports={computePromo};
 /* ---------- cart ---------- */
 function addItem(i){
   const it=item(i);
-  const ex=S.cart.find(l=>l.code===it.code&&!l.disc&&!l.giftOn);
-  if(ex){ex.qty++;S.sel=S.cart.indexOf(ex)}else{const rd=S.cart.find(l=>l.rdp);S.cart.push({...it,qty:1,disc:0,d5:S.cart.some(l=>l.d5),...(rd?{rdp:rd.rdp,rdn:rd.rdn,rdk:rd.rdk}:{}),...(S.cart.find(l=>l.rqd)?{rqd:S.cart.find(l=>l.rqd).rqd}:{})});S.sel=S.cart.length-1}
+  const ex=S.cart.find(l=>l.code===it.code&&!l.disc&&!l.giftOn&&!l.xdp&&!l.rqs);
+  if(ex){ex.qty++;S.sel=S.cart.indexOf(ex)}else{const rd=S.cart.find(l=>l.rdp),rq0=S.cart.find(l=>l.rqd&&!l.rqs);S.cart.push({...it,qty:1,disc:0,d5:S.cart.some(l=>l.d5),...(rd?{rdp:rd.rdp,rdn:rd.rdn,rdk:rd.rdk}:{}),...(rq0?{rqd:rq0.rqd}:{})});S.sel=S.cart.length-1}
   if(it.price<=0)flash('Анхаар: «'+it.name+'» үнэ 0 байна');
   render();
   const L=S.cart[S.sel];if(L){const w=promoWhy(L);if(w.length)flash('Урамшуулал хэрэгжсэнгүй — '+w.join('; '))}
@@ -810,6 +812,8 @@ async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээ�
     '<div class="small" style="margin-bottom:8px">Хамгийн ихдээ '+dMax()+'%. 1+1, тусгай үнэ, бэлэг зэрэг урамшуулалтай бараанд орохгүй, 5%-ийг орлоно.</div>'+
     '<label>1) Хөнгөлөлтийн код</label><div style="display:flex;gap:6px"><input id="dxC" placeholder="ж: HN-4821" style="text-transform:uppercase"><button class="pri" id="dxCo">Хэрэглэх</button></div>'+
     '<label style="margin-top:12px">2) Хүсэлт илгээх (захирал / нягтлан батлана)</label><div style="display:flex;gap:6px"><input id="dxP" inputmode="numeric" placeholder="%" style="max-width:80px"><input id="dxW" placeholder="Шалтгаан *"><button id="dxRq">Илгээх</button></div>'+
+    '<div class="small" style="margin-top:6px">Аль бараанд? <b>Гэмтэлтэй г.м. тодорхой бараа бол зөвхөн түүнийг сонгоно</b> — тэр бараанд урамшуулалтай ч нэмж хөнгөлнө. Юу ч сонгохгүй бол бүх баримтад (урамшуулалгүй бараанд).</div>'+
+    '<div id="dxS" style="max-height:30vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:4px">'+(computePromo(S.cart),S.cart.map((l,i)=>l.price>0&&!l.disc?'<label style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-weight:400;margin:0"><input type="checkbox" data-dxs="'+i+'"><span style="flex:1">'+esc(l.name)+'<span class="small"> · '+fmt(l.qty?Math.round(l.total/l.qty):l.price)+' ₮'+(l.promoName?' ('+esc(l.promoName)+')':'')+'</span></span>'+(l.qty>1?'<input data-dxq="'+i+'" inputmode="numeric" value="'+l.qty+'" style="width:52px" title="Хэдэн ширхэг">/'+l.qty:'')+'</label>':'').join(''))+'</div>'+
     '<label style="margin-top:12px">3) 👤 Ажилтны хөнгөлөлт '+dEmp().pct+'% (LPP том хүний хувцас)</label><div style="display:flex;gap:6px"><input id="dxE" list="elist" autocomplete="off" placeholder="Ажилтны нэрээр хайх"><datalist id="elist">'+empList().map(p=>'<option value="'+esc(p[1])+'">'+esc(p[0])+'</option>').join('')+'</datalist><button id="dxEo">Хэрэглэх</button></div>'+
     '<div id="dxM" class="small" style="color:var(--red);min-height:18px;margin-top:8px"></div><div class="rowbtn"><button id="dxX">Хаах</button></div>');
   const M=t=>$('dxM').textContent=t;$('dxX').onclick=closeModal;if($('dxR'))$('dxR').onclick=()=>{dscSet(0);log('dsc_clear',{});closeModal()};
@@ -820,10 +824,15 @@ async function openDsc(){dscListen();if(!S.cart.length)return flash('Эхлээ�
     const p=Math.min(+x.pct||0,dMax());if(!(p>0))return M('Кодын хувь буруу');dscSet(p,'Код '+c,'code:'+c);const v=dscVal(S.cart);
     if(!v){dscSet(0);return M('Энэ баримтын бараанд хөнгөлөлт орохгүй (урамшуулалтай бараа)')}log('dsc_code',{code:c,pct:p,value:v});closeModal();flash('Код '+c+': −'+p+'% ('+fmt(v)+' ₮)')};
   $('dxRq').onclick=async()=>{const p=Math.round(num($('dxP').value)),w=$('dxW').value.trim();if(!(p>0&&p<=dMax()))return M('Хувь 1–'+dMax()+' байна');if(!w)return M('Шалтгаан бичнэ үү');
-    const t=computePromo(S.cart),uid=uuid(),rq={uid,kind:'disc',status:'pending',created:now().toISOString(),store:S.user.store,storeName:STORES[S.user.store],reg:S.user.reg,cashier:S.user.name,pct:p,why:w,total:t.total,base:t.base,
-      lines:S.cart.map(l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,promo:l.promoName||''}))};
-    M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){return M('Илгээгдсэнгүй: '+(e.code||e))}
-    S.cart.forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Хүлээлгэнд оруулах» хийж болно.')};
+    // сонгосон мөрүүд: тоо цөөн бол мөрийг хувааж, сонгосон хэсгийг тусад нь
+    const pick=[...$('mbox').querySelectorAll('[data-dxs]:checked')].map(x=>+x.dataset.dxs).sort((a,b)=>b-a),SEL=[];
+    pick.forEach(i=>{const l=S.cart[i];if(!l)return;const qe=$('mbox').querySelector('[data-dxq="'+i+'"]'),q=Math.max(1,Math.min(l.qty,Math.round(num(qe?qe.value:l.qty))||l.qty));
+      if(q<l.qty){const n={...l,qty:q,rqs:1};l.qty-=q;S.cart.splice(i+1,0,n);SEL.push(n)}else{l.rqs=1;SEL.push(l)}});
+    const t=computePromo(S.cart),uid=uuid(),sel=SEL.length>0,LS=sel?SEL:S.cart,ln=l=>({code:l.code,name:l.name,qty:l.qty,price:l.price,unit:l.qty?Math.round(l.total/l.qty):l.price,promo:l.promoName||''});
+    const rq={uid,kind:'disc',status:'pending',created:now().toISOString(),store:S.user.store,storeName:STORES[S.user.store],reg:S.user.reg,cashier:S.user.name,pct:p,why:w,total:t.total,base:t.base,
+      lines:LS.map(ln),...(sel?{sel:true,selTotal:SEL.reduce((a,l)=>a+l.total,0),selDisc:SEL.reduce((a,l)=>a+Math.round(l.total-l.total*(1-p/100)),0),rest:{n:S.cart.filter(l=>!l.rqs).reduce((a,l)=>a+l.qty,0),total:S.cart.filter(l=>!l.rqs).reduce((a,l)=>a+l.total,0)}}:{})};
+    M('Илгээж байна…');try{await fb.db.collection('pos_requests').doc(uid).set(rq)}catch(e){SEL.forEach(l=>delete l.rqs);return M('Илгээгдсэнгүй: '+(e.code||e))}
+    (sel?SEL:S.cart).forEach(l=>l.rqd=uid);log('dsc_request',{uid,pct:p,why:w,total:t.total});closeModal();flash('Хүсэлт илгээлээ — зөвшөөрөгдөхөд хөнгөлөлт автоматаар орно. Үйлчлүүлэгч хүлээх бол «Хүлээлгэнд оруулах» хийж болно.')};
   $('dxEo').onclick=async()=>{const c=$('dxE').value.trim().toLowerCase();if(!c)return;const p=empList().find(x=>String(x[1]).trim().toLowerCase()===c||String(x[0]).toLowerCase()===c);if(!p)return M(empList().length?'Жагсаалтаас ажилтан сонгоно уу':'Ажилтны жагсаалт хоосон — VIVI Kontrola HR-аас ирээгүй байна (интернэт?) эсвэл самбарын «Тохиргоо → Харилцагч»-д «ажилтан» төрөлтэй хүн алга');
     if(await empApply(p,M)){closeModal();flash('👤 '+p[1]+': −'+dEmp().pct+'% ('+fmt(dscVal(S.cart))+' ₮)')}};
 }
@@ -837,11 +846,13 @@ async function empApply(p,M){const e={id:empDoc(p[0]),code:p[0],name:p[1]};
     log('dsc_emp',{emp:e.id,name:e.name,amount:amt});return true}
 // зөвшөөрөгдсөн хүсэлтийг одоогийн/түр хадгалсан баримтад хэрэглэнэ
 function dscRq(){const ok=requests.filter(r=>r.kind==='disc'&&(r.status==='approved'||r.status==='rejected'));if(!ok.length)return;let ch=false;
-  const ap=(cart,r)=>{const L=cart.filter(l=>l.rqd===r.uid);if(!L.length)return false;cart.forEach(l=>{if(l.rqd===r.uid){delete l.rqd;if(r.status==='approved'){l.rdp=Math.min(+r.pct||0,dMax());l.rdn='Зөвшөөрсөн хөнгөлөлт'+(r.decidedBy?' · '+String(r.decidedBy).split('@')[0]:'');l.rdk='rq:'+r.uid}}});return true};
+  const ap=(cart,r)=>{const L=cart.filter(l=>l.rqd===r.uid);if(!L.length)return false;cart.forEach(l=>{if(l.rqd===r.uid){delete l.rqd;if(r.sel){delete l.rqs;if(r.status==='approved'){l.xdp=Math.min(+r.pct||0,dMax());l.xdn=(r.why||'Хөнгөлөлт')+' −'+l.xdp+'%';l.xdk='rq:'+r.uid}return}if(r.status==='approved'){l.rdp=Math.min(+r.pct||0,dMax());l.rdn='Зөвшөөрсөн хөнгөлөлт'+(r.decidedBy?' · '+String(r.decidedBy).split('@')[0]:'');l.rdk='rq:'+r.uid}}});return true};
   ok.forEach(r=>{if(ap(S.cart,r)){ch=true;flash(r.status==='approved'?'✓ Хөнгөлөлт '+r.pct+'% зөвшөөрөгдлөө':'✗ Хөнгөлөлтийн хүсэлт татгалзсан'+(r.note?': '+r.note:''))}parked.forEach(p=>{if(ap(p.cart,r)){ch=true;store.set('parked',parked)}})});
   if(ch&&S.user&&!modalOpen())render()}
 // баримт бүртгэгдэхэд: эх тэмдэглэнэ + код/лимит/хүсэлтийг үүлэнд
-function dscStamp(sale,cart){const l=cart.find(x=>x.rdp&&x.promoName===x.rdn);if(!l)return;const k=String(l.rdk||''),v=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+(x.price*x.qty-x.total),0),amt=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+x.total,0);
+function dscStamp(sale,cart){const X=cart.filter(x=>x.xdp>0);if(X.length){const k=String(X[0].xdk||''),v=X.reduce((a,x)=>a+((x.xpre||x.total)-x.total),0);sale.dscX={kind:'rq',ref:k.slice(3),pct:X[0].xdp,name:X[0].xdn,value:v,sel:true};sale.dsc=sale.dscX;sale.dscK='rq';if(!sale.drq&&k.startsWith('rq:'))sale.drq=k.slice(3);
+    if(fb.ready&&fb.user&&sale.drq)fb.db.collection('pos_requests').doc(sale.drq).update({status:'done',doneAt:sale.iso,doneBy:sale.cashier}).catch(()=>{})}
+  const l=cart.find(x=>x.rdp&&x.promoName===x.rdn);if(!l)return;const k=String(l.rdk||''),v=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+(x.price*x.qty-x.total),0),amt=cart.filter(x=>x.rdp&&x.promoName===x.rdn).reduce((a,x)=>a+x.total,0);
   sale.dscK=k.split(':')[0];sale.dsc={kind:k.split(':')[0],ref:k.slice(k.indexOf(':')+1),pct:l.rdp,name:l.rdn,value:v};
   if(k.startsWith('code:'))sale.dcode=k.slice(5);if(k.startsWith('rq:'))sale.drq=k.slice(3);if(k.startsWith('emp:')){sale.empId=k.slice(4);sale.empName=(l.rdn||'').replace('Ажилтны хөнгөлөлт · ','');const p=empList().find(x=>String(x[1])===sale.empName);if(p)sale.empCode=p[0]}
   if(!(fb.ready&&fb.user))return;const FV=firebase.firestore.FieldValue,at=sale.iso;
