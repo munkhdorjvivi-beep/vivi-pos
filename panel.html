@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.63">
+<meta name="vivi-ver" content="24.65">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -702,6 +702,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   <div class="card"><h2>💲 Шинэ үнэ (Excel) — дэлгүүрээр</h2>
     <div class="small" style="margin-bottom:8px">Excel оруулаад аль багана код, аль багана <b>шинэ кассын үнэ</b> болохыг сонгоно; систем одоогийн үнэтэй тулгаж харуулна. Дэлгүүр, хугацааг сонгоно. Тэр хугацаанд сонгосон дэлгүүрийн касс энэ үнийг <b>кассын үнэ</b> болгож зарна — идэвхтэй урамшуулал (1+1, Black Friday −% г.м.) шинэ үнээс өөрөө тооцогдоно. Хугацаа дуусахад эсвэл «Зогсоох» дарахад хуучин үнэ буцна. Нэг бараа хэд хэдэн жагсаалтад байвал: <b>тогтмол үнэ</b> = хамгийн сүүлд эхэлсэн <b>дуусах огноогүй</b> жагсаалт (эсвэл барааны кассын үнэ); <b>хугацаатай</b> жагсаалт (урамшуулал) тогтмол үнээс хямд бол л хүчинтэй, дуусмагц тогтмол үнэ рүү буцна.</div>
     <button class="btn pri" id="spNew">+ Шинэ үнийн жагсаалт</button> <button class="btn" id="spRule">🔎 Дүрмийн шалгалт (касс 9.10)</button> <span id="spRuleM" class="small"></span><div id="spForm" style="margin-top:10px"></div>
+    <div class="small" id="spSkuM" style="margin-top:8px"></div>
     <div class="scroll" id="spList" style="margin-top:12px;max-height:420px;overflow:auto"></div></div>
   <div class="card" style="margin-top:12px" id="lpcCard"><h2>🚚 Ирсэн LPP бараа — кассын үнэ файлынхтай таарч байна уу</h2>
     <div class="small" style="margin-bottom:6px">Агуулахаас дэлгүүрт илгээсэн бараа бүрийн <b>файлын кассын үнэ</b>-ийг (трак/хүргэлтийн Excel) кассын одоогийн үнэтэй тулгана. Зөрүүтэй бол — тухайн хүргэлтийн үнийн жагсаалтыг оруулаагүй байж магадгүй (жиш: KZ-04). «✍ Гар засвар»-аар зориуд өөрчилсөн үнийг зөрүүд тооцохгүй. «✓ Шалгасан» дарвал одоогийн зөрүүг хүлээн зөвшөөрч, цэснээс улаан тоо арилна (шинэ зөрүү гарвал дахин гарна).</div>
@@ -3586,7 +3587,8 @@ async function wFoldGo(){const W=WFOLD;if(!W)return;$('wFoldGo').disabled=true;$
 let WSKU=null;
 const wSkuDer=v=>{const u=String(v==null?'':v).trim().toUpperCase().replace(/^INDEX-/,'').replace(/\s+/g,''),m=u.match(/^([0-9A-Z]{4,6}-[0-9A-Z]{2,3})(-[0-9A-Z]{1,6})?$/);return m?m[1]:''};
 const wEan=v=>{const t=(typeof v==='number'?(Number.isInteger(v)?v.toFixed(0):''):String(v==null?'':v)).trim().replace(/\.0+$/,'');return /^(\d{8}|\d{12,14})$/.test(t)?t:''};
-async function wSkuParse(f){const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'}),out={m:{},b:{},z:{},rows:0,sheets:[]};
+async function wSkuParse(f){const X=await xlsx();return wSkuParseWb(X.read(await f.arrayBuffer(),{type:'array'}),X)}
+function wSkuParseWb(wb,X){X=X||XLSX;const out={m:{},b:{},z:{},rows:0,sheets:[]};
   for(const sn of wb.SheetNames){const A=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});if(A.length<2)continue;let best=null;
     for(let h=0;h<Math.min(10,A.length-1);h++){const H=(A[h]||[]).map(x=>String(x||'').trim().toLowerCase()),B=A.slice(h+1,h+401).filter(r=>r&&r.length),nc=Math.max(0,...A.slice(h,h+60).map(r=>(r||[]).length));if(!B.length)continue;
       let ean=-1,eS=0;for(let c=0;c<nc;c++){const v=B.filter(r=>wEan(r[c])).length+(/ean|баркод|bar ?code|штрих|gtin/.test(H[c]||'')?40:0);if(v>eS){eS=v;ean=c}}
@@ -3602,15 +3604,31 @@ async function wSkuParse(f){const X=await xlsx(),wb=X.read(await f.arrayBuffer()
   return out}
 async function wSkuPick(files){const e=$('wSkuR');e.innerHTML='<span class="small">Уншиж байна…</span>';const all={m:{},b:{},z:{}},L=[];
   for(const f of files){try{const r=await wSkuParse(f);Object.assign(all.m,r.m);Object.assign(all.b,r.b);Object.assign(all.z,r.z);L.push([f.name,r.rows,r.sheets.join(', ')||'тохирох багана олдсонгүй'])}catch(er){L.push([f.name,0,'алдаа: '+(er.message||er)])}}
-  let inPos=0;try{await loadPCat();Object.keys(all.m).forEach(k=>{if(PCATi.has(k))inPos++})}catch(_){}
-  const n=Object.keys(all.m).length,skus=new Set(Object.values(all.m)).size;WSKU={...all,names:files.map(f=>f.name).join(', ')};
+  const {nF,keep,inPos,old,catOk}=await wSkuFilter(all);
+  const n=Object.keys(keep.m).length,skus=new Set(Object.values(keep.m)).size;WSKU={...keep,names:files.map(f=>f.name).join(', ')};
   e.innerHTML='<table class="small" style="margin:4px 0"><tr><th style="text-align:left">Файл</th><th>Мөр</th><th style="text-align:left">Хуудас</th></tr>'+L.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+nfx(x[1])+'</td><td>'+esc(x[2])+'</td></tr>').join('')+'</table>'+
-    (n?'<div><b>'+nfx(n)+'</b> баркод → <b>'+nfx(skus)+'</b> загвар-өнгө · POS-д байгаа баркод '+nfx(inPos)+'</div><button class="btn pri" id="wSkuGo" style="margin-top:6px">💾 Хадгалах</button>':'<span class="hot">Баркод + загвар-өнгө (эсвэл загвар + өнгөний код) багана олдсонгүй</span>');
+    (!nF?'<span class="hot">Баркод + загвар-өнгө (эсвэл загвар + өнгөний код) багана олдсонгүй</span>':!catOk?'<span class="hot">POS каталог ачаалагдсангүй — хуудсыг дахин ачаалаад оролдоно уу (каталоггүйгээр хадгалахгүй).</span>':
+      '<div>Файлд <b>'+nfx(nF)+'</b> баркод · POS-д <b>'+nfx(inPos)+'</b>'+(old?' · өмнө нь хадгалсан '+nfx(old)+' (алгасна)':'')+' → <b>'+nfx(n)+'</b> хадгална ('+nfx(skus)+' загвар-өнгө). POS-д байхгүй '+nfx(nF-inPos)+' баркодыг хадгалахгүй.</div>'+
+      (n?'<button class="btn pri" id="wSkuGo" style="margin-top:6px">💾 '+nfx(n)+' баркод хадгалах</button>':'<span class="chip">Шинээр хадгалах баркод алга</span>'));
   if($('wSkuGo'))$('wSkuGo').onclick=wSkuSave}
+// 24.64: зөвхөн POS каталогт байгаа баркод хадгална (Казахстаны мастер ~300 мянга → панел, сайтын нийтлэл удаашрахгүй); өмнө нь ижил утгаар хадгалсныг алгасна
+async function wSkuFilter(all){const nF=Object.keys(all.m).length,keep={m:{},b:{},z:{}};let inPos=0,old=0,catOk=false;
+  try{await loadPCat();catOk=PCAT&&PCAT.length>0}catch(_){}
+  if(catOk){SLSKU=null;let K={};try{K=await slSkuLoad()}catch(_){}
+    for(const [k,v] of Object.entries(all.m)){if(!PCATi.has(k))continue;inPos++;if(K[k]===v){old++;continue}keep.m[k]=v;if(all.z[k])keep.z[k]=all.z[k]}
+    const sk=new Set(Object.values(keep.m));Object.entries(all.b).forEach(([k,b])=>{if(sk.has(k))keep.b[k]=b})}
+  return {nF,keep,inPos,old,catOk}}
+async function wSkuWrite(W){const by=auth.currentUser.email||'',at=new Date().toISOString(),E=Object.entries(W.m),CH=20000;
+  for(let i=0;i<E.length;i+=CH){const part=Object.fromEntries(E.slice(i,i+CH)),sk=new Set(Object.values(part)),b=Object.fromEntries(Object.entries(W.b).filter(([k])=>sk.has(k)));
+    const z=Object.fromEntries(Object.keys(part).filter(k=>W.z[k]).map(k=>[k,W.z[k]]));await db.collection('pos_lppsku').add({name:W.names.slice(0,300),at,by,n:E.slice(i,i+CH).length,d:JSON.stringify(part),b:JSON.stringify(b),z:JSON.stringify(z),src:W.src||'sku'})}
+  SLSKU=null;WBUILT=null;WIMG=null;return E.length}
+// 24.65: «💲 Шинэ үнэ»-д LPP тирийн Excel хадгалахад баркод → загвар-өнгийг (зураг хайх) мөн автоматаар хадгална — «🎨 Тирийн Excel»-ийг тусад нь оруулах шаардлагагүй
+async function wSkuAuto(wb,fname){try{if(!canAny(['web','web.img','web.items','items','items.sp']))return null;const all=wSkuParseWb(wb);if(!Object.keys(all.m).length)return null;
+    const {keep,inPos,old,catOk}=await wSkuFilter(all);if(!catOk)return null;const n=Object.keys(keep.m).length;if(n){await wSkuWrite({...keep,names:fname||'',src:'pricelist'});await auditCfg('web_lppsku',{n,files:fname,src:'pricelist'}).catch(()=>{});try{wPubSoon()}catch(e){}}
+    return {n,inPos,old}}catch(e){console.warn('wSkuAuto',e);return null}}
 async function wSkuSave(){const W=WSKU;if(!W)return;$('wSkuGo').disabled=true;const by=auth.currentUser.email||'',at=new Date().toISOString(),E=Object.entries(W.m),CH=20000;
-  try{for(let i=0;i<E.length;i+=CH){const part=Object.fromEntries(E.slice(i,i+CH)),sk=new Set(Object.values(part)),b=Object.fromEntries(Object.entries(W.b).filter(([k])=>sk.has(k)));
-      const z=Object.fromEntries(Object.keys(part).filter(k=>W.z[k]).map(k=>[k,W.z[k]]));await db.collection('pos_lppsku').add({name:W.names.slice(0,300),at,by,n:E.slice(i,i+CH).length,d:JSON.stringify(part),b:JSON.stringify(b),z:JSON.stringify(z)})}
-    await auditCfg('web_lppsku',{n:E.length,files:W.names}).catch(()=>{});WSKU=null;WBUILT=null;WIMG=null;
+  try{await wSkuWrite(W);
+    await auditCfg('web_lppsku',{n:E.length,files:W.names}).catch(()=>{});WSKU=null;
     $('wSkuR').innerHTML='<span class="chip">✓ '+nfx(E.length)+' баркод хадгаллаа. Одоо дээрх «▶ Одоо ажиллуулах»-ыг дарвал сервер эдгээрийн зургийг хайна.</span>';wSkuList();wPubSoon()}
   catch(er){$('wSkuR').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
 async function wSkuList(){const e=$('wSkuL');if(!e)return;try{const s=await db.collection('pos_lppsku').get();const D=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -4616,7 +4634,7 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
   $('sp_all').onchange=()=>document.querySelectorAll('input[name=sp_st]').forEach(x=>{x.disabled=$('sp_all').checked;if($('sp_all').checked)x.checked=false});
   $('sp_c').onclick=()=>{$('spForm').innerHTML='';SPF=null};
   $('sp_f').onchange=async()=>{const f=$('sp_f').files[0];if(!f)return;$('sp_fm').textContent='Уншиж байна…';
-    try{if(!PCAT)await loadPCat();await xlsx();const wb=XLSX.read(await fileBuf(f),{type:'array'});$('sp_fm').textContent='';SPF.take=null;
+    try{if(!PCAT)await loadPCat();await xlsx();const wb=XLSX.read(await fileBuf(f),{type:'array'});$('sp_fm').textContent='';SPF.take=null;SPF.wb=wb;SPF.fname=f.name;
       plMap(wb,f.name,{mode:'price',box:'sp_map',okLbl:n=>'✓ '+n+(/SKU/.test(n)?'':' бараа')+' — шинэ үнийг энэ жагсаалтад авах',onOk:(take,info)=>{SPF.take=take;SPF.info=info;$('sp_map').innerHTML='';$('sp_fm').innerHTML='✓ <b>'+(info.key&&info.key!=='bc'?fmtN(Object.keys(take).length)+'</b> загвар (<b>'+fmtN(info.nsku)+'</b> SKU)':fmtN(Object.keys(take).length)+'</b> бараа')+' сонгогдлоо ('+esc(info.fname)+', '+info.col+' багана, түлхүүр: '+SPK[info.key||'bc']+')'+(info.lbl?' · хадгалахад шошгонд нэмнэ':'')}})}
     catch(e){$('sp_fm').innerHTML='<span class="hot">Алдаа: '+esc(e.message||e)+'</span>'}};
   if(ed)$('sp_del').onclick=async()=>{{busy(true,'Үнийн нөлөөг тооцож байна…');let rows=[];try{rows=await spImpact(PLISTS.filter(x=>x.id!==ed.id),[ed.id])}finally{busy(false)}if(!(await spImpactAsk('«'+ed.name+'» — устгах',rows)))return}
@@ -4634,7 +4652,8 @@ async function spForm(id){const ed=id?PLISTS.find(x=>x.id===id):null;let edp=nul
     if(!confirm('«'+n.name+'» — '+(n.key!=='bc'?fmtN(n.n)+' загвар ('+fmtN(n.nsku)+' SKU)':fmtN(n.n)+' бараа')+' · '+(all?'бүх дэлгүүр':stores.map(x=>STN[x]||x).join(', '))+' · '+n.start+' → '+(n.end||'дуусах огноогүй')+'\n\nТэр өдрөөс эдгээр дэлгүүрийн касс шинэ үнээр зарна. Идэвхтэй урамшуулал (1+1, −% г.м.) шинэ үнээс тооцогдоно. Хадгалах уу?'))return;
     try{er('Хадгалж байна…');const pr=n.prices,lbl=SPF.info&&SPF.info.lbl;delete n.prices;await spPut(n,pr);await auditCfg(ed?'pricelist_edit':'pricelist_create',{by:n.by,id:n.id,name:n.name,n:n.n,key:n.key,nsku:n.nsku,stores:n.all?'all':n.stores,start:n.start,end:n.end,file:n.file,col:n.col,no5:!!n.no5});
       if(lbl){let k=0;spExpand(pr,n.key).forEach(([c,v])=>{const x=itRow(c);if(x){lblAdd({...x,price:v},1);k++}});alert('✓ Хадгаллаа. Шошгоны дараалалд '+k+' SKU нэмлээ (шинэ үнээр).')}
-      $('spForm').innerHTML='';SPF=null}
+      const wb0=SPF.wb,fn0=SPF.fname;$('spForm').innerHTML='';SPF=null;
+      if(wb0)wSkuAuto(wb0,fn0).then(r=>{if(r&&$('spSkuM'))$('spSkuM').innerHTML='📷 «'+esc(fn0)+'»: '+(r.n?'<b>'+nfx(r.n)+'</b> баркодын загвар-өнгийг зураг хайхад хадгаллаа':'загвар-өнгө аль хэдийн хадгалагдсан')+' (POS-д '+nfx(r.inPos)+')'})}
     catch(e){er('Алдаа: '+(e.code||e.message||e))}}}
 
 function plMsg(r){return '<b>'+r.n+'</b> бараа уншлаа'+(r.skip?' · '+r.skip+' мөр алгассан (гарчиг эсвэл буруу)':'')+(r.dup?' · <span class="hot">'+r.dup+' давхардсан код (сүүлийн үнийг авсан)</span>':'')+'. Жишээ: '+Object.entries(r.m).slice(0,3).map(x=>esc(x[0])+' → '+x[1].toLocaleString('en-US')+' ₮').join(', ')}
