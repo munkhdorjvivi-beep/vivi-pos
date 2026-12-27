@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.57">
+<meta name="vivi-ver" content="24.58">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -322,6 +322,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button id="slGo" class="btn pri dgo">Харах</button><button id="slMoreB" class="btn" type="button">➕ Бусад шүүлтүүр</button>
       <label class="inl" style="margin:0 6px"><input type="checkbox" id="slGrp" checked> <b>Баримтаар бүлэглэх</b></label><button id="slExp" class="btn" type="button" title="Бүх баримтыг дэлгэх / хураах">⇕ Дэлгэх / хураах</button>
       <button id="slXl" class="btn" style="background:var(--ink);color:#fff;border-color:var(--ink)">Excel татах (Smart маягт)</button><button id="slClr" class="btn">Шүүлтүүр цэвэрлэх</button><span id="slMsg" class="small"></span></div>
+    <div id="slMv" style="margin-top:6px"></div>
     <div class="kpi" id="slKpi" style="margin-top:8px"></div><div id="slTbl" class="scroll" style="margin-top:8px;max-height:560px;overflow:auto"></div></div>
   <div data-rsub="acc" class="card"><h2>Тайлан (Smart-тай ижил нэр, багана)</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:var(--soft);border-radius:10px"><b class="small">Тайлангийн хугацаа:</b><span class="drng"><label class="small">Огноо</label><input type="date" class="dr1" id="rd1"><span>→</span><input type="date" class="dr2" id="rd2"></span><span id="rdInfo" class="small"></span></div>
@@ -1412,6 +1413,55 @@ function rcpWin(k){const x0=SL.lines.find(x=>(x.s.uid||x.s.id)===k),s=x0?x0.s:(t
     '<span style="flex:1"></span><div style="display:flex;gap:6px;align-items:flex-end">'+(can('rcpt.del')?'<button class="btn warn" id="rcwDel">✕ Цуцлах</button>':'')+'</div></div></div>';
   $('pm').classList.remove('hide');$('rcwX').onclick=pClose;$('pm').onclick=e=>{if(e.target===$('pm'))pClose()};
   $('pbox').querySelectorAll('[data-rcp2]').forEach(a=>a.onclick=()=>rcpWin(a.dataset.rcp2));if($('rcwDel'))$('rcwDel').onclick=()=>askDelete(s)}
+
+/* ==== 24.58: Excel-д нэмэлт хуудас — «Загвараар» (шилдэг → сул), «SKU-гаар», «Шилжүүлэх санал» (дэлгүүр хооронд) ====
+   Эх өгөгдөл = 1-р хуудасны мөрүүд (хугацаа, шүүлтүүр ижил). LPP: загвар-өнгө (жиш: 157FK-01X), бусад: барааны код.
+   Шилжүүлэх санал: борлуулалт/хоног ба одоогийн үлдэгдлээр «хэдэн хоногт хүрэх» — тохиргоо pos_config/slmv {hi, lo, min}. */
+let SLMV={hi:60,lo:14,min:3};
+function slmvWatch(){if(slmvWatch.on)return;slmvWatch.on=1;db.collection('pos_config').doc('slmv').onSnapshot(d=>{SLMV={hi:60,lo:14,min:3,...(d.exists?d.data():{})};slmvDraw()},()=>{})}
+function slmvDraw(){const e=$('slMv');if(!e)return;const ed=can('rep.acc')||can('rep');
+  e.innerHTML='<span class="small">Excel-ийн «Шилжүүлэх санал»: илүүдэл &gt; <input id="mvHi" class="inp" inputmode="numeric" style="width:56px" value="'+SLMV.hi+'"'+(ed?'':' disabled')+'> хоног · дутагдал &lt; <input id="mvLo" class="inp" inputmode="numeric" style="width:56px" value="'+SLMV.lo+'"'+(ed?'':' disabled')+'> хоног · хамгийн багадаа <input id="mvMin" class="inp" inputmode="numeric" style="width:50px" value="'+SLMV.min+'"'+(ed?'':' disabled')+'> ш зарагдсан'+(ed?' <button class="btn" id="mvSave" style="min-height:28px">Хадгалах</button>':'')+(SLMV.by?' · '+esc(SLMV.by)+' '+esc(lt(SLMV.at)):'')+'</span>';
+  if($('mvSave'))$('mvSave').onclick=async()=>{const v={hi:Math.max(1,Math.round(+$('mvHi').value||60)),lo:Math.max(1,Math.round(+$('mvLo').value||14)),min:Math.max(1,Math.round(+$('mvMin').value||3)),by:auth.currentUser.email||'',at:new Date().toISOString()};
+    if(v.lo>=v.hi)return alert('Дутагдлын хоног илүүдлээс бага байх ёстой');try{await db.collection('pos_config').doc('slmv').set(v);await auditCfg('slmv',v).catch(()=>{})}catch(er){alert('Хадгалсангүй: '+(er.code||er.message||er))}}}
+const slCash=x=>{const it=itRow(x.code);const v=it?+(it.price!=null&&it.price!==''?it.price:it.base)||0:0;return v||+x.base||+x.unit||0};
+let SLSKU=null;async function slSkuLoad(){if(SLSKU)return SLSKU;const K={};try{const q=await db.collection('pos_lppsku').get();q.docs.forEach(d=>{try{Object.assign(K,JSON.parse(d.data().d||'{}'))}catch(e){}})}catch(e){}return SLSKU=K}
+function slModel(code,name,sup){const it=itRow(code)||{},bc=it.bc||'',nm=name||it.name||'';try{if(WCORE.lppOf(code,bc,nm,sup||it.sup,null,SLSKU)){let k=WCORE.imgKey(code,bc,nm,it.model,sup||it.sup,null,SLSKU);if(k&&k!==String(bc||code).toUpperCase()){const size=it.size||WCORE.lppSize(nm,k)||'';if(!WCORE.MC_RE.test(k)){const c=WCORE.lppClr(nm);if(c)k+=' '+c}return {k,lpp:1,size}}}}catch(e){}return {k:it.model&&it.model.length>2&&!/^\d+$/.test(it.model)?String(it.model):code,lpp:0,size:it.size||''}}
+async function slXlsxMore(wb,F,st){await slSkuLoad();const {bd,fill}=st,days=Math.max(1,Math.round((new Date($('slB').value)-new Date($('slA').value))/864e5)+1);
+  const H=(ws,cols,widths)=>{ws.columns=widths.map(w=>({width:w}));const h=ws.addRow(cols);h.eachCell(c=>{c.font={bold:true};c.fill=fill('FFD3D3D3');c.border=bd;c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});h.height=32;ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};ws.views=[{state:'frozen',ySplit:1}]};
+  const R=(ws,v,numFrom)=>{const r=ws.addRow(v);r.eachCell({includeEmpty:true},(c,i)=>{if(i>v.length)return;c.border=bd;if(i>=numFrom&&typeof c.value==='number')c.numFmt='#,##0'});return r};
+  const ST=[...new Set(F.map(x=>x.st).filter(Boolean))].sort((a,b)=>Object.keys(STN).indexOf(a)-Object.keys(STN).indexOf(b)),SN=st=>STN[st]||slStN(st)||st;
+  // мөр бүрийг загвар, SKU-гаар нэгтгэнэ (буцаалтыг хасна)
+  const M=new Map(),K=new Map();F.forEach(x=>{if(!x.code||x.code==='DELIVERY')return;const q=(+x.qty||0)-(+x.ret||0),sm=+x.sum||0;if(!q&&!sm)return;const md=slModel(x.code,x.name,x.sup);
+    let m=M.get(md.k);if(!m)M.set(md.k,m={k:md.k,lpp:md.lpp,name:md.size?String(x.name||'').replace(new RegExp('\\s+'+md.size.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*$','i'),''):x.name,brand:x.brand,sup:x.sup,grp:x.grp,price:slCash(x),base:+x.base||0,q:0,sum:0,byS:{},sz:{},codes:new Set()});
+    m.q+=q;m.sum+=sm;m.byS[x.st]=(m.byS[x.st]||0)+q;m.codes.add(x.code);if(md.size)m.sz[md.size]=(m.sz[md.size]||0)+q;
+    let k=K.get(x.code);if(!k)K.set(x.code,k={code:x.code,k:md.k,name:x.name,size:md.size,base:+x.base||0,price:slCash(x),q:0,sum:0,byS:{}});k.q+=q;k.sum+=sm;k.byS[x.st]=(k.byS[x.st]||0)+q});
+  const ML=[...M.values()].sort((a,b)=>b.q-a.q||b.sum-a.sum);
+  // 2) Загвараар
+  const w2=wb.addWorksheet('Загвараар');H(w2,['#','Загвар','Нэр','Брэнд','Нийлүүлэгч','Үндсэн үнэ','Касс үнэ','Зарагдсан (ш)','Дүн (₮)',...ST.map(SN),'Хэмжээ (зарагдсан)'],[6,14,34,11,18,11,11,11,13,...ST.map(()=>11),30]);
+  ML.forEach((m,i)=>R(w2,[i+1,m.k,m.name,m.brand,m.sup,m.base,m.price,m.q,Math.round(m.sum),...ST.map(s0=>m.byS[s0]||null),Object.entries(m.sz).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).map(e=>e[0]+'×'+e[1]).join(', ')],6));
+  // 3) SKU-гаар
+  const KL=[...K.values()].sort((a,b)=>b.q-a.q||b.sum-a.sum),w3=wb.addWorksheet('SKU-гаар');
+  H(w3,['#','Баркод / SKU','Загвар','Нэр','Хэмжээ','Үндсэн үнэ','Касс үнэ','Зарагдсан (ш)','Дүн (₮)',...ST.map(SN)],[6,16,14,34,9,11,11,11,13,...ST.map(()=>11)]);
+  KL.forEach((k,i)=>R(w3,[i+1,k.code,k.k,k.name,k.size,k.base,k.price,k.q,Math.round(k.sum),...ST.map(s0=>k.byS[s0]||null)],6));
+  // 4) Шилжүүлэх санал
+  const V=await kitStock(),S=(V&&V.S)||[],w4=wb.addWorksheet('Шилжүүлэх санал');
+  if(!S.length){w4.addRow(['Үлдэгдлийн мэдээлэл (pos_stock_view) ачаалагдсангүй — дараа дахин оролдоно уу'])}
+  else{await loadPCat().catch(()=>{});const LS=S.filter(s0=>STN[s0]);const loc=x=>x.s.stockFrom||STOCK_SRC[x.st]||x.st;
+    // загвар бүрийн бүх SKU (хэмжээ) — каталогоос
+    const need=new Set(ML.filter(m=>m.q>=SLMV.min).map(m=>m.k)),SKU=new Map();ML.forEach(m=>{if(need.has(m.k))SKU.set(m.k,new Set(m.codes))});
+    if(typeof PCAT!=='undefined'&&PCAT&&need.size){for(const r of PCAT){const nm=r[2]||'';const md=slModel(r[0],nm,r[5]);if(need.has(md.k))SKU.get(md.k).add(r[0])}}
+    const SL={};F.forEach(x=>{if(!x.code||x.code==='DELIVERY')return;const md=slModel(x.code,x.name,x.sup);if(!need.has(md.k))return;const l=loc(x);(SL[md.k]=SL[md.k]||{})[l]=((SL[md.k]||{})[l]||0)+((+x.qty||0)-(+x.ret||0))});
+    H(w4,['Загвар','Нэр','Касс үнэ','Хаанаас','Хаашаа','Шилжүүлэх (ш)','Хаанаас байгаа хэмжээ','Хаанаас: үлдэгдэл','Хаанаас: зарагдсан','Хаанаас: хүрэх хоног','Хаашаа: үлдэгдэл','Хаашаа: зарагдсан','Хаашаа: хүрэх хоног'],[16,32,11,13,13,12,26,12,12,12,12,12,12]);
+    const out=[];ML.forEach(m=>{if(!need.has(m.k))return;const codes=[...SKU.get(m.k)],stock={},sold=SL[m.k]||{};
+      LS.forEach(l=>{stock[l]=codes.reduce((a,c)=>a+Math.max(0,kitQ(c,l)||0),0)});
+      const cov=l=>{const r=(sold[l]||0)/days;return r>0?stock[l]/r:(stock[l]>0?Infinity:0)};
+      const over=LS.filter(l=>stock[l]>0&&cov(l)>SLMV.hi).sort((a,b)=>cov(b)-cov(a)),short=LS.filter(l=>(sold[l]||0)>=SLMV.min&&cov(l)<SLMV.lo).sort((a,b)=>cov(a)-cov(b));
+      short.forEach(t=>{const rt=(sold[t]||0)/days,want=Math.ceil(rt*SLMV.lo*2)-stock[t];let left=want;over.forEach(f=>{if(left<=0)return;const rf=(sold[f]||0)/days,keep=Math.ceil(rf*SLMV.lo*2),can0=stock[f]-keep;if(can0<=0)return;const q=Math.min(left,can0);if(q<=0)return;
+        const szs=codes.map(c=>{const it=itRow(c)||{},n=Math.max(0,kitQ(c,f)||0);return n?[(it.size||WCORE.lppSize(it.name||'',m.k.split(' ')[0])||c),n]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]).map(e=>e[0]+'×'+e[1]).join(', ');
+        out.push([m.k,m.name,m.price,SN(f),SN(t),q,szs,stock[f],sold[f]||0,isFinite(cov(f))?Math.round(cov(f)):'∞',stock[t],sold[t]||0,Math.round(cov(t))]);stock[f]-=q;stock[t]+=q;left-=q})})});
+    out.sort((a,b)=>b[5]-a[5]).forEach(r=>R(w4,r,3));
+    const nt=w4.addRow([]);const n2=w4.addRow(['Тооцоо: '+days+' хоногийн борлуулалт ('+$('slA').value+' — '+$('slB').value+'), үлдэгдэл: '+(V.v?lt(V.v):'')+' · илүүдэл > '+SLMV.hi+' хоног, дутагдал < '+SLMV.lo+' хоног, хамгийн багадаа '+SLMV.min+' ш · шилжүүлсний дараа хоёр талд '+SLMV.lo*2+' хоногийн нөөц үлдэнэ. Санал — шийдвэрийг хүн гаргана.']);n2.font={italic:true,color:{argb:'FF666666'}};
+    if(!out.length)w4.addRow(['Энэ хугацаанд шилжүүлэх санал гарсангүй'])}}
 async function slXlsx(){if(SL.key!==$('slA').value+'|'+$('slB').value)await slLoad();if(!SL.lines.length)return $('slMsg').textContent='Мөр алга';
   await withBusy('Excel бэлдэж байна…',async()=>{if(!window.ExcelJS)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
     const D=$('slGrp').checked?null:xtData('sl'),idx=D?new Set(D.L.map(r=>r[0]-1)):null,F=D?SL.rows.filter((x,i)=>idx.has(i)):SL.rows,cc=can('cost'),N=cc?20:19;
@@ -1430,10 +1480,11 @@ async function slXlsx(){if(SL.key!==$('slA').value+'|'+$('slB').value)await slLo
     const fr=ws.addRow(ft);fr.eachCell({includeEmpty:true},(c,i)=>{if(i>N)return;c.font={bold:true};c.fill=fill('FFF2F2F2');c.border=bd;if(i>1)c.numFmt=i===20?'#,##0.00':'#,##0'});
     const n=new Date(),p2=v=>String(v).padStart(2,'0');ws.addRow([]);const pr=ws.addRow(['Хэвлэсэн :  '+n.getFullYear()+'/'+p2(n.getMonth()+1)+'/'+p2(n.getDate())+' '+p2(n.getHours())+':'+p2(n.getMinutes())+':'+p2(n.getSeconds())]);ws.mergeCells(pr.number,1,pr.number,7);pr.font={italic:true,color:{argb:'FF666666'}};
     ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};
+    try{await slXlsxMore(wb,F,{thin,bd,fill})}catch(e){console.warn('slXlsxMore',e)}
     const buf=await wb.xlsx.writeBuffer(),su=$('slSu').value.trim(),a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     a.download='Borluulaltyn_jagsaalt_'+SL.key.replace('|','_')+(su?'_'+su.replace(/[^\wА-яӨөҮүЁё]+/g,'_').slice(0,30):'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)})}
-$('slGo').onclick=slLoad;
+$('slGo').onclick=slLoad;try{slmvWatch()}catch(e){}
 // хүнд тайлангууд ачаалах үед спиннер
 [['zRun','Z тайлан ачаалж байна…'],['calcStock','Үлдэгдэл тооцоолж байна…'],['fcLoadHist','Түүхэн борлуулалт ачаалж байна…']].forEach(([n,t])=>{const f=window[n];if(typeof f==='function')window[n]=function(...a){return withBusy(t,()=>f.apply(this,a))}});$('slXl').onclick=slXlsx;
 ['slA','slB'].forEach(id=>$(id).onchange=slPend);
@@ -2570,7 +2621,7 @@ function drawSubtabs(t){const L=(SUBS[t]||[]).filter(x=>subOk(t,x)),el=$('subtab
   let cur=subGet(t);if(!L.some(x=>x[0]===cur))cur=L[0][0];el.innerHTML=L.map(([k,l])=>'<button data-st="'+k+'"'+(k===cur?' class="on"':'')+'>'+l+'<span class="sn hide" id="sn_'+t+'_'+k+'"></span></button>').join('');badgeDraw();
   if(t==='rep')rpSub(cur);else if(t==='stock')setTimeout(()=>stSub(cur),0);else if(t==='cash')csSub(cur);else if(t==='items')itSub(cur);else if(t==='till')tlSub(cur);else if(t==='ws')wsSub(cur);else if(t==='guide')gSub(cur);else if(t==='web')wbSub(cur)}
 function tlSub(k){document.querySelectorAll('section[data-panel="till"] [data-tsub]').forEach(c=>c.hidden=c.dataset.tsub!==k);if(k==='dep')setTimeout(depInit,0);if(k==='iss')setTimeout(isInit,0);if(k==='aud')setTimeout(audWatch,0);if(k==='z')setTimeout(zInit,0);if(k==='dsc')setTimeout(dsInit,0);if(k==='pk')setTimeout(pkInit,0);try{localStorage.setItem('vivipanel_sub_till',k)}catch(e){}subMark('till',k)}
-function rpSub(k){document.querySelectorAll('section[data-panel="rep"] [data-rsub]').forEach(c=>c.hidden=c.dataset.rsub!==k);if(k==='aud')setTimeout(audWatch,0);if(k==='fc')setTimeout(fcShow,0);if(k==='hour')setTimeout(hcAuto,0);if(k==='z')setTimeout(zInit,0);if(k==='acc')setTimeout(slInit,0);if(k==='new')setTimeout(nwInit,0);if(k==='chk')setTimeout(ckInit,0);if(k==='pl')setTimeout(prInit,0);if(k==='sup')setTimeout(suInit,0);if(k==='supcut')setTimeout(scInit,0);try{localStorage.setItem('vivipanel_sub_rep',k)}catch(e){}subMark('rep',k)}
+function rpSub(k){document.querySelectorAll('section[data-panel="rep"] [data-rsub]').forEach(c=>c.hidden=c.dataset.rsub!==k);if(k==='aud')setTimeout(audWatch,0);if(k==='fc')setTimeout(fcShow,0);if(k==='hour')setTimeout(hcAuto,0);if(k==='z')setTimeout(zInit,0);if(k==='acc')setTimeout(()=>{slInit();try{slmvWatch();slmvDraw()}catch(e){}},0);if(k==='new')setTimeout(nwInit,0);if(k==='chk')setTimeout(ckInit,0);if(k==='pl')setTimeout(prInit,0);if(k==='sup')setTimeout(suInit,0);if(k==='supcut')setTimeout(scInit,0);try{localStorage.setItem('vivipanel_sub_rep',k)}catch(e){}subMark('rep',k)}
 $('subtabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st;if(CURTAB==='stock')stSub(k);else if(CURTAB==='rep')rpSub(k);else if(CURTAB==='cash')csSub(k);else if(CURTAB==='items')itSub(k);else if(CURTAB==='till')tlSub(k);else if(CURTAB==='ws')wsSub(k);else if(CURTAB==='guide')gSub(k);else if(CURTAB==='web')wbSub(k);window.scrollTo(0,0)};
 function csSub(k){document.querySelectorAll('section[data-panel="cash"] [data-csub]').forEach(c=>c.hidden=c.dataset.csub!==k);try{localStorage.setItem('vivipanel_sub_cash',k)}catch(e){}subMark('cash',k);if(k==='z')setTimeout(zInit,0)}
 /* ==== 💰 Бэлэн мөнгө тушаалт: pos_cashdep {id,store,created,by,byName,shifts:[…],expect,den,counted,diff,reason,status:'counted'|'banked',bank:{amount,date,note,by,at,img:{n,type,w,h,bytes}}} ==== */
@@ -3204,7 +3255,7 @@ function chunkList(rows){const chunks=[];let cur=[],size=2;
   return chunks.map((c,i)=>{const d=JSON.stringify(c);return {id:'c'+String(i).padStart(3,'0'),d,hash:fnv(d),n:c.length}})}
 function Buffer_len(s){let n=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);n+=c<0x80?1:c<0x800?2:(c>=0xD800&&c<0xDC00)?(i++,4):3}return n}
 const WST=[['new','Шинэ'],['paid','Төлөгдсөн'],['packing','Бэлтгэж байна'],['shipping','Хүргэлтэд гарсан'],['done','Хүргэгдсэн'],['cancel','Цуцалсан']];
-return {LPPB,MC_RE,imgKey,lppOf,lppSize,lppName,imgShard,WCATS,WGRP_DEF,WBR,WST,defSet,fnv,wClean,wCat,wSlug,spZ,spV,spFor,wPromos,wPromoCtx,promoMeta,stockMap,zonesOf,build,pubModel,publishData,chunkList};
+return {LPPB,MC_RE,imgKey,lppOf,lppSize,lppName,lppClr,imgShard,WCATS,WGRP_DEF,WBR,WST,defSet,fnv,wClean,wCat,wSlug,spZ,spV,spFor,wPromos,wPromoCtx,promoMeta,stockMap,zonesOf,build,pubModel,publishData,chunkList};
 })();
 const WIN=(function(core){
 const ubDate = (ms = Date.now()) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);   // Улаанбаатар (UTC+8)
