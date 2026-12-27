@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.61">
+<meta name="vivi-ver" content="24.63">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -154,7 +154,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   <b>VIVI</b><span>POS хяналт</span><span class="ver">v<span class="appver"></span></span><span class="sp"></span>
   <input type="date" id="d1"><span>→</span><input type="date" id="d2"><button id="dGo" class="btn dgo" style="min-height:30px;padding:2px 12px" title="Сонгосон хугацааны өгөгдлийг ачаална">Харах</button><select id="gStSel" title="Дэлгүүр"><option value="">Бүх дэлгүүр</option><option value="FC">Food city</option><option value="DR">Драгон</option><option value="NS">Нийслэл</option><option value="ON">Онлайн дэлгүүр</option><option value="YV">Явуулын касс</option><option value="WS">🏬 Бөөний</option></select>
   <span id="who" class="small" style="opacity:.75"></span><button id="logout" class="btn" style="min-height:30px;padding:2px 10px">Гарах</button><span id="live">холбогдож байна…</span>
-  <nav class="tabs" id="tabs"><button data-tab="home">Нүүр</button><button data-tab="req">Хүсэлт<span class="tn hide" id="tnReq"></span></button><button data-tab="chat">💬 Чат<span class="tn hide" id="tnChat"></span></button><button data-tab="rep">Борлуулалтын тайлан</button><button data-tab="ws">🏬 Бөөний борлуулалт</button><button data-tab="rcpt">Баримтууд</button><button data-tab="cash">Ээлж, бэлэн мөнгө</button><button data-tab="stock">Агуулах, хөдөлгөөн<span class="tn hide" id="tnStk"></span></button><button data-tab="items">Бараа, үнэ, шошго</button><button data-tab="promo">Урамшуулал</button><button data-tab="guide">📣 Маркетинг<span class="tn hide" id="tnGd"></span></button><button data-tab="vch">🎫 Ваучер</button><button data-tab="till">Касс, ажилтан</button><button data-tab="web">🌐 Вэб дэлгүүр</button><button data-tab="set">Тохиргоо</button><button data-tab="users" hidden>👤 Хэрэглэгч</button></nav>
+  <nav class="tabs" id="tabs"><button data-tab="home">Нүүр</button><button data-tab="req">Хүсэлт<span class="tn hide" id="tnReq"></span></button><button data-tab="look">🔎 Шалгах</button><button data-tab="chat">💬 Чат<span class="tn hide" id="tnChat"></span></button><button data-tab="rep">Борлуулалтын тайлан</button><button data-tab="ws">🏬 Бөөний борлуулалт</button><button data-tab="rcpt">Баримтууд</button><button data-tab="cash">Ээлж, бэлэн мөнгө</button><button data-tab="stock">Агуулах, хөдөлгөөн<span class="tn hide" id="tnStk"></span></button><button data-tab="items">Бараа, үнэ, шошго</button><button data-tab="promo">Урамшуулал</button><button data-tab="guide">📣 Маркетинг<span class="tn hide" id="tnGd"></span></button><button data-tab="vch">🎫 Ваучер</button><button data-tab="till">Касс, ажилтан</button><button data-tab="web">🌐 Вэб дэлгүүр</button><button data-tab="set">Тохиргоо</button><button data-tab="users" hidden>👤 Хэрэглэгч</button></nav>
   <nav id="subtabs" class="hide"></nav>
 </header>
 <main>
@@ -193,6 +193,38 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   <div class="card" style="margin-top:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0;flex:1">Хүсэлтийн түүх</h2><input type="date" id="rqA" class="inp" style="width:auto"><span>→</span><input type="date" id="rqB" class="inp" style="width:auto"><button id="rqX" class="btn">⬇ Excel</button><select id="rhK" class="inp" style="width:auto"><option value="">Бүх төрөл</option><option value="return">Буцаалт</option><option value="exchange">Солилт</option><option value="paychange">Төлбөр засах</option><option value="overpay">Илүү төлбөр буцаах</option><option value="disc">Хөнгөлөлт</option></select></div><div class="scroll" id="cRqH" style="max-height:360px;overflow:auto;margin-top:8px"></div></div>
   <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0;flex:1">Буцаалтын маягт — нягтлан шалгах <span id="rfCnt" class="small"></span></h2><span id="finInfo" class="small"></span><select id="rfFlt" class="inp" style="width:auto"><option value="">Бүгд</option><option value="no">Шалгаагүй</option><option value="yes">Шалгасан</option></select></div>
   <div class="small" style="margin:4px 0 8px">Касс дээр бөглөсөн буцаалт, солилтын маягт (цаасны оронд). Огноо, дэлгүүрийг дээрх шүүлтүүрээр сонгоно. Шалгасны дараа «Шалгах» дарна. <b>Дансаар</b> буцаах мөнгө (буцаалт, зөрүүтэй солилт) <b>VIVI Kontrola</b>-гийн «Ажилтны хүсэлт» рүү автоматаар очно (хэдхэн секундэд; солилтыг баталсны дараа) — «Kontrola» баганад төлөв нь харагдана.</div><div class="scroll" id="cRetF" style="max-height:520px;overflow:auto"></div></div>
+</section>
+<section class="pnl" data-panel="look" hidden>
+<style>
+.lk .lkTop{display:flex;gap:8px}.lk .lkTop .inp{flex:1;height:48px;font-size:17px;border:2px solid #1a1a19;border-radius:10px}
+.lkCam{width:56px;min-height:48px;background:var(--red,#c62828)!important;color:#fff!important;border:none!important;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.lkBar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.lkCard{display:flex;gap:12px;border:1px solid var(--line,#e3e2dd);border-radius:14px;padding:12px;background:#fff}
+.lkImg{width:104px;height:136px;flex-shrink:0;border-radius:10px;background:#ecebe7;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#6b6b66;font-size:12px;text-align:center}
+.lkTag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;margin:4px 4px 0 0;background:#e8f0fb;color:#1d4f99}.lkTag.r{background:#fde7e7;color:#a51d1d}.lkTag.g{background:#e7f5ea;color:#1a6b34}
+.lkPr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.lkPr>div{border:1px solid var(--line,#e3e2dd);border-radius:12px;padding:8px 10px;background:#fff}.lkPr .lkK{font-size:11px;color:#5c5c58;font-weight:600}.lkPr .lkV{font-size:16px;font-weight:600;margin-top:3px}
+.lkPr .fin{background:var(--red,#c62828);color:#fff;border-color:transparent}.lkPr .fin .lkK{color:#fff}.lkPr .fin .lkV{font-size:20px;font-weight:800}
+.lkWarn{margin-top:10px;background:#fff8e1;border:1px solid #f0c36d;border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;color:#5a3d00;font-size:13px}
+.lkT{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line,#e3e2dd);border-radius:12px;overflow:hidden;margin-top:6px}.lkT td,.lkT th{padding:8px 4px;text-align:center;font-size:14px;border-bottom:1px solid #ecebe7;line-height:1.15}
+.lkT th{font-size:10px;font-weight:600;color:#5c5c58;text-transform:uppercase}.lkT td:first-child,.lkT th:first-child{text-align:left;padding-left:10px}.lkT .me{background:#fff8ee}.lkT th.me{background:#fff4e5;color:#8a4b00}
+.lkT tr.cur{background:#1a1a19;color:#fff}.lkT tr.cur .me{background:#333}.lkT tr.z{color:#70706a}.lkT .tr{color:#1d4f99}.lkT tr.cur .tr{color:#9cc3ff}.lkT .rs{display:block;font-size:10px;font-weight:500;color:#a05a00}.lkT tr.cur .rs{color:#ffd28a}
+.lkBox{margin-top:10px;border:1px solid var(--line,#e3e2dd);border-radius:12px;padding:10px;background:#fff}
+.lkClr{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:6px;border:1px solid var(--line,#e3e2dd);border-radius:10px;background:#fff;padding:0 12px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.lkRow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:none;border-bottom:1px solid #ecebe7;background:transparent;font:inherit;font-size:13px;cursor:pointer;text-align:left;padding:0 6px}
+.lkCamBox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center}.lkCamBox.hide{display:none}
+.lkCamIn{position:relative;width:min(92vw,520px)}.lkCamIn video{width:100%;border-radius:12px;background:#000}.lkAim{position:absolute;left:10%;right:10%;top:35%;height:30%;border:3px solid #fff;border-radius:10px;pointer-events:none}
+.lkCamM{color:#fff;text-align:center;margin:10px 0}.lkCamIn .btn{width:100%;min-height:46px}
+</style>
+
+  <div class="card lk"><h2>🔎 Бараа шалгах — үнэ, үлдэгдэл, хэмжээ</h2>
+    <div class="lkTop"><input id="lkQ" class="inp" inputmode="search" autocomplete="off" placeholder="Баркод скан хийх эсвэл код / загвар (ж: 476EU)"><button class="btn lkCam" id="lkCam" type="button" aria-label="Камераар сканердах" title="Камераар сканердах"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div>
+    <div class="lkBar small"><label>Дэлгүүр <select id="lkSt" class="inp" style="width:auto;min-height:32px"></select></label><span id="lkUp"></span></div>
+    <div id="lkR"></div>
+    <div id="lkRec"></div>
+    <div id="lkMiss"></div>
+    <div id="lkSet" class="small" style="margin-top:10px"></div>
+  </div>
+  <div id="lkCamBox" class="lkCamBox hide"><div class="lkCamIn"><video id="lkVid" playsinline muted></video><div class="lkAim"></div><div class="lkCamM" id="lkCamM">Баркодыг хүрээнд барина уу</div><button class="btn" id="lkCamX" type="button">Хаах</button></div></div>
 </section>
 <section class="pnl" data-panel="chat" hidden>
   <div class="card"><div style="display:grid;grid-template-columns:230px 1fr;gap:12px;min-height:70vh" id="chWrap">
@@ -1055,7 +1087,7 @@ $('lp').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};
 $('lgG').onclick=()=>{$('lm').textContent='Google-ээр нэвтэрч байна…';const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
   auth.signInWithPopup(pv).catch(e=>{$('lm').textContent='Нэвтэрсэнгүй: '+(e.code==='auth/operation-not-allowed'?'Firebase-д Google нэвтрэлт идэвхжээгүй байна':e.code==='auth/unauthorized-domain'?'Энэ хаягийг Firebase «Authorized domains»-д нэмээгүй байна':(e.code||e))})};
 /* ==== Самбарын эрх: panel@ (захирал) бүх эрхтэй; бусад нь pos_panel_users/{имэйл} {name, perms:[цэс…,'cost'], admin, active} ==== */
-const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, нийлүүлэгч'],['req','Хүсэлт','буцаалт, солилт, төлбөр засах зөвшөөрөх; буцаалтын маягт шалгах'],['chat','Чат','кассуудтай чатлах'],['rep','Борлуулалтын тайлан','тайлан, Excel, SaleMany'],['ws','🏬 Бөөний борлуулалт','бөөний борлуулалт, харилцагч, үнийн бодлого, нэхэмжлэх'],['rcpt','Баримтууд','баримт харах; цуцлах — «✕ Баримт цуцлах» эрхээр'],['cash','Ээлж, бэлэн мөнгө','ээлж, кассчны үйлдэл'],['stock','Агуулах, хөдөлгөөн','үлдэгдэл, орлого, шилжүүлэг, зарлага'],['items','Бараа, үнэ, шошго','бараа бүртгэх, үнэ, каталог оруулах'],['promo','Урамшуулал','урамшуулал үүсгэх, засах'],['vch','Ваучер','ваучер бүртгэх, үлдэгдэл засах'],['till','Касс, ажилтан','кассчин, ПИН, касс, аян, буцаалтын тохиргоо'],['bonus','💰 Кассын урамшуулал','«Касс, ажилтан» цэс дотор: кассчны баримтын урамшуулал тооцох, дүн тохируулах'],['guide','📣 Маркетинг','удирдамж бичих, төлөвлөгөө, ваучер хүсэлт — удирдамж унших, танилцахыг бүх хэрэглэгч хийнэ'],['web','🌐 Вэб дэлгүүр','vivi.mn захиалга, төлөв, сайтын бараа, нийтлэл, тохиргоо'],['set','Тохиргоо','харилцагч, нөөц хуулбар']];
+const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, нийлүүлэгч'],['req','Хүсэлт','буцаалт, солилт, төлбөр засах зөвшөөрөх; буцаалтын маягт шалгах'],['look','🔎 Бараа шалгах','скан: үнэ, үлдэгдэл, хэмжээ, бусад өнгө, шилжүүлэг хүсэх (өртөггүй, засварлахгүй)'],['chat','Чат','кассуудтай чатлах'],['rep','Борлуулалтын тайлан','тайлан, Excel, SaleMany'],['ws','🏬 Бөөний борлуулалт','бөөний борлуулалт, харилцагч, үнийн бодлого, нэхэмжлэх'],['rcpt','Баримтууд','баримт харах; цуцлах — «✕ Баримт цуцлах» эрхээр'],['cash','Ээлж, бэлэн мөнгө','ээлж, кассчны үйлдэл'],['stock','Агуулах, хөдөлгөөн','үлдэгдэл, орлого, шилжүүлэг, зарлага'],['items','Бараа, үнэ, шошго','бараа бүртгэх, үнэ, каталог оруулах'],['promo','Урамшуулал','урамшуулал үүсгэх, засах'],['vch','Ваучер','ваучер бүртгэх, үлдэгдэл засах'],['till','Касс, ажилтан','кассчин, ПИН, касс, аян, буцаалтын тохиргоо'],['bonus','💰 Кассын урамшуулал','«Касс, ажилтан» цэс дотор: кассчны баримтын урамшуулал тооцох, дүн тохируулах'],['guide','📣 Маркетинг','удирдамж бичих, төлөвлөгөө, ваучер хүсэлт — удирдамж унших, танилцахыг бүх хэрэглэгч хийнэ'],['web','🌐 Вэб дэлгүүр','vivi.mn захиалга, төлөв, сайтын бараа, нийтлэл, тохиргоо'],['set','Тохиргоо','харилцагч, нөөц хуулбар']];
 /* Дэд цэсийн эрх: үндсэн цэсийг сонговол бүх дэд цэс; эсвэл зөвхөн сонгосон дэд цэс */
 const PERM_SUB={
   guide:[['mk.gd','📜 Удирдамж бичих, батлуулахаар илгээх'],['mk.plan','📅 Маркетингийн төлөвлөгөө засах'],['mk.vreq','🎫 Ваучер хүсэлт гаргах']],
@@ -2032,7 +2064,7 @@ let BUSY=0;function busy(on,txt){BUSY=Math.max(0,BUSY+(on?1:-1));if(on&&txt)$('b
 async function withBusy(txt,fn){busy(1,txt);try{return await fn()}finally{busy(0)}}
 let LOADP=Promise.resolve(),LOADR=null;
 function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true;LOADP=new Promise(r=>LOADR=r);busy(1,'Борлуулалтын өгөгдөл ачаалж байна…');const done=()=>{if(first){first=false;busy(0);if(LOADR){LOADR();LOADR=null}}};setTimeout(done,20000);
-  if(!reqOn){reqOn=true;try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
+  if(!reqOn){reqOn=true;try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();try{lkMissWatch();if(CURTAB==='look')lkInit()}catch(e){}if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
   unsub.forEach(f=>f());unsub=[];
   const a=$('d1').value,b=$('d2').value>=$('d1').value?$('d2').value:$('d1').value;
   const A=a.replace(/-/g,'/'),B=b.replace(/-/g,'/'),t1=new Date(a+'T00:00:00').toISOString(),t2=new Date(b+'T23:59:59.999').toISOString();
@@ -3605,7 +3637,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-wid]');if(
 function showTab(t,push){if(String(t||'').startsWith('web/')){WDEEP=decodeURIComponent(String(t).slice(4));t='web';try{localStorage.setItem('vivipanel_sub_web','ord')}catch(e){}setTimeout(()=>{if(webOn)wDeep()},0)}if(TAB_RED[t]){const r=TAB_RED[t];try{localStorage.setItem('vivipanel_sub_'+r[0],r[1])}catch(e){}t=r[0]}if(!TABK.includes(t))t='home';if(ME&&!canTab(t))t=TABK.find(canTab)||'home';
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('section[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==t);
-  CURTAB=t;drawSubtabs(t);if(MOB&&t==='stock'&&db){watchMov(true);if(stPosP())watchCnts(true)}if(t==='set'){setTimeout(()=>{try{lcDraw()}catch(e){}},0);loadPCat().then(lcDraw).catch(()=>{})}
+  CURTAB=t;drawSubtabs(t);if(t==='look'&&db&&ME)setTimeout(()=>{try{lkInit()}catch(e){console.warn(e)}},0);if(MOB&&t==='stock'&&db){watchMov(true);if(stPosP())watchCnts(true)}if(t==='set'){setTimeout(()=>{try{lcDraw()}catch(e){}},0);loadPCat().then(lcDraw).catch(()=>{})}
   try{localStorage.setItem('vivipanel_tab',t)}catch(e){}
   if(push&&location.hash!=='#'+t)history.pushState(null,'','#'+t);window.scrollTo(0,0)}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab,true)};
@@ -4221,6 +4253,109 @@ async function spRuleCheck(){const m=$('spRuleM');m.textContent='Тооцоол�
   m.innerHTML=R.length?'<b>'+fmtN(R.length)+'</b> бараа×дэлгүүр шинэ дүрмээр өөр үнэтэй болно <button class="btn" id="spRuleX" style="min-height:26px">⬇ Excel</button>':'✓ Шинэ дүрмээр кассын үнэ өөрчлөгдөх бараа алга — кассыг (9.10) шинэчлэхэд аюулгүй.';
   const x=$('spRuleX');if(x)x.onclick=async()=>{await xlsx();const ws=XLSX.utils.aoa_to_sheet([['Код','Нэр','Дэлгүүр','Одоо (хуучин дүрэм)','Шинэ дүрмээр','Одоогийн жагсаалт','Шинэ дүрмийн жагсаалт']].concat(R)),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Дүрэм');XLSX.writeFile(wb,'une_durem_shalgalt.xlsx')}}
 function itSub(k){document.querySelectorAll('section[data-panel="items"] [data-isub]').forEach(c=>c.hidden=c.dataset.isub!==k);try{localStorage.setItem('vivipanel_sub_items',k)}catch(e){}subMark('items',k);if(k==='sp')spDraw();if(k==='lbl')lbInit();if(k==='cfix')cfInit();if(k==='kit')kitInit()}
+/* ==== 🔎 Бараа шалгах (24.62) — скан → үнэ (касс бодох), хэмжээ × дэлгүүрийн үлдэгдэл, замд, захиалгад, бусад өнгө, шилжүүлэг хүсэх.
+   Үлдэгдэл: pos_stock_view + шууд өөрчлөлт (kitQ). Замд: pos_stock_docs status 'sent' + wh_ship 'sent'. Захиалгад: кассын хүлээлгэ (pos_parked), сайтын захиалга (эрхтэй бол).
+   Бүртгэлгүй скан: pos_scanmiss/{код}. Тохиргоо: pos_config/look {days} — шошгоны анхааруулга хэдэн хоног. ==== */
+const LK={on:false,G:null,GM:null,cur:null,ext:null,extT:0,cfg:{days:7},miss:[],cam:null};
+const lkSt=()=>{try{return localStorage.getItem('vivipanel_look_st')||'FC'}catch(e){return 'FC'}};
+const lkDM=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+function lkKey(r){try{const z=spZ({model:r[7],name:r[2]});return {m:z.m||'',mc:z.mc||'',lb:z.lb||'',sz:z.sz||r[8]||''}}catch(e){return {m:'',mc:'',lb:'',sz:r[8]||''}}}
+function lkIndex(){if(LK.G&&LK.Gn===PCAT.length)return;const G=new Map(),GM=new Map();PCAT.forEach((r,i)=>{const k=lkKey(r);if(!k.mc)return;(G.get(k.mc)||G.set(k.mc,[]).get(k.mc)).push(i);if(k.m){const s=GM.get(k.m)||GM.set(k.m,new Set()).get(k.m);s.add(k.mc)}});LK.G=G;LK.GM=GM;LK.Gn=PCAT.length}
+const LK_SZ=['XXS','XS','S','M','L','XL','XXL','3XL','4XL'];
+const lkSzOrd=s=>{s=String(s||'').toUpperCase().replace(/\s*SIZE$/,'');const i=LK_SZ.indexOf(s);if(i>=0)return i;const n=parseFloat(s);return isFinite(n)?100+n:500};
+async function lkInit(){if(!LK.on){LK.on=true;
+    $('lkQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lkGo($('lkQ').value)}});$('lkCam').onclick=lkCamOpen;$('lkCamX').onclick=lkCamClose;
+    $('lkSt').onchange=()=>{try{localStorage.setItem('vivipanel_look_st',$('lkSt').value)}catch(e){}if(LK.cur)lkShow(LK.cur)};
+    $('lkR').addEventListener('click',lkClick);$('lkRec').addEventListener('click',lkClick);$('lkMiss').addEventListener('click',lkClick);
+    db.collection('pos_config').doc('look').onSnapshot(d=>{LK.cfg=Object.assign({days:7},d.exists?d.data():{});lkSetDraw();if(LK.cur)lkShow(LK.cur)},()=>{});
+    lkMissWatch()}
+  lkRecDraw();lkSetDraw();try{await loadPCat()}catch(e){}await kitStock();lkStDraw();setTimeout(()=>{try{$('lkQ').focus()}catch(e){}},50)}
+const canAny=L=>L.some(p=>can(p));
+function lkStDraw(){const S=((KITSV&&KITSV.S)||[]).filter(s=>LOC[s]&&s!=='DF'),c=lkSt();$('lkSt').innerHTML=S.map(s=>'<option value="'+s+'"'+(s===c?' selected':'')+'>'+esc(LOC[s])+'</option>').join('');
+  $('lkUp').textContent=KITSV&&KITSV.v?'үлдэгдэл: '+String(KITSV.v).slice(11,16)+' + шууд өөрчлөлт':''}
+function lkSetDraw(){const e=$('lkSet');if(!e)return;const ed=canAny(['items','items.cat']);e.innerHTML='Шошгоны анхааруулга: үнэ сүүлийн <input id="lkDays" class="inp" inputmode="numeric" style="width:50px;min-height:28px" value="'+(+LK.cfg.days||7)+'"'+(ed?'':' disabled')+'> хоногт өөрчлөгдсөн бол'+(ed?' <button class="btn" id="lkDaysS" style="min-height:28px">Хадгалах</button>':'');
+  if(ed)$('lkDaysS').onclick=async()=>{const n=Math.max(1,Math.min(90,Math.round(+$('lkDays').value||7)));try{await db.collection('pos_config').doc('look').set({days:n,by:auth.currentUser.email||'',at:new Date().toISOString()},{merge:true})}catch(err){alert('Алдаа: '+(err.code||err.message||err))}}}
+// замд + захиалгад (2 мин кэш)
+async function lkExt(){if(LK.ext&&Date.now()-LK.extT<120e3)return LK.ext;const T=new Map(),R=new Map(),addT=(c,to,q)=>{if(!c||!q)return;const m=T.get(c)||T.set(c,{}).get(c);m[to]=(m[to]||0)+q},addR=(c,st,q)=>{if(!c||!q)return;const m=R.get(c)||R.set(c,{}).get(c);m[st]=(m[st]||0)+q};
+  await Promise.all([
+    db.collection('pos_stock_docs').where('status','==','sent').get().then(s=>s.docs.forEach(d=>{const x=d.data();if(!x.to)return;let L=[];try{L=JSON.parse(x.lines||'[]')}catch(e){}L.forEach(l=>addT(String(l[0]),x.to,+l[1]||0))})).catch(()=>{}),
+    db.collection('wh_ship').where('status','==','sent').get().then(s=>s.docs.forEach(d=>{const x=d.data();const to=LPP_LOC[x.store];if(!to||x.noPos)return;Object.entries(lppDec(x.l||{})).forEach(([e,q])=>addT(String(e),to,+q||0))})).catch(()=>{}),
+    db.collection('pos_parked').where('status','in',['wait','open','left']).get().then(s=>s.docs.forEach(d=>{const x=pkParse(d.data()),st=STOCK_SRC[x.store]||x.store;(Array.isArray(x.rem)&&x.rem.length?x.rem:x.lines||[]).forEach(l=>addR(String(l.code),st,+l.qty||0))})).catch(()=>{}),
+    (canAny(['web','web.ord'])?db.collection('web_orders').where('status','in',['new','paid']).get().then(s=>s.docs.forEach(d=>{const o=d.data();(o.items||[]).forEach(l=>addR(String(l.code),STOCK_SRC.ON||'FC',+l.qty||0))})):Promise.resolve()).catch(()=>{})]);
+  LK.extT=Date.now();return LK.ext={T,R}}
+function lkGo(v){v=String(v||'').trim();if(!v)return;$('lkQ').value='';if(!PCAT||!PCAT.length){$('lkR').innerHTML='<div class="small">Каталог ачаалж байна…</div>';loadPCat().then(()=>lkGo(v));return}
+  const i=PCATi.get(v);if(i!=null)return lkShow(PCAT[i][0]);const it=itRow(v);if(it)return lkShow(it.code);
+  // загвар / нэрээр хайх
+  lkIndex();const q=v.toUpperCase().replace(/[\s-]+/g,' '),f=q.split(' ')[0],hits=[];
+  if(LK.GM.has(f))LK.GM.get(f).forEach(mc=>hits.push(mc));else{for(const [mc] of LK.G){if(mc.includes(q)||mc.replace(/ /g,'').includes(q.replace(/ /g,'')))hits.push(mc);if(hits.length>=40)break}}
+  if(!hits.length&&/^\d{6,14}$/.test(v))return lkMiss(v);
+  if(!hits.length){$('lkR').innerHTML='<div class="lkBox">«'+esc(v)+'» олдсонгүй.</div>';return}
+  if(hits.length===1)return lkShow(PCAT[LK.G.get(hits[0])[0]][0]);
+  $('lkR').innerHTML='<div class="lkBox"><b>'+hits.length+' загвар+өнгө</b>'+hits.map(mc=>{const r=PCAT[LK.G.get(mc)[0]];return '<button class="lkRow" data-lk="'+esc(r[0])+'"><span>'+esc(r[2].replace(/\s+\S+$/,''))+'</span><span>'+LK.G.get(mc).length+' хэмжээ</span></button>'}).join('')+'</div>'}
+async function lkShow(code){const x=itRow(code);if(!x)return lkMiss(code);LK.cur=code;const st=$('lkSt').value||lkSt();lkIndex();
+  const pc=PCATi.get(code),row=pc!=null?PCAT[pc]:[code,x.bc,x.name,x.base,x.price,x.sup,x.grp,x.model,x.size],K=lkKey(row);
+  const sp=(()=>{try{return spFor(x,st)}catch(e){return null}})(),cas=sp?sp.v:Math.round(+x.price||+x.base||0),F=promoFinal(x,cas),perm=(()=>{try{return spPerm(x,st)}catch(e){return null}})();
+  // урамшууллын дуусах огноо → дараа нь
+  let end='';if(sp&&sp.p&&sp.p.end)end=sp.p.end;F.P.forEach(h=>{const p=(promos||[]).find(q=>q.name===h.n);if(p&&p.end&&h.u!=null&&h.u<=F.v&&(!end||p.end<end))end=p.end});
+  const after=F.v<(perm||cas)&&end?perm||Math.round(+x.price||0):null;
+  // шошго: үнэ сүүлийн N хоногт өөрчлөгдсөн
+  const chg=[sp&&sp.p&&sp.p.start,x.updated&&String(x.updated).slice(0,10)].filter(Boolean).sort().pop()||'',lim=new Date(Date.now()-(+LK.cfg.days||7)*864e5).toISOString().slice(0,10),warn=chg&&chg>=lim&&chg<=todayIso();
+  const pairOn=(promos||[]).some(p=>p&&p.active&&p.type==='pair'&&(!p.end||p.end>=todayIso())&&(!p.start||p.start<=todayIso())),gifts=(promos||[]).filter(p=>p&&p.active&&p.type==='gift'&&(p.codes||[]).includes(code));
+  const tags=F.P.map(h=>'<span class="lkTag r">'+esc(h.n)+(h.t==='pct'?' −'+h.pct+'%':h.t==='pair'?' · 1+1':'')+'</span>').join('')+(pairOn&&!F.P.some(h=>h.t==='pair')?'<span class="lkTag">1+1 хамрагдахгүй</span>':'')+gifts.map(p=>'<span class="lkTag g">Бэлэг: '+esc(p.name)+'</span>').join('');
+  // хэмжээ
+  const sib=(pc==null?[row]:(K.mc&&LK.G.get(K.mc)||[pc]).map(i=>PCAT[i])).sort((a,b)=>lkSzOrd(lkKey(a).sz)-lkSzOrd(lkKey(b).sz));
+  await kitStock();const E=await lkExt();const S0=((KITSV&&KITSV.S)||[]).filter(s=>LOC[s]&&s!=='DF');
+  const q=(c,s)=>Math.max(0,kitQ(c,s)||0),cols=S0.filter(s=>['FC','FW','DR','NS','AG'].includes(s)||s===st||sib.some(r=>q(r[0],s)>0));
+  const trOf=c=>{const t=E.T.get(c)||E.T.get(String((itRow(c)||{}).bc||''))||{};return Object.entries(t).filter(e=>e[1]>0)},rsOf=(c,s)=>((E.R.get(c)||{})[s]||0);
+  const body=sib.map(r=>{const c=r[0],sz=lkKey(r).sz||r[8]||'—',vals=cols.map(s=>q(c,s)),tr=trOf(c),tt=tr.reduce((a,e)=>a+e[1],0),tot=vals.reduce((a,b)=>a+b,0)+tt;
+    return '<tr class="'+(c===code?'cur':tot?'':'z')+'"><td><b>'+esc(sz)+'</b>'+(c===code?' ◀':'')+'</td>'+cols.map((s,j)=>{const rs=rsOf(c,s);return '<td class="'+(s===st?'me':'')+'"'+(s===st?' style="font-weight:800"':'')+'>'+vals[j]+(rs?'<span class="rs">'+rs+' захиалгад</span>':'')+'</td>'}).join('')+'<td class="tr">'+(tt?tr.map(e=>e[1]+' →'+e[0]).join('<br>'):'—')+'</td><td><b>'+tot+'</b></td></tr>'}).join('');
+  // энд дууссан хэмжээ → шилжүүлэг хүсэх
+  const out=sib.filter(r=>q(r[0],st)<=0&&cols.some(s=>s!==st&&q(r[0],s)>0)),src=c=>cols.filter(s=>s!==st&&q(c,s)>0&&ST_ORDER.includes(s)),canRq=can('chat')||can('look')||can('items');
+  const outH=out.length?'<div class="lkBox"><div style="font-size:13px;line-height:1.4">'+out.map(r=>'<b>'+esc(lkKey(r).sz||r[8]||r[0])+'</b> энд дууссан — '+cols.filter(s=>s!==st&&q(r[0],s)>0).map(s=>esc(LOC[s])+' '+q(r[0],s)+' ш').join(', ')).join('<br>')+'</div>'+
+    (canRq&&out.some(r=>src(r[0]).length)?'<div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px;flex-wrap:wrap"><label class="small">Хэмжээ<br><select id="lkRqC" class="inp" style="min-height:44px;width:auto">'+out.filter(r=>src(r[0]).length).map(r=>'<option value="'+esc(r[0])+'">'+esc(lkKey(r).sz||r[8]||r[0])+'</option>').join('')+'</select></label><label class="small">Хаанаас<br><select id="lkRqF" class="inp" style="min-height:44px;width:auto"></select></label><label class="small">Тоо<br><input id="lkRqN" class="inp" inputmode="numeric" value="1" style="width:56px;min-height:44px"></label><button class="btn pri" data-lka="rq" style="min-height:44px;flex:1">Шилжүүлэг хүсэх</button></div><div id="lkRqM" class="small"></div>':'')+'</div>':'';
+  // бусад өнгө
+  const oth=K.m&&LK.GM.get(K.m)?[...LK.GM.get(K.m)].filter(mc=>mc!==K.mc):[];
+  const othH=oth.length?'<h3 style="margin:14px 0 2px;font-size:15px">Энэ загварын бусад өнгө</h3>'+oth.slice(0,12).map(mc=>{const L=LK.G.get(mc).map(i=>PCAT[i]),here=L.reduce((a,r)=>a+q(r[0],st),0),all=L.reduce((a,r)=>a+cols.reduce((b,s)=>b+q(r[0],s),0),0);return '<button class="lkClr" data-lk="'+esc(L[0][0])+'"><span>'+esc((lkKey(L[0]).lb||mc).replace(K.m+'-','')||mc)+'</span><span style="margin-left:auto;color:#3d3d3a">энд '+here+' · нийт <b>'+all+'</b></span><span aria-hidden="true">›</span></button>'}).join(''):'';
+  const cst=can('cost')&&typeof costMap!=='undefined'?costMap.get(code):null;
+  $('lkR').innerHTML='<div class="lkCard"><div class="lkImg" id="lkImg">зураг…</div><div style="min-width:0"><div class="small" style="font-weight:600">'+esc((x.sup||'')+(x.grp?' · '+x.grp:''))+'</div><div style="font-size:16px;font-weight:700;line-height:1.25">'+esc(x.name)+'</div>'+
+    '<div style="font-size:13px;margin-top:2px">'+esc(K.lb?K.lb.replace(K.m+'-',K.m+' · '):x.model||'')+(K.sz||x.size?' · <b>'+esc(K.sz||x.size)+'</b>':'')+'</div><div class="small">'+esc(code)+(x.bc&&x.bc!==code?' · '+esc(x.bc):'')+'</div><div>'+tags+'</div></div></div>'+
+    '<div class="lkPr"><div><div class="lkK">Үндсэн үнэ</div><div class="lkV"'+(F.v<+x.base?' style="text-decoration:line-through;color:#6b6b66"':'')+'>'+nfx(+x.base||0)+'</div></div><div><div class="lkK">Кассын үнэ</div><div class="lkV">'+nfx(cas)+'</div></div><div class="fin"><div class="lkK">Касс бодно</div><div class="lkV">'+nfx(F.v)+' ₮</div></div></div>'+
+    (after!=null?'<div class="small" style="margin-top:6px">Урамшуулал <b>'+lkDM(end)+'</b> хүртэл · дараа нь: <b>'+nfx(after)+' ₮</b></div>':'')+
+    (cst!=null?'<div class="small" style="margin-top:4px">Өртөг '+nfx(cst)+' · ашиг '+(F.v?Math.round((F.v-cst)/F.v*100):0)+'%</div>':'')+
+    (warn?'<div class="lkWarn"><span style="flex:1">Үнэ <b>'+lkDM(chg)+'</b>-нд өөрчлөгдсөн — шошгон дээр хуучин үнэ байж магадгүй.</span>'+(can('items.lbl')?'<button class="btn" data-lka="lbl" style="min-height:44px">Шошгонд нэмэх</button>':'')+'</div>':'')+
+    '<h3 style="margin:14px 0 0;font-size:15px">Үлдэгдэл'+(K.mc&&sib.length>1?' — бүх хэмжээ':'')+'</h3><div style="overflow-x:auto"><table class="lkT" data-xe="1"><thead><tr><th>Хэмжээ</th>'+cols.map(s=>'<th class="'+(s===st?'me':'')+'">'+esc(LOC[s])+'</th>').join('')+'<th style="color:#1d4f99">Замд</th><th>Нийт</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
+    '<div class="small" style="margin-top:4px">«захиалгад» — кассын хүлээлгэ'+(canAny(['web','web.ord'])?', сайтын захиалга':'')+' (зарж болохгүй). «Замд» — илгээсэн, хүлээн аваагүй.</div>'+outH+othH+
+    '<div style="margin-top:12px"><button class="btn pri" data-lka="next" style="width:100%;min-height:48px">Дараагийн скан</button></div>';
+  const rqC=$('lkRqC');if(rqC){const fill=()=>{$('lkRqF').innerHTML=src(rqC.value).map(s=>'<option value="'+s+'">'+esc(LOC[s])+' ('+q(rqC.value,s)+')</option>').join('')};rqC.onchange=fill;fill()}
+  lkRecAdd({code,name:x.name,sz:K.sz||x.size||'',v:F.v});lkImg(x)}
+async function lkImg(x){const e=$('lkImg');try{await slSkuLoad();const k=WCORE.imgKey(x.code,x.bc||'',x.name||'',x.model||'',x.sup||'',null,SLSKU);if(!k)throw 0;const d=await db.collection('pos_web_imgidx').doc(WCORE.imgShard(k)).get(),u=d.exists&&((d.data().m||{})[k]||[])[0];
+    if(u&&$('lkImg')===e){e.outerHTML='<img class="lkImg" id="lkImg" src="'+esc(u)+'" alt="'+esc(x.name)+'">';return}}catch(err){}if($('lkImg')===e)e.textContent='зураггүй'}
+function lkRecAdd(o){let L=[];try{L=JSON.parse(localStorage.getItem('vivipanel_look_recent')||'[]')}catch(e){}L=[o].concat(L.filter(y=>y.code!==o.code)).slice(0,10);try{localStorage.setItem('vivipanel_look_recent',JSON.stringify(L))}catch(e){}lkRecDraw()}
+function lkRecDraw(){let L=[];try{L=JSON.parse(localStorage.getItem('vivipanel_look_recent')||'[]')}catch(e){}$('lkRec').innerHTML=L.length?'<h3 style="margin:14px 0 4px;font-size:15px">Сүүлийн скан</h3><div class="lkBox" style="padding:2px 6px">'+L.map(o=>'<button class="lkRow" data-lk="'+esc(o.code)+'"'+(o.miss?' style="color:#a51d1d"':'')+'><span>'+esc(o.miss?o.code+' — бүртгэлгүй':String(o.name||'').slice(0,44)+(o.sz&&!String(o.name||'').endsWith(' '+o.sz)?' · '+o.sz:''))+'</span><b>'+(o.miss?'':nfx(o.v||0))+'</b></button>').join('')+'</div>':''}
+function lkMiss(code){LK.cur=null;$('lkR').innerHTML='<div class="lkBox" style="border-color:#f1b4b4"><div style="font-size:17px;font-weight:700;color:#a51d1d">Бүртгэлгүй бараа</div><div style="font-size:14px;line-height:1.45;margin-top:6px">«'+esc(code)+'» код системд алга. Касс энэ барааг танихгүй. Үнийг шошгоноос бүү хэл — эхлээд бүртгүүлнэ.</div>'+
+    '<label class="small" style="display:block;margin-top:8px">Тайлбар (заавал биш)<input id="lkMissN" class="inp" placeholder="ж: Sinsay цүнх, шошгон дээр 39 900" style="min-height:44px"></label><button class="btn pri" data-lka="miss" data-c="'+esc(code)+'" style="width:100%;min-height:48px;margin-top:8px">Захиралд мэдэгдэх</button><div id="lkMissM" class="small"></div></div>'}
+function lkMissWatch(){if(LK.mw||!canAny(['items','items.cat']))return;LK.mw=1;db.collection('pos_scanmiss').where('done','==',false).onSnapshot(s=>{LK.miss=s.docs.map(d=>d.data()).sort((a,b)=>a.at<b.at?1:-1);badge('look','_',LK.miss.length);lkMissDraw()},()=>{LK.mw=0})}
+function lkMissDraw(){const e=$('lkMiss');if(!e)return;e.innerHTML=LK.miss.length?'<h3 style="margin:14px 0 4px;font-size:15px">Бүртгэлгүй скан ('+LK.miss.length+')</h3><div class="lkBox" style="padding:2px 6px">'+LK.miss.slice(0,50).map(m=>'<div class="lkRow" style="cursor:default"><span><b>'+esc(m.code)+'</b> · '+esc(LOC[m.store]||m.store||'')+' · '+esc(String(m.by||'').split('@')[0])+' '+lkDM(String(m.at||'').slice(0,10))+(m.n>1?' ×'+m.n:'')+(m.note?'<br><span class="small">'+esc(m.note)+'</span>':'')+'</span><button class="btn" data-lka="missok" data-c="'+esc(m.code)+'" style="min-height:36px">✓ Бүртгэсэн</button></div>').join('')+'</div>':''}
+async function lkClick(e){const b=e.target.closest('[data-lk],[data-lka]');if(!b)return;if(b.dataset.lk!=null)return lkShow(b.dataset.lk);const a=b.dataset.lka;
+  if(a==='next'){$('lkQ').focus();window.scrollTo({top:0});return}
+  if(a==='lbl'){const x=itRow(LK.cur);if(x){lblAdd(x,1);b.textContent='✓ Нэмсэн';b.disabled=true}return}
+  if(a==='miss'){const c=b.dataset.c,st=$('lkSt').value||lkSt();b.disabled=true;try{await db.collection('pos_scanmiss').doc(c).set({code:c,note:($('lkMissN').value||'').trim().slice(0,200),store:st,by:auth.currentUser.email||'',at:new Date().toISOString(),done:false,n:firebase.firestore.FieldValue.increment(1)},{merge:true});$('lkMissM').innerHTML='✓ Мэдэгдлээ';lkRecAdd({code:c,miss:1})}catch(err){b.disabled=false;$('lkMissM').innerHTML='<span class="hot">Алдаа: '+esc(err.code||err.message||err)+'</span>'}return}
+  if(a==='missok'){try{await db.collection('pos_scanmiss').doc(b.dataset.c).update({done:true,doneBy:auth.currentUser.email||'',doneAt:new Date().toISOString()})}catch(err){alert('Алдаа: '+(err.code||err.message||err))}return}
+  if(a==='rq'){const c=$('lkRqC').value,from=$('lkRqF').value,n=Math.max(1,Math.round(+$('lkRqN').value||1)),to=$('lkSt').value||lkSt(),x=itRow(c);if(!x||!from)return;
+    if(!confirm(LOC[from]+'-ийн чатад хүсэлт илгээх үү?\n'+x.name+' — '+n+' ш → '+LOC[to]))return;b.disabled=true;
+    try{await CHAT.send(from,{from:'panel',author:chatMe(),text:'🔁 Шилжүүлэг хүсэлт → '+LOC[to]+'\n'+x.name+'\nКод: '+c+(x.size?' · хэмжээ '+x.size:'')+' · '+n+' ш\nБэлэн болгоод «'+LOC[to]+'» руу шилжүүлэг илгээнэ үү.'},[]);
+      await auditCfg('look_move_req',{by:auth.currentUser.email,code:c,qty:n,from,to}).catch(()=>{});$('lkRqM').innerHTML='✓ '+esc(LOC[from])+'-ийн чатад илгээлээ'}catch(err){b.disabled=false;$('lkRqM').innerHTML='<span class="hot">Алдаа: '+esc(err.code||err.message||err)+'</span>'}}}
+// камер: Android Chrome — BarcodeDetector; iPhone, бусад — ZXing
+async function lkCamOpen(){const box=$('lkCamBox'),v=$('lkVid'),M=$('lkCamM');box.classList.remove('hide');M.textContent='Камер асааж байна…';
+  try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=stream;await v.play();LK.cam={stream,run:true};M.textContent='Баркодыг хүрээнд барина уу';
+    const hit=c=>{if(!LK.cam||!LK.cam.run)return;LK.cam.run=false;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}lkCamClose();lkGo(c)};
+    if('BarcodeDetector' in window){let fm=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'];try{const ok=await BarcodeDetector.getSupportedFormats();fm=fm.filter(f=>ok.includes(f))}catch(e){}
+      const bd=new BarcodeDetector({formats:fm});const loop=async()=>{if(!LK.cam||!LK.cam.run)return;try{const r=await bd.detect(v);if(r&&r[0]&&r[0].rawValue)return hit(r[0].rawValue)}catch(e){}setTimeout(loop,120)};loop()}
+    else{if(!window.ZXing)await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39]);
+      const rd=new ZXing.BrowserMultiFormatReader(H);LK.cam.zx=rd;rd.decodeFromVideoElementContinuously(v,(res)=>{if(res&&res.getText)hit(res.getText())})}}
+  catch(e){M.textContent='Камер нээгдсэнгүй: '+(e.name==='NotAllowedError'?'зөвшөөрөл өгөөгүй (браузерын тохиргооноос камер зөвшөөрнө үү)':(e.message||e))}}
+function lkCamClose(){const c=LK.cam;LK.cam=null;try{c&&c.zx&&c.zx.reset()}catch(e){}try{c&&c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(e){}$('lkVid').srcObject=null;$('lkCamBox').classList.add('hide')}
+
 /* ==== 🎁 Багц / бэлэг (24.28) ====
    pos_kits/{код} {code,name,comps:[{c,q,n}],by,at,hist}; бараа нь pos_items (kit:true, бүлэг «Бэлэг») — касс энгийн бараа шиг зарна.
    Угсрах/задлах = pos_stock_docs {type:'adj', src:'kit', kit, kitQty} — багц +N, бүрдэл −q·N (задлахад эсрэгээр); үлдэгдлийн бүх тооцоо өөрчлөлтгүй ажиллана. */
