@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.60">
+<meta name="vivi-ver" content="24.61">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3710,7 +3710,7 @@ function plMap(wb,fname,o){o=o||{mode:'promo',box:'e_plmap'};const box=$(o.box),
     box.innerHTML='<div style="margin-top:8px;padding:10px;border:1px solid var(--blue);border-radius:10px;background:#f5f9ff"><b>'+esc(fname)+'</b> — баганаа шалгана уу<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px">'+
       '<span class="small">Хуудас</span><select id="pm_s">'+SH.map((x,i)=>'<option value="'+i+'"'+(i===si?' selected':'')+'>'+esc(x.n)+' ('+x.a.length+' мөр)</option>').join('')+'</select>'+
       '<span class="small">Гарчгийн мөр</span><input id="pm_h" type="number" min="1" value="'+(hr+1)+'" style="max-width:90px">'+
-      (PR?'<span class="small"><b>Юугаар тааруулах *</b></span><div>'+[['bc','Баркод / код (SKU тус бүр)'],['m','Загвар — бүх өнгө, хэмжээ (ж: 2217L)'],['mc','Загвар+өнгө (ж: 2217L 99X)']].map(o=>'<label class="inl" style="margin-right:10px"><input type="radio" name="pm_key" value="'+o[0]+'"'+(K===o[0]?' checked':'')+'> '+o[1]+'</label>').join('')+'</div>':'')+
+      (PR?'<span class="small"><b>Юугаар тааруулах *</b></span><div>'+[['bc','Баркод / код (SKU тус бүр)'],['m','Загвар — бүх өнгө, хэмжээ (ж: 2217L)'],['mc','Загвар+өнгө — бүх хэмжээ, өмнөх тракийнх ч (LPP-д санал болгоно)']].map(o=>'<label class="inl" style="margin-right:10px"><input type="radio" name="pm_key" value="'+o[0]+'"'+(K===o[0]?' checked':'')+'> '+o[1]+'</label>').join('')+'</div>':'')+
       '<span class="small"><b>'+(KM?'Загварын багана':'Код / баркод')+'</b>'+(KM?' (Smart «Барааны ангилал»)':'')+'</span><select id="pm_c">'+opt(cc)+'</select>'+
       '<span class="small"><b>'+(PR?'Шинэ кассын үнэ':'Урамшууллын (шинэ) үнэ')+'</b> — касс энэ үнээр зарна</span><select id="pm_p">'+opt(pc)+'</select>'+
       '<span class="small">Одоогийн кассын үнэ (зөвхөн тулгах, заавал биш)</span><select id="pm_k">'+opt(kc,1)+'</select></div><div id="pm_r" style="margin-top:8px"></div></div>';
@@ -3725,7 +3725,11 @@ function plMap(wb,fname,o){o=o||{mode:'promo',box:'e_plmap'};const box=$(o.box),
     const G=new Map();let bad=0,xmis=0,emp=0;
     // файлд баркодын багана байвал: аль SKU нь энэ файлд (ж: Нийслэлийн үлдэгдэл) байгааг тоолно — каталогийн бусад SKU-тай харьцуулна
     const H0=(a[hr]||[]).map(v=>v==null?'':String(v).trim()),bcI=[/^(код|барааны код|баркод|баар код|ean|barcode|code)$/i,/баркод|barcode|ean/i].reduce((r,re)=>r>=0?r:H0.findIndex((h,j)=>j!==cc&&j!==pc&&re.test(h)),-1);
-    a.slice(hr+1).forEach(r=>{if(!r)return;let c=r[cc],v=r[pc];if(c==null||c==='')return;if(v==null||v===''){emp++;return}const z=spZ({model:String(c)}),k=key==='m'?z.m:z.mc;
+    // 24.61: LPP «Загвар+өнгө» — өнгийг Excel-ийн «Барааны нэр»-ээс (каталогтой ижил аргаар) авна: өөр трак, өөр хэмжээ ч нэг загвар+өнгө болно
+    const nmI=H0.findIndex((h,j)=>j!==cc&&j!==pc&&/^(барааны нэр|бараа нэр|нэр|name|product name)$/i.test(h));let byNm=0;
+    a.slice(hr+1).forEach(r=>{if(!r)return;let c=r[cc],v=r[pc];if(c==null||c==='')return;if(v==null||v===''){emp++;return}let z=spZ({model:String(c)});
+      if(nmI>=0&&r[nmI]){const zn=spZ({name:String(r[nmI])});if(zn.lb&&zn.m&&String(c).toUpperCase().replace(/[\s-]/g,'').startsWith(zn.m.replace(/[\s-]/g,''))){z=zn;byNm++}}
+      const k=key==='m'?z.m:z.mc;
       v=typeof v==='number'?v:Number(String(v==null?'':v).replace(/[\s,₮]/g,''));if(!k||!isFinite(v)||v<=0){bad++;return}v=Math.round(v);
       const g=G.get(k)||G.set(k,{c:key+':'+k,k,vs:new Set(),xk:new Set(),fc:new Set()}).get(k);g.vs.add(v);if(bcI>=0&&r[bcI]!=null&&r[bcI]!=='')g.fc.add(typeof r[bcI]==='number'?String(Math.round(r[bcI])):String(r[bcI]).trim());if(kc>=0&&typeof r[kc]==='number')g.xk.add(Math.round(r[kc]))});
     const R={down:[],same:[],up:[],nocat:[],conf:[]};
@@ -3738,7 +3742,7 @@ function plMap(wb,fname,o){o=o||{mode:'promo',box:'e_plmap'};const box=$(o.box),
     if(R.conf.length)Q.push(['conf','Нэг загварт Excel-д өөр өөр үнэ байна — оруулбал хамгийн БАГА үнийг авна',R.conf.length]);
     const FB=bcI>=0,tb=(L2,lim)=>'<table class="xt" style="font-size:12px;margin-top:4px"><thead><tr><th>Загвар</th>'+(FB?'<th class="n">Файлд SKU</th>':'')+'<th class="n">Каталогт SKU (үнэ авна)</th><th>Нэр (жишээ)</th><th class="n">Одоогийн кассын үнэ</th><th class="n">Шинэ үнэ</th><th class="n">%</th></tr></thead><tbody>'+
       L2.slice(0,lim).map(g=>'<tr><td><b>'+esc(g.k)+'</b></td>'+(FB?'<td class="n">'+g.inF+'</td>':'')+'<td class="n">'+(g.n||'—')+(FB&&g.n>g.inF?' <span class="hot">(+'+(g.n-g.inF)+')</span>':'')+'</td><td>'+esc((g.name||'—').slice(0,46))+'</td><td class="n">'+(g.cmin==null?'—':f(g.cmin)+(g.cmax!==g.cmin?' – '+f(g.cmax):''))+'</td><td class="n"><b>'+f(g.v)+(g.vmax!==g.v?' … '+f(g.vmax):'')+'</b></td><td class="n">'+(g.cmax?Math.round((g.v-g.cmax)/g.cmax*100)+'%':'')+'</td></tr>').join('')+'</tbody></table>'+(L2.length>lim?'<div class="small">… '+(L2.length-lim)+' загвар</div>':'');
-    $('pm_r').innerHTML='<div style="line-height:1.7">Excel-д <b>'+fmtN(G.size)+'</b> загвар → каталогт <b>'+fmtN(G.size-R.nocat.length)+'</b> загвар олдсон, нийт <b>'+fmtN(ns(R.down)+ns(R.same)+ns(R.up)+ns(R.conf))+'</b> SKU'+
+    $('pm_r').innerHTML='<div style="line-height:1.7">'+(key==='mc'&&byNm?'<span class="small">ℹ LPP: өнгийг «'+esc(H0[nmI])+'» баганаас авсан ('+fmtN(byNm)+' мөр) — өмнөх тракийн ижил загвар+өнгийн бүх хэмжээнд үнэ хүчинтэй.</span><br>':'')+'Excel-д <b>'+fmtN(G.size)+'</b> загвар → каталогт <b>'+fmtN(G.size-R.nocat.length)+'</b> загвар олдсон, нийт <b>'+fmtN(ns(R.down)+ns(R.same)+ns(R.up)+ns(R.conf))+'</b> SKU'+
       '<br>✅ Хямдарна: <b>'+fmtN(R.down.length)+'</b> загвар (<b>'+fmtN(ns(R.down))+'</b> SKU)'+
       (FB?(()=>{const T=R.down.concat(R.up,R.conf),inF=T.reduce((t,g)=>t+g.inF,0),X=T.flatMap(g=>g.ext);return '<br>ℹ Энэ файлд эдгээр загварын <b>'+fmtN(inF)+'</b> SKU байна; каталогт нийт <b>'+fmtN(inF+X.length)+'</b> SKU — '+(X.length?'<b class="hot">'+fmtN(X.length)+'</b> SKU нь энэ файлд алга (өөр хэмжээ/өнгө: бусад дэлгүүрт, дууссан эсвэл ирээгүй). Загвараар бол тэдэнд ч шинэ үнэ хүчинтэй. Зөвхөн файлын SKU-д бол дээр <b>«Баркод / код»</b>-ыг сонгоно уу.'+
         '<details><summary class="small hot">Файлд алга SKU ('+fmtN(X.length)+')</summary><table class="xt" style="font-size:12px"><thead><tr><th>Код</th><th>Нэр</th><th class="n">Кассын үнэ</th></tr></thead><tbody>'+X.slice(0,200).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td class="n">'+f(x.cur)+'</td></tr>').join('')+'</tbody></table></details>':'бүгд энэ файлд байна.')})():'')+
@@ -4360,7 +4364,7 @@ async function cfXl(f){if(!f)return;$('cfM').textContent='Уншиж байна�
     const hd=(a[hr]||[]).map(v=>v==null?'':String(v)),nc=Math.max(hd.length,...a.slice(0,40).map(r=>(r||[]).length));let cc=k&&k.cc!=null?k.cc:find(hd,RK),vc=k&&k.vc!=null?k.vc:find(hd,RV,[cc]);
     const opt=sel=>'<option value="-1">— сонгох —</option>'+Array.from({length:nc},(_,j)=>'<option value="'+j+'"'+(j===sel?' selected':'')+'>'+XLSX.utils.encode_col(j)+(hd[j]?' — '+esc(hd[j].slice(0,40)):'')+'</option>').join('');
     $('cfMap').innerHTML='<div style="margin-top:8px;padding:10px;border:1px solid var(--blue);border-radius:10px;background:#f5f9ff"><b>'+esc(f.name)+'</b> — баганаа шалгана уу'+
-      '<div style="margin-top:6px"><span class="small"><b>Юугаар тааруулах *</b></span> '+[['bc','Баркод / код (SKU тус бүр)'],['m','Загвар — бүх өнгө, хэмжээ (ж: 2217L)'],['mc','Загвар+өнгө (ж: 2217L 99X)']].map(o=>'<label class="inl" style="margin-right:10px"><input type="radio" name="cfm_key" value="'+o[0]+'"'+(key===o[0]?' checked':'')+'> '+o[1]+'</label>').join('')+'</div>'+
+      '<div style="margin-top:6px"><span class="small"><b>Юугаар тааруулах *</b></span> '+[['bc','Баркод / код (SKU тус бүр)'],['m','Загвар — бүх өнгө, хэмжээ (ж: 2217L)'],['mc','Загвар+өнгө — бүх хэмжээ, өмнөх тракийнх ч (LPP-д санал болгоно)']].map(o=>'<label class="inl" style="margin-right:10px"><input type="radio" name="cfm_key" value="'+o[0]+'"'+(key===o[0]?' checked':'')+'> '+o[1]+'</label>').join('')+'</div>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">'+
       '<label class="small">Хуудас <select id="cfm_s">'+SH.map((x,i)=>'<option value="'+i+'"'+(i===si?' selected':'')+'>'+esc(x.n)+' ('+x.a.length+')</option>').join('')+'</select></label>'+
       '<label class="small">Гарчгийн мөр <input id="cfm_h" type="number" min="1" value="'+(hr+1)+'" style="width:70px"></label>'+
