@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.58">
+<meta name="vivi-ver" content="24.59">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1066,7 +1066,8 @@ const PERM_SUB={
     ['rcv_view','📥 Хүлээн авалт — бүх дэлгүүрийг харах (агуулахын ажилтан)'],['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
     ['inv','🗂 Тооллого (бүсээр) — тоолох'],['invadm','🗂 Тооллого (бүсээр) — үүсгэх, тайлан, Smart файл'],['stock.diffv','⚠ Зөрүү — зөвхөн харах'],['stock.diff','⚠ Зөрүү — хүлээн авалтын зөрүү шийдвэрлэх, хохирол батлах'],['stock.arc','🗂 Архив — бүх дэлгүүр'],['arc.FC','🗂 Архив — Food city (агуулахтай)'],['arc.DR','🗂 Архив — Драгон'],['arc.NS','🗂 Архив — Нийслэл'],['arc.ON','🗂 Архив — Онлайн'],['arc.YV','🗂 Архив — Явуулын касс'],['arc.AG','🗂 Архив — Агуулах (гэмтэлтэйтэй)'],['stock.open','⚙ Эхний үлдэгдэл, сарын хаалт']],
   items:[['items.cat','📦 Бараа, үнэ — жагсаалт, барааны үнэ засах'],['items.lbl','🏷 Шошго хэвлэх (зөвхөн хэвлэх — үнэ өөрчлөхгүй)'],['items.sp','💲 Шинэ үнэ (Excel, дэлгүүрээр)'],['items.cost','💰 Өртөг засах (харах, засах) — «Өртөг, ашиг» эрхтэй хамт'],['items.kit','🎁 Багц / бэлэг — бүрдэл бүртгэх, угсрах, задлах']],
-  till:[['till.cfg','Кассчин, ПИН, касс, аян, буцаалт, хүргэлтийн тохиргоо'],['bonus','💰 Кассын урамшуулал']]};
+  till:[['till.cfg','Кассчин, ПИН, касс, аян, буцаалт, хүргэлтийн тохиргоо'],['bonus','💰 Кассын урамшуулал']],
+  web:[['web.ord','🧾 Захиалга, төлөвийн түүх'],['web.items','👗 Сайтын бараа (нэр, ангилал, зураг)'],['web.img','📷 Зураггүй бараа — зураг оруулах, автомат хайлт, тирийн Excel'],['web.set','⚙ Нийтлэл, тохиргоо']]};
 const PERM_HIDE=new Set(['bonus','rcpt','cash']);const PERM_PARENT={};Object.entries(PERM_SUB).forEach(([m,L])=>L.forEach(x=>PERM_PARENT[x[0]]=m));
 const PERM_ALL=PERM_TABS.map(x=>x[0]).filter(k=>!PERM_HIDE.has(k)).concat(['cost']);
 const WH_P=['wh','whedit','rcv_fc','rcv_dr','rcv_ns','rcv_ht','inv','invadm'],whAnyP=()=>WH_P.some(k=>can(k)),rcvAnyP=()=>['rcv_fc','rcv_dr','rcv_ns','rcv_ht'].some(k=>can(k)),
@@ -2609,7 +2610,7 @@ const SUBS={web:[['ord','🧾 Захиалга'],['hist','📜 Төлөвийн 
 let CURTAB='';
 const subGet=t=>{try{return localStorage.getItem(t==='stock'?'vivipanel_stsub':'vivipanel_sub_'+t)}catch(e){return ''}};
 function subMark(t,k){if(CURTAB!==t)return;document.querySelectorAll('#subtabs [data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===k||(t==='stock'&&k==='mov'&&false)))}
-const SUBK={till:{sh:'cash',z:'till.z',aud:'till.aud',disc:'rep.disc',trip:'rep.trip'},items:{cat:'items.cat',sp:'items.sp',lbl:'items.lbl'},stock:{bal:'stock.bal',age:'stock.age',in:'stock.in',move:'stock.move',out:'stock.out',cnt:'stock.cnt',arc:'stock.arc',open:'stock.open'},rep:{sum:'rep.sum',rcpt:'rcpt',sh:'cash',z:'cash',aud:'cash',fc:'rep.fc',hour:'rep.hour',acc:'rep.acc',disc:'rep.disc',hist:'rep.hist',trip:'rep.trip'}};
+const SUBK={web:{ord:'web.ord',hist:'web.ord',items:'web.items',imgno:'web.img',set:'web.set'},till:{sh:'cash',z:'till.z',aud:'till.aud',disc:'rep.disc',trip:'rep.trip'},items:{cat:'items.cat',sp:'items.sp',lbl:'items.lbl'},stock:{bal:'stock.bal',age:'stock.age',in:'stock.in',move:'stock.move',out:'stock.out',cnt:'stock.cnt',arc:'stock.arc',open:'stock.open'},rep:{sum:'rep.sum',rcpt:'rcpt',sh:'cash',z:'cash',aud:'cash',fc:'rep.fc',hour:'rep.hour',acc:'rep.acc',disc:'rep.disc',hist:'rep.hist',trip:'rep.trip'}};
 const subOk=(t,x)=>x[2]?x[2]():(SUBK[t]&&SUBK[t][x[0]]?can(SUBK[t][x[0]]):true);
 /* Анхааруулгын тоо: дэд цэс бүр өөрийн тоотой, үндсэн цэс = харагдах дэд цэсүүдийн нийлбэр. badge('stock','diff',12) */
 const BADGE={};function badge(t,s,n){n=Math.max(0,+n||0);if(BADGE[t+':'+s]===n)return;BADGE[t+':'+s]=n;clearTimeout(badge.t);badge.t=setTimeout(badgeDraw,30)}
@@ -3320,7 +3321,7 @@ return {inputs,ubDate}})(WCORE);
    web_status/{id}       — захиалгын төлөв (хувийн мэдээлэлгүй) — сайтын «Захиалга шалгах» */
 const WCATN=Object.fromEntries(WCORE.WCATS),WSTN=Object.fromEntries(WCORE.WST),WPAY={qpay:'QPay',transfer:'Дансаар'};
 let WSET=null,WITEMS={},WPUBM=null,WPUBR=null,WBUILT=null,WOPEN=[],WORDS=[],WOSEEN=null,webOn=false,WDEEP='';
-function webStart(){if(webOn||!can('web'))return;webOn=true;
+function webStart(){if(webOn||!canSome('web'))return;webOn=true;
   db.collection('pos_web').doc('settings').onSnapshot(d=>{WSET=Object.assign(WCORE.defSet(),d.exists?d.data():{});wDrawSet()},()=>{WSET=WSET||WCORE.defSet();wDrawSet()});
   db.collection('pos_web_items').onSnapshot(s=>{WITEMS={};s.docs.forEach(d=>WITEMS[d.id]=d.data());if(WBUILT)wDrawItems()},()=>{});
   db.collection('web_catalog').doc('meta').onSnapshot(d=>{WPUBM=d.exists?d.data():null;wDrawPub()},()=>{});
