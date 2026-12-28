@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.75">
+<meta name="vivi-ver" content="24.76">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3432,13 +3432,35 @@ function wDrawSet(){const e=$('wSet');if(!e||!WSET)return;const G=WCORE.WGRP_DEF
     '<label class="inl" style="margin-top:6px">Олдоогүйг дахин хайх хоног <input type="number" min="0" id="wImgD" class="inp" style="width:70px" value="'+(WSET.imgRetryDays!=null?+WSET.imgRetryDays:7)+'"> · хамгийн ихдээ <input type="number" min="1" id="wImgT" class="inp" style="width:60px" value="'+(+WSET.imgMaxTries||4)+'"> удаа</label><br>'+
     '<label class="inl" style="margin-top:6px">Загвар бүрт зураг <input type="number" min="1" max="8" id="wImgP" class="inp" style="width:60px" value="'+(+WSET.imgMaxPhotos||4)+'"></label><br>'+
     '<label style="margin-top:6px;display:block" class="small">Хайх улсууд (дарааллаар, хэл/улс)</label><input id="wImgC" class="inp" value="'+esc(WSET.imgCountries||'pl/pl, ua/uk, ro/ro, bg/bg, hu/hu, cs/cz, sk/sk, lt/lt, lv/lv, et/ee, de/de')+'">'+
-    '<div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn pri" id="wSetSave">Тохиргоо хадгалах</button><span id="wSetM" class="small"></span></div>';$('wSetM').innerHTML=keepM;
+    '<h3 style="margin:16px 0 6px">5. Сайтад харуулах брэнд</h3><div class="small" style="margin-bottom:6px">Тэмдэглэсэн брэндийн бараа л сайтад гарна. «Бүх брэнд» бол бүгд. Тоо — сайтад гарах (үлдэгдэлтэй) загвар.</div><div id="wBrSel"><div class="small">Брэндийн жагсаалт бэлтгэж байна…</div></div>'+
+    '<div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn pri" id="wSetSave">Тохиргоо хадгалах</button><span id="wSetM" class="small"></span></div>';$('wSetM').innerHTML=keepM;wBrDraw();
   $('wSetSave').onclick=async()=>{const grp={};e.querySelectorAll('[data-wgrp]').forEach(s=>{grp[s.dataset.wgrp]=s.value});
     const locs=[...e.querySelectorAll('[data-wloc]:checked')].map(x=>x.dataset.wloc);if(!locs.length)return $('wSetM').textContent='Дор хаяж нэг байршил сонгоно уу';
     const v={grp,locs,showOld:$('wShowOld').checked,minQty:Math.max(1,Math.round(+$('wMinQ').value||1)),newDays:Math.max(1,Math.round(+$('wNewD').value||21)),auto:$('wAuto').checked,
-      imgAuto:$('wImgAuto').checked,lppGroup:$('wLppG').checked,imgOnly:$('wImgOnly').checked,imgNightFrom:Math.min(23,Math.max(0,Math.round(+$('wImgNf').value||0))),imgNightTo:Math.min(24,Math.max(1,Math.round(+$('wImgNt').value||7))),imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),by:auth.currentUser.email||'',at:new Date().toISOString()};
-    try{await db.collection('pos_web').doc('settings').set(v);await auditCfg('web_settings',{by:v.by,locs,minQty:v.minQty,newDays:v.newDays,auto:v.auto});$('wSetM').textContent='Хадгаллаа. Сайтад тусгахын тулд «Одоо нийтлэх» дарна уу (эсвэл дараагийн цагийн нийтлэлтээр).';WBUILT=null}catch(er){$('wSetM').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er)+'</span>'}}}
+      imgAuto:$('wImgAuto').checked,lppGroup:$('wLppG').checked,imgOnly:$('wImgOnly').checked,imgNightFrom:Math.min(23,Math.max(0,Math.round(+$('wImgNf').value||0))),imgNightTo:Math.min(24,Math.max(1,Math.round(+$('wImgNt').value||7))),imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),brandsOnly:wBrVal(),by:auth.currentUser.email||'',at:new Date().toISOString()};
+    if(!v.brandsOnly.length)return $('wSetM').textContent='Дор хаяж нэг брэнд сонгоно уу (эсвэл «Бүх брэнд»)';
+    try{await db.collection('pos_web').doc('settings').set(v);await auditCfg('web_settings',{by:v.by,locs,minQty:v.minQty,newDays:v.newDays,auto:v.auto,brandsOnly:v.brandsOnly});$('wSetM').textContent='Хадгаллаа. Сайтад тусгахын тулд «Одоо нийтлэх» дарна уу (эсвэл дараагийн цагийн нийтлэлтээр).';WBUILT=null}catch(er){$('wSetM').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er)+'</span>'}}}
 
+/* 24.76: «Сайтад харуулах брэнд» — pos_web/settings.brandsOnly (нэг газар); сервер нийтлэхдээ web_catalog/meta.brandsOnly-д бичнэ. Бүгд → ["*"] */
+const W_BR_DEF=['SINSAY','RESERVED','MOHITO','CROPP','HOUSE'];let WBRV={};
+const wBrOf=g=>{const o=WITEMS[g.m]||{};return String((o.brand||'').trim()||g.b||'').trim()};
+async function wBrDraw(){const e=$('wBrSel');if(!e)return;
+  try{if(!WBUILT)WBUILT=await wBuild()}catch(er){e.innerHTML='<span class="hot">Алдаа: '+esc(er.message||er)+'</span>';return}if(!$('wBrSel'))return;
+  const C={};WBRV={};WBUILT.all.forEach(g=>{if(!(g.web&&g.stock>0))return;const raw=wBrOf(g),k=raw.toUpperCase();C[k]=(C[k]||0)+1;(WBRV[k]||(WBRV[k]=new Set())).add(raw)});
+  const cur=Array.isArray(WSET.brandsOnly)&&WSET.brandsOnly.length?WSET.brandsOnly:W_BR_DEF,all=cur.includes('*'),sel=new Set(cur.map(x=>String(x).toUpperCase()));
+  W_BR_DEF.forEach(k=>{if(C[k]==null)C[k]=0});
+  const L=Object.keys(C).sort((a,b)=>(W_BR_DEF.includes(b)-W_BR_DEF.includes(a))||C[b]-C[a]||a.localeCompare(b));
+  const tot=Object.values(C).reduce((a,b)=>a+b,0);
+  e.innerHTML='<label class="inl" style="font-weight:700"><input type="checkbox" id="wBrAll"'+(all?' checked':'')+'> Бүх брэнд ('+nfx(tot)+' загвар)</label>'+
+    '<div style="display:flex;gap:6px;margin:6px 0"><button class="btn" type="button" id="wBrLpp" style="min-height:30px">Зөвхөн LPP</button><button class="btn" type="button" id="wBrNone" style="min-height:30px">Бүгдийг арилгах</button><span id="wBrN" class="small" style="align-self:center"></span></div>'+
+    '<div id="wBrL" class="scroll" style="max-height:40vh;overflow:auto;columns:220px;column-gap:16px">'+L.map(k=>'<label class="inl" style="display:block;break-inside:avoid;margin:2px 0"><input type="checkbox" data-wbr="'+esc(k)+'"'+(all||sel.has(k)?' checked':'')+(all?' disabled':'')+'> '+esc(k||'(брэндгүй)')+' <span class="small">'+nfx(C[k])+'</span></label>').join('')+'</div>';
+  const cnt=()=>{const A=$('wBrAll').checked,n=A?tot:[...e.querySelectorAll('[data-wbr]:checked')].reduce((a,x)=>a+(C[x.dataset.wbr]||0),0);$('wBrN').textContent='Сайтад: '+nfx(n)+' / '+nfx(tot)+' загвар'};
+  $('wBrAll').onchange=()=>{const A=$('wBrAll').checked;e.querySelectorAll('[data-wbr]').forEach(x=>{x.disabled=A;if(A)x.checked=true});cnt()};
+  $('wBrLpp').onclick=()=>{$('wBrAll').checked=false;e.querySelectorAll('[data-wbr]').forEach(x=>{x.disabled=false;x.checked=W_BR_DEF.includes(x.dataset.wbr)});cnt()};
+  $('wBrNone').onclick=()=>{$('wBrAll').checked=false;e.querySelectorAll('[data-wbr]').forEach(x=>{x.disabled=false;x.checked=false});cnt()};
+  e.querySelectorAll('[data-wbr]').forEach(x=>x.onchange=cnt);cnt()}
+function wBrVal(){if(!$('wBrSel')||!$('wBrAll'))return Array.isArray(WSET.brandsOnly)&&WSET.brandsOnly.length?WSET.brandsOnly:W_BR_DEF;if($('wBrAll').checked)return ['*'];
+  const out=new Set();document.querySelectorAll('#wBrL [data-wbr]:checked').forEach(x=>{const k=x.dataset.wbr;out.add(k);(WBRV[k]||[]).forEach(r=>out.add(r))});return [...out]}
 async function wBuildShow(){const e=$('wItems');e.innerHTML='<div class="small">Барааны жагсаалт бэлтгэж байна…</div>';
   try{if(!WBUILT)WBUILT=await wBuild();await wImgLoad();wDrawItems()}catch(er){e.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
 function wDrawItems(){if(!WBUILT||!$('wItems'))return;const L=WBUILT.all.filter(g=>g.stock>0||WITEMS[g.m]);
