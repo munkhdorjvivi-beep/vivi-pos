@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.73">
+<meta name="vivi-ver" content="24.74">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -34,7 +34,7 @@ header select#gStSel{font:inherit;font-size:14px;border-radius:6px;border:1px so
 .subnav{display:flex;gap:6px;flex-wrap:wrap}.subnav button{font:inherit;font-weight:650;border:1px solid var(--line);background:var(--soft,#f4f5f7);border-radius:10px;padding:9px 14px;cursor:pointer}
 .subnav button.on{background:var(--ink,#1d2330);color:#fff;border-color:var(--ink,#1d2330)}.subnav button.on .small{color:#cfd3da}
 .step{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}.step .sn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
-.pnl{display:grid;gap:12px;align-content:start}.pnl[hidden]{display:none}.card[hidden]{display:none!important}
+.pnl{display:grid;gap:12px;align-content:start}main,.pnl{grid-template-columns:minmax(0,1fr)}.pnl[hidden]{display:none}.card[hidden]{display:none!important}
 .rqban{font:inherit;font-weight:650;text-align:left;background:#fdecee;color:var(--red);border:1px solid var(--red);border-radius:10px;padding:10px 14px;cursor:pointer}
 main{padding:14px 16px;display:grid;gap:12px;max-width:1200px;margin:0 auto}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -950,7 +950,12 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
 <div data-wsub="ord"><div class="card"><h2>🧾 Вэб захиалга (vivi.mn)</h2><div id="woOpen" class="small" style="margin-bottom:4px"></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:8px 10px;background:var(--soft);border-radius:10px"><span>Огноо</span><input type="date" id="woA" class="inp" style="width:auto"><span>→</span><input type="date" id="woB" class="inp" style="width:auto"><button class="btn pri dgo" id="woGo">Харах</button><button class="btn" id="woXl">⬇ Excel</button><span id="woM" class="small"></span></div><div id="woT" class="scroll" style="max-height:65vh;overflow:auto"></div><div class="small" style="margin-top:6px">Мөр дээр дарж төлөв (Төлөгдсөн → Бэлтгэж байна → Хүргэлтэд гарсан → Хүргэгдсэн, эсвэл Цуцалсан) өөрчилнө. Кассаар баримт болгохдоо Онлайн дэлгүүрийн касс → «🌐 Вэб захиалга».</div></div></div>
 <div data-wsub="hist" hidden><div class="card"><h2>📜 Захиалгын төлөвийн түүх</h2><div class="small">Хэн, хэзээ, ямар төлөв болгосон (касс, самбар).</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:8px 10px;background:var(--soft);border-radius:10px"><span>Огноо</span><input type="date" id="whA" class="inp" style="width:auto"><span>→</span><input type="date" id="whB" class="inp" style="width:auto"><button class="btn pri dgo" id="whGo">Харах</button><button class="btn" id="whXl">⬇ Excel</button><span id="whM" class="small"></span></div><div id="whT" class="scroll" style="max-height:65vh;overflow:auto"></div></div></div>
 <div data-wsub="items" hidden><div class="card"><h2>👗 Сайтын бараа</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><button class="btn" id="wRebuild">↻ Дахин бэлтгэх</button><button class="btn" id="wItemsXl">⬇ Excel</button></div><div id="wItemsM" class="small" style="margin-bottom:6px"></div><div id="wItems" class="scroll" style="max-height:65vh;overflow:auto"></div></div></div>
-  <div data-wsub="imgno" hidden><div class="card"><h2>📷 Зураггүй бараа</h2>
+  <div data-wsub="imgno" hidden><div class="card"><h2>📊 Зургийн статистик (брэндээр)</h2>
+    <div class="small" style="margin-bottom:6px">Сайтад гарч буй, үлдэгдэлтэй загварууд: хэдэд нь зураг байгаа, хэдийг сервер олсон, хэд нь олдоогүй. Хугацааны багана — сонгосон өдрүүдэд сервер хайсан / олсон.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><input type="date" id="wStA" class="inp" style="width:auto"><span>→</span><input type="date" id="wStB" class="inp" style="width:auto"><button class="btn pri" id="wStGo">Харах</button><button class="btn" id="wStXl">⬇ Excel</button><button class="btn" id="wStXl2">⬇ Excel (арга, улс)</button></div>
+    <div id="wSt" class="scroll" style="overflow:auto"><div class="small">Ачаалж байна…</div></div>
+    <h3 style="margin:12px 0 4px;font-size:15px">Сервер хаанаас олсон (сонгосон хугацаанд)</h3><div id="wSt2" class="scroll" style="overflow:auto"></div></div>
+  <div class="card"><h2>📷 Зураггүй бараа</h2>
     <div style="padding:8px 10px;background:var(--soft);border-radius:10px;margin-bottom:8px"><b>🌙 Шөнийн автомат хайлт (LPP сайтаас):</b> <span id="wImgRun" class="small"></span> <button class="btn" id="wImgRunGo" style="min-height:30px;margin-left:6px">▶ Одоо ажиллуулах</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><button class="btn" id="wImgNoRe">↻ Шинэчлэх</button><button class="btn" id="wImgNoXl">⬇ Excel</button></div>
     <div id="wImgNoM" class="small" style="margin-bottom:6px"></div><div id="wImgNo" class="scroll" style="max-height:60vh;overflow:auto"></div></div>
@@ -3558,8 +3563,30 @@ function wImgNoDraw(){const e=$('wImgNo');if(!e||!WBUILT||!WIMG)return;const L=W
   badge('web','imgno',L.length);
   const rows=L.map(g=>{const d=WIMG[g.ik]||{};const r=[g.mo,g.n,g.b,g.ik,g.lpp?'LPP':'бусад',g.stock,wImgSt(g),d.tries||0,d.lastTry?lt(d.lastTry):''];r.id=g.m;return r});
   $('wImgNoM').innerHTML='Сайтад гарч буй, үлдэгдэлтэй, <b>зураггүй '+nfx(L.length)+'</b> загвар. Өнгөний кодтой LPP загварыг сервер шөнө бүр хайна; «Өнгөний кодгүй», «Олдсонгүй», LPP биш (Хятад, DATOY, бичиг хэрэг) бараанд мөр дээр дарж утаснаас эсвэл хавтаснаас зураг нэмнэ.';
-  xtable('wImgNo','webimgno',['Модель','Нэр','Брэнд','Түлхүүр','Төрөл','Үлдэгдэл','Төлөв','Хайсан удаа','Сүүлд хайсан'],rows,{noSum:[7],rowAttr:x=>' data-wid="'+esc(x.id)+'" style="cursor:pointer"'})}
+  xtable('wImgNo','webimgno',['Модель','Нэр','Брэнд','Түлхүүр','Төрөл','Үлдэгдэл','Төлөв','Хайсан удаа','Сүүлд хайсан'],rows,{noSum:[7],rowAttr:x=>' data-wid="'+esc(x.id)+'" style="cursor:pointer"'});try{wStDraw()}catch(e){console.warn('wStDraw',e)}}
 
+/* ---------- 📊 24.74: Зургийн статистик — брэнд бүрээр: сайтад / зурагтай / сервер олсон / гараар / олдоогүй / хайгаагүй; хугацаанд хайсан, олсон; арга+улс ---------- */
+{const t=new Date(),f=d=>iso(d);$('wStB').value=f(t);$('wStA').value=f(new Date(t.getTime()-30*864e5))}
+const W_LPPB=['SINSAY','RESERVED','MOHITO','CROPP','HOUSE'];
+function wStBucket(g){const b=String(g.b||'').trim().toUpperCase();return W_LPPB.includes(b)?b:g.lpp?'LPP (брэнд тодорхойгүй)':'Бусад (LPP биш)'}
+const wStSrv=d=>d&&/^сервер/.test(String(d.by||''));
+function wStDraw(){const e=$('wSt');if(!e)return;if(!WBUILT||!WIMG){e.innerHTML='<div class="small">Ачаалж байна…</div>';return}
+  let A=$('wStA').value,B=$('wStB').value;if(A&&B&&A>B)[A,B]=[B,A];const inR=t=>{if(!t)return false;const d=iso(new Date(t));return (!A||d>=A)&&(!B||d<=B)};
+  const R={},row=k=>R[k]||(R[k]={k,site:0,img:0,srv:0,man:0,no:0,queue:0,nf:0,nc:0,er:0,hand:0,tr:0,fd:0}),seen=new Set(),M={};
+  for(const g of WBUILT.all){if(!(g.web&&g.stock>0))continue;const r=row(wStBucket(g)),I=wImgsOf(g),d=WIMG[g.ik];r.site++;
+    if(I.u.length){r.img++;if(!I.custom&&wStSrv(d))r.srv++;else r.man++}
+    else{r.no++;if(!g.lpp)r.hand++;else if(!d)(/^[0-9A-Z]{4,6}-[0-9A-Z]{2,3}$/.test(g.ik)?r.queue++:r.nc++);else if(d.status==='notfound'||d.status==='empty')r.nf++;else if(d.status==='nocolor')r.nc++;else if(d.status==='error')r.er++;else r.queue++}
+    if(d&&!seen.has(g.ik)){seen.add(g.ik);if(wStSrv(d)&&inR(d.lastTry))r.tr++;if(d.status==='ok'&&wStSrv(d)&&inR(d.at)){r.fd++;const k=d.method==='recsio'?'Recsio API':'Хуудас '+(d.country||'?');const m=M[k]||(M[k]={k,n:0,b:{}});m.n++;m.b[wStBucket(g)]=(m.b[wStBucket(g)]||0)+1}}}
+  const ord=W_LPPB.concat(['LPP (брэнд тодорхойгүй)','Бусад (LPP биш)']),L=ord.filter(k=>R[k]).map(k=>R[k]),pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const rows=L.map(r=>[r.k,r.site,r.img,pc(r.img,r.site),r.srv,r.man,r.no,r.queue,r.nf,r.nc,r.er,r.hand,r.tr,r.fd]);
+  const T=L.reduce((a,r)=>{a.site+=r.site;a.img+=r.img;a.lpS+=W_LPPB.includes(r.k)||r.k.startsWith('LPP')?r.site:0;a.lpI+=W_LPPB.includes(r.k)||r.k.startsWith('LPP')?r.img:0;return a},{site:0,img:0,lpS:0,lpI:0});
+  xtable('wSt','webimgstat',['Брэнд','Сайтад (үлдэгдэлтэй)','Зурагтай','Зурагтай %','Сервер олсон','Гараар нэмсэн','Зураггүй','— хайгаагүй (дараалалд)','— олдоогүй','— өнгө тодорхойгүй','— алдаа','— LPP биш (гараар)','Хугацаанд хайсан','Хугацаанд олсон'],rows,{noSum:[3],
+    after:el=>el.insertAdjacentHTML('afterbegin','<div style="margin:4px 0 8px"><b>Нийт:</b> '+nfx(T.img)+' / '+nfx(T.site)+' загвар зурагтай ('+pc(T.img,T.site)+') · <b>LPP:</b> '+nfx(T.lpI)+' / '+nfx(T.lpS)+' ('+pc(T.lpI,T.lpS)+')</div>')});
+  const ML=Object.values(M).sort((a,b)=>b.n-a.n),bs=ord.filter(k=>ML.some(m=>m.b[k]));
+  if(ML.length)xtable('wSt2','webimgstat2',['Арга / улс','Олсон'].concat(bs),ML.map(m=>[m.k,m.n].concat(bs.map(k=>m.b[k]||0))));else $('wSt2').innerHTML='<div class="small">Сонгосон хугацаанд сервер шинээр зураг олоогүй.</div>'}
+$('wStGo').onclick=wStDraw;
+$('wStXl').onclick=()=>xtXlsx('webimgstat','VIVI_zurag_statistik_'+$('wStA').value+'_'+$('wStB').value,'Брэндээр').catch(e=>alert(e.message||e));
+$('wStXl2').onclick=()=>xtXlsx('webimgstat2','VIVI_zurag_arga_uls_'+$('wStA').value+'_'+$('wStB').value,'Арга улс').catch(e=>alert(e.message||e));
 /* ---------- 🎨 Өнгө сонгох (дэд цэс) ---------- */
 function wImgChDraw(){const e=$('wImgCh');if(!e)return;
   if(!WIMGCH.length){e.innerHTML='<div class="small">Сонгох зүйл алга. Загварын кодонд өнгө байхгүй, LPP-ийн хуудсанд хэд хэдэн өнгө байвал энд гарна.</div>';return}
