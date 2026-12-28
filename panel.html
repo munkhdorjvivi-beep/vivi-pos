@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.67">
+<meta name="vivi-ver" content="24.68">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -4377,13 +4377,19 @@ async function lkClick(e){const b=e.target.closest('[data-lk],[data-lka]');if(!b
       await auditCfg('look_move_req',{by:auth.currentUser.email,code:c,qty:n,from,to}).catch(()=>{});$('lkRqM').innerHTML='✓ '+esc(LOC[from])+'-ийн чатад илгээлээ'}catch(err){b.disabled=false;$('lkRqM').innerHTML='<span class="hot">Алдаа: '+esc(err.code||err.message||err)+'</span>'}}}
 // камер: Android Chrome — BarcodeDetector; iPhone, бусад — ZXing
 async function lkCamOpen(){const box=$('lkCamBox'),v=$('lkVid'),M=$('lkCamM');box.classList.remove('hide');M.textContent='Камер асааж байна…';
-  try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});v.srcObject=stream;await v.play();LK.cam={stream,run:true};M.textContent='Баркодыг хүрээнд барина уу';
+  try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;await v.play();LK.cam={stream,run:true};
+    try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+    M.textContent='Баркодыг хүрээнд барина уу';
     const hit=c=>{if(!LK.cam||!LK.cam.run)return;LK.cam.run=false;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}lkCamClose();lkGo(c)};
     if('BarcodeDetector' in window){let fm=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'];try{const ok=await BarcodeDetector.getSupportedFormats();fm=fm.filter(f=>ok.includes(f))}catch(e){}
       const bd=new BarcodeDetector({formats:fm});const loop=async()=>{if(!LK.cam||!LK.cam.run)return;try{const r=await bd.detect(v);if(r&&r[0]&&r[0].rawValue)return hit(r[0].rawValue)}catch(e){}setTimeout(loop,120)};loop()}
-    else{if(!window.ZXing)await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39]);
-      const rd=new ZXing.BrowserMultiFormatReader(H);LK.cam.zx=rd;rd.decodeFromVideoElementContinuously(v,(res)=>{if(res&&res.getText)hit(res.getText())})}}
-  catch(e){M.textContent='Камер нээгдсэнгүй: '+(e.name==='NotAllowedError'?'зөвшөөрөл өгөөгүй (браузерын тохиргооноос камер зөвшөөрнө үү)':(e.message||e))}}
+    else{/* 24.68: iPhone/Safari — zxing-wasm (zxing-cpp), бүтэн кадрыг уншина */
+      if(!window.ZXingWASM){await loadScript('https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/iife/reader/index.js');ZXingWASM.setZXingModuleOverrides({locateFile:p=>'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/reader/'+p})}
+      const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+      const loop=async()=>{if(!LK.cam||!LK.cam.run)return;
+        try{if(v.videoWidth&&v.readyState>=2){const k=Math.min(1,1280/v.videoWidth);cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);const r=await ZXingWASM.readBarcodes(d,{formats:['EAN13','EAN8','UPCA','UPCE','Code128','Code39'],tryHarder:true,maxNumberOfSymbols:1});if(r&&r.length&&r[0].text)return hit(r[0].text)}}catch(e){}
+        setTimeout(loop,80)};loop()}
+  }catch(e){M.textContent='Камер нээгдсэнгүй: '+(e.name==='NotAllowedError'?'зөвшөөрөл өгөөгүй (браузерын тохиргооноос камер зөвшөөрнө үү)':(e.message||e))}}
 function lkCamClose(){const c=LK.cam;LK.cam=null;try{c&&c.zx&&c.zx.reset()}catch(e){}try{c&&c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(e){}$('lkVid').srcObject=null;$('lkCamBox').classList.add('hide')}
 
 /* ==== 🎁 Багц / бэлэг (24.28) ====
