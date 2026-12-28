@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.77">
+<meta name="vivi-ver" content="24.78">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2082,14 +2082,21 @@ function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true
   if(A===B&&!(POS0&&A<POS0)){SUMM=null;let syn=false,lastC=null;const LQ=RANGE_LOADED;
     // 24.70: кэш/дутуу хэсэгчилсэн snapshot-ыг (fromCache) нийт дүн болгож харуулахгүй — сервер бүрэн илгээтэл хүлээнэ
     const useS=(s,warn)=>{allSales=s.docs.map(d=>d.data());if(warn){$('live').textContent='⚠ сервертэй холбогдоогүй — дүн бүрэн биш байж магадгүй';$('live').className=''}else ok();drawSoon();done()};
+    // 24.78: бүрэн эсэхийг серверээс нэг удаа татаж баталгаажуулна (компьютерт олон таб нээлттэй үед snapshot «fromCache»-ээс гардаггүй — 24.70-ийн ⚠ худал гардаг байсан)
+    const Q=db.collection('pos_sales').where('date','>=',A).where('date','<=',B);
     setTimeout(()=>{if(!syn&&lastC&&RANGE_LOADED===LQ)useS(lastC,1)},20000);
-    unsub.push(db.collection('pos_sales').where('date','>=',A).where('date','<=',B).onSnapshot({includeMetadataChanges:true},s=>{
-      if(s.metadata.fromCache){if(!syn){lastC=s;if(navigator.onLine===false)useS(s,1);else{$('live').textContent='⏳ серверээс ачаалж байна…';$('live').className=''}return}useS(s,1);return}
-      syn=true;useS(s,0)},err))}
+    let srv=null,srvAt=0;   // серверээс ирсэн бүрэн жагсаалт: дараа нь ирэх кэш snapshot үүнээс дутуу бол (10 сек дотор) авахгүй
+    Q.get({source:'server'}).then(s=>{if(RANGE_LOADED!==LQ||syn)return;syn=true;srv=new Set(s.docs.map(d=>d.id));srvAt=Date.now();useS(s,0)}).catch(e=>console.warn('pos_sales server',e&&e.code));
+    unsub.push(Q.onSnapshot({includeMetadataChanges:true},s=>{
+      if(!s.metadata.fromCache){syn=true;srv=null;useS(s,0);return}
+      if(syn){if(srv&&Date.now()-srvAt<10000){const have=new Set(s.docs.map(d=>d.id));for(const id of srv)if(!have.has(id))return}useS(s,0);return}
+      lastC=s;if(navigator.onLine===false)useS(s,1);else{$('live').textContent='⏳ серверээс ачаалж байна…';$('live').className=''}},err))}
   else{const td=iso(new Date()).replace(/-/g,'/'),yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})();
     const my=SUMM={A,B,P:B<td?B:yd,pd:[],raw:[],live:[],rawAll:null,fb:[],cache:null,ready:false};allSales=[];
     const ok2=()=>{if(SUMM!==my)return;ok();$('live').textContent='шууд · '+new Date().toTimeString().slice(0,5)+' · нэгтгэл';sumApply();drawSoon()};
-    if(td>=A&&td<=B)unsub.push(db.collection('pos_sales').where('date','==',td).onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache&&!my.liveOk&&navigator.onLine!==false)return;my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()},err));else my.liveOk=true;
+    if(td>=A&&td<=B){const QT=db.collection('pos_sales').where('date','==',td),take=s=>{if(SUMM!==my)return;my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()};
+      QT.get({source:'server'}).then(s=>{if(!my.liveOk){my.srv=new Set(s.docs.map(d=>d.id));my.srvAt=Date.now();take(s)}}).catch(()=>{});setTimeout(()=>{if(!my.liveOk&&my.lastC)take(my.lastC)},20000);
+      unsub.push(QT.onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache&&!my.liveOk&&navigator.onLine!==false){my.lastC=s;return}if(s.metadata.fromCache&&my.srv&&Date.now()-my.srvAt<10000){const h=new Set(s.docs.map(d=>d.id));for(const id of my.srv)if(!h.has(id))return}take(s)},err))}else my.liveOk=true;
     const ck='Хугацаа '+A+' – '+B;CRUMB.set(ck);sumLoad(my).then(()=>sumHist(my)).then(()=>{CRUMB.done(ck);my.ready=true;ok2();done()}).catch(e=>{CRUMB.done(ck);err(e)})}
   // кассчны үйлдлийн лог (өдөрт ~600 бичлэг) — зөвхөн «Хяналт: кассчны үйлдэл» нээхэд татна
   if(AUDQ){AUDQ.un();AUDQ=null}allAudit=[];AUDK=[t1,t2];setTimeout(audWatch,0);
