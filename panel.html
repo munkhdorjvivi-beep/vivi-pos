@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.68">
+<meta name="vivi-ver" content="24.69">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -4324,7 +4324,10 @@ function lkGo(v){v=String(v||'').trim();if(!v)return;$('lkQ').value='';if(!PCAT|
   if(!hits.length){$('lkR').innerHTML='<div class="lkBox">«'+esc(v)+'» олдсонгүй.</div>';return}
   if(hits.length===1)return lkShow(PCAT[LK.G.get(hits[0])[0]][0]);
   $('lkR').innerHTML='<div class="lkBox"><b>'+hits.length+' загвар+өнгө</b>'+hits.map(mc=>{const r=PCAT[LK.G.get(mc)[0]];return '<button class="lkRow" data-lk="'+esc(r[0])+'"><span>'+esc(r[2].replace(/\s+\S+$/,''))+'</span><span>'+LK.G.get(mc).length+' хэмжээ</span></button>'}).join('')+'</div>'}
-async function lkShow(code){const x=itRow(code);if(!x)return lkMiss(code);LK.cur=code;const st=$('lkSt').value||lkSt();lkIndex();
+// 24.69: скан бүрт каталогийн хувилбар шалгана (өөрчлөгдсөн бол дахин татна) + дутуу үнийн жагсаалтыг дахин татна
+async function lkFreshCat(){try{const m=await db.collection('pos_catalog').doc('meta').get();const v=m.exists?(m.data().version||''):'';if(!PCAT||(v&&v!==LK.catv)){LK.catv=v;PCAT=null;await loadPCat()}}catch(e){}
+  try{for(const p of PLISTS){if(spLive(p)&&!p.prices)p.prices=await spPrices(p.id,p.at)}}catch(e){}}
+async function lkShow(code){await lkFreshCat();const x=itRow(code);if(!x)return lkMiss(code);LK.cur=code;const st=$('lkSt').value||lkSt();lkIndex();
   const pc=PCATi.get(code),row=pc!=null?PCAT[pc]:[code,x.bc,x.name,x.base,x.price,x.sup,x.grp,x.model,x.size],K=lkKey(row);
   const sp=(()=>{try{return spFor(x,st)}catch(e){return null}})(),cas=sp?sp.v:Math.round(+x.price||+x.base||0),F=promoFinal(x,cas),perm=(()=>{try{return spPerm(x,st)}catch(e){return null}})();
   // урамшууллын дуусах огноо → дараа нь
