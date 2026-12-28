@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.74">
+<meta name="vivi-ver" content="24.75">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3723,7 +3723,7 @@ async function wMstStat(){const e=$('wMstS');if(!e)return;
   try{const [M,s]=await Promise.all([wMstMeta(),db.collection('pos_web').doc('msync').get().catch(()=>null)]),L=wMstList(M);
     if(!L.length){e.innerHTML='Мастер оруулаагүй.';return}const y=s&&s.exists?s.data():null,same=y&&y.mv===L.map(m=>m.v).join(',');
     e.innerHTML='<b>Мастерууд ('+L.length+'):</b><br>'+L.map(m=>nfx(m.n||0)+' баркод · '+esc(lt(m.at))+' · '+esc(m.by||'')+' · '+esc(String(m.name||'').slice(0,80))+(isBoss()?' <a href="#" data-mstd="'+esc(m.v)+'" style="color:var(--red)">устгах</a>':'')).join('<br>')+
-      (same?'<br>Сервер сүүлд тохируулсан: '+esc(lt(y.at))+' · POS-той тохирсон '+nfx(y.hit||0)+' · шинээр нэмсэн '+nfx(y.add||0):'<br>Сервер дараагийн цаг тутмын нийтлэлээр тохируулна.');
+      (same?'<br>Сервер сүүлд тохируулсан: '+esc(lt(y.at))+' · POS-той тохирсон '+nfx(y.hit||0)+' · шинээр нэмсэн '+nfx(y.add||0)+(y.addM?' (үүнээс загвараар, мастерт ганц өнгөтэй: '+nfx(y.addM)+')':''):'<br>Сервер дараагийн цаг тутмын нийтлэлээр тохируулна.');
     e.querySelectorAll('[data-mstd]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const M2=await wMstMeta(),L2=wMstList(M2),x=L2.find(m=>m.v===a.dataset.mstd);if(!x)return wMstStat();
       if(!confirm('«'+(x.name||x.v)+'» мастерыг устгах уу? (Аль хэдийн POS-д тохирсон баркод хэвээр үлдэнэ)'))return;
       await db.collection('pos_lppmaster').doc('meta').set({list:L2.filter(m=>m.v!==x.v),brands:MST_B,at:new Date().toISOString()});
