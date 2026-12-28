@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.69">
+<meta name="vivi-ver" content="24.70">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2071,11 +2071,17 @@ function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true
   const A=a.replace(/-/g,'/'),B=b.replace(/-/g,'/'),t1=new Date(a+'T00:00:00').toISOString(),t2=new Date(b+'T23:59:59.999').toISOString();
   const err=e=>{done();$('live').textContent='алдаа: '+(e.code||e);$('live').className=''};
   const ok=()=>{$('live').textContent='шууд · '+new Date().toTimeString().slice(0,5);$('live').className='on'};
-  if(A===B&&!(POS0&&A<POS0)){SUMM=null;unsub.push(db.collection('pos_sales').where('date','>=',A).where('date','<=',B).onSnapshot(s=>{allSales=s.docs.map(d=>d.data());ok();drawSoon();done()},err))}
+  if(A===B&&!(POS0&&A<POS0)){SUMM=null;let syn=false,lastC=null;const LQ=RANGE_LOADED;
+    // 24.70: кэш/дутуу хэсэгчилсэн snapshot-ыг (fromCache) нийт дүн болгож харуулахгүй — сервер бүрэн илгээтэл хүлээнэ
+    const useS=(s,warn)=>{allSales=s.docs.map(d=>d.data());if(warn){$('live').textContent='⚠ сервертэй холбогдоогүй — дүн бүрэн биш байж магадгүй';$('live').className=''}else ok();drawSoon();done()};
+    setTimeout(()=>{if(!syn&&lastC&&RANGE_LOADED===LQ)useS(lastC,1)},20000);
+    unsub.push(db.collection('pos_sales').where('date','>=',A).where('date','<=',B).onSnapshot({includeMetadataChanges:true},s=>{
+      if(s.metadata.fromCache){if(!syn){lastC=s;if(navigator.onLine===false)useS(s,1);else{$('live').textContent='⏳ серверээс ачаалж байна…';$('live').className=''}return}useS(s,1);return}
+      syn=true;useS(s,0)},err))}
   else{const td=iso(new Date()).replace(/-/g,'/'),yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})();
     const my=SUMM={A,B,P:B<td?B:yd,pd:[],raw:[],live:[],rawAll:null,fb:[],cache:null,ready:false};allSales=[];
     const ok2=()=>{if(SUMM!==my)return;ok();$('live').textContent='шууд · '+new Date().toTimeString().slice(0,5)+' · нэгтгэл';sumApply();drawSoon()};
-    if(td>=A&&td<=B)unsub.push(db.collection('pos_sales').where('date','==',td).onSnapshot(s=>{my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()},err));else my.liveOk=true;
+    if(td>=A&&td<=B)unsub.push(db.collection('pos_sales').where('date','==',td).onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache&&!my.liveOk&&navigator.onLine!==false)return;my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()},err));else my.liveOk=true;
     const ck='Хугацаа '+A+' – '+B;CRUMB.set(ck);sumLoad(my).then(()=>sumHist(my)).then(()=>{CRUMB.done(ck);my.ready=true;ok2();done()}).catch(e=>{CRUMB.done(ck);err(e)})}
   // кассчны үйлдлийн лог (өдөрт ~600 бичлэг) — зөвхөн «Хяналт: кассчны үйлдэл» нээхэд татна
   if(AUDQ){AUDQ.un();AUDQ=null}allAudit=[];AUDK=[t1,t2];setTimeout(audWatch,0);
