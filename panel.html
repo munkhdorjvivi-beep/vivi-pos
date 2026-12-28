@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.70">
+<meta name="vivi-ver" content="24.72">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -957,7 +957,10 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div class="card"><h2>📁 Хавтаснаас зураг оруулах (нэг удаа)</h2><div class="small">Таны скриптийн <b>images</b> хавтсыг (images/SINSAY/12 277GW-33X/1.jpg …) сонгоно. Хавтасны нэрийн сүүлийн үг = загвар-өнгө. Илгээхийн өмнө юу тохирсныг харуулна.</div>
       <label class="btn pri" style="cursor:pointer;margin-top:8px">📁 Хавтас сонгох<input type="file" id="wFold" webkitdirectory multiple hidden></label><div id="wFoldR" style="margin-top:6px"></div></div>
     <div class="card"><h2>🎨 Тирийн Excel-ээс өнгөний код (LPP SKU)</h2><div class="small">LPP-ийн сайтаас зураг зөвхөн <b>загвар-өнгө</b> (жиш: 2641B-MLC) кодоор олддог. Кассын нэрэнд өнгөний код ихэвчлэн алга тул тирийн Excel-ийг (EAN + «Загвар»/SKU, эсвэл загвар + өнгөний код баганатай) оруулна — олон файл зэрэг болно. Багануудыг гарчгаар нь өөрөө олно. Дараа нь «▶ Одоо ажиллуулах».</div>
-      <label class="btn pri" style="cursor:pointer;margin-top:8px">📄 Excel сонгох<input type="file" id="wSku" accept=".xlsx,.xls,.csv" multiple hidden></label><div id="wSkuR" style="margin-top:6px"></div><div id="wSkuL" class="small" style="margin-top:8px"></div></div></div>
+      <label class="btn pri" style="cursor:pointer;margin-top:8px">📄 Excel сонгох<input type="file" id="wSku" accept=".xlsx,.xls,.csv" multiple hidden></label><div id="wSkuR" style="margin-top:6px"></div>
+      <div style="border-top:1px solid var(--line,#e5e5e5);margin-top:10px;padding-top:10px"><b>📚 LPP мастер (Казахстан)</b><div class="small">Бүх LPP баркод → загвар-өнгө бүхий том файлыг <b>нэг удаа</b> (компьютерээс) оруулна. POS-д байгааг шууд хадгална, үлдсэнийг мастерт хадгалж — дараа тирээр шинэ бараа POS-д орж ирэхэд сервер цаг тутам <b>автоматаар</b> тохируулна. Олон мастер байж болно (жиш: Казахстан, Польш) — оруулахдаа «нэмэх» эсвэл аль нэгийг «солих»-ыг сонгоно.</div>
+      <label class="btn" style="cursor:pointer;margin-top:6px">📚 Мастер Excel сонгох<input type="file" id="wMst" accept=".xlsx,.xls,.csv" hidden></label><div id="wMstR" style="margin-top:6px"></div><div id="wMstS" class="small" style="margin-top:6px"></div></div>
+      <div id="wSkuL" class="small" style="margin-top:8px"></div></div></div>
   
 <div data-wsub="set" hidden><div class="card"><h2>🌐 Сайт руу нийтлэх</h2><div class="small" style="margin-bottom:8px">Сервер цаг тутам (20 минутад) автоматаар нийтэлнэ — үлдэгдэл, үнэ, урамшуулал, хүргэлтийн бүс. Тохиргоо, барааны засварыг шууд гаргах бол «Одоо нийтлэх».</div><div id="wPubS"></div><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn pri" id="wPub">Одоо нийтлэх</button><span id="wPubM" class="small"></span></div></div><div class="card"><h2>⚙ Вэб дэлгүүрийн тохиргоо</h2><div id="wSet"><div class="small">Ачаалж байна…</div></div><div class="small" style="margin-top:10px">Хүргэлтийн бүс, үнэ — «Касс, ажилтан → Хүргэлтийн төлбөр»-өөс (нэг газар).</div></div></div>
 </section>
@@ -3384,7 +3387,7 @@ function wBan(nw){const b=$('webBan');if(!b)return;if(!WOPEN.length){b.classList
 function wDeep(){const id=WDEEP;const o=WORDS.find(x=>x.id===id)||WOPEN.find(x=>x.id===id);if(o){WDEEP='';wOrdOpen(id);return}
   db.collection('web_orders').doc(id).get().then(d=>{if(!d.exists||WDEEP!==id)return;WDEEP='';const x=d.data();WORDS=WORDS.filter(y=>y.id!==x.id).concat([x]);wOrdOpen(id)}).catch(()=>{})}
 function wbSub(k){document.querySelectorAll('section[data-panel="web"] [data-wsub]').forEach(c=>c.hidden=c.dataset.wsub!==k);try{localStorage.setItem('vivipanel_sub_web',k)}catch(e){}subMark('web',k);
-  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno'){wImgNoShow();wSkuList()}if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
+  if(k==='items'&&(!WBUILT||!WIMG))wBuildShow();if(k==='imgno'){wImgNoShow();wSkuList();wMstStat()}if(k==='ord')wOrdDraw();if(k==='hist')wHistDraw()}
 
 /* ---------- каталог (самбарт харах — сервертэй ижил цөм, ижил өгөгдөл) ---------- */
 async function wBuild(){const R=await WIN.inputs(db);const B=WCORE.build(R.I);B.items=R.I.items;B.imgs=R.I.imgs||{};B.stockAsOf=R.stockAsOf;return B}
@@ -3654,6 +3657,50 @@ async function wSkuSave(){const W=WSKU;if(!W)return;$('wSkuGo').disabled=true;co
 async function wSkuList(){const e=$('wSkuL');if(!e)return;try{const s=await db.collection('pos_lppsku').get();const D=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   e.innerHTML=D.length?'<b>Оруулсан:</b> '+nfx(D.reduce((a,x)=>a+(+x.n||0),0))+' баркод<br>'+D.map(x=>esc(lt(x.at))+' · '+esc(x.by||'')+' · '+nfx(x.n||0)+' · '+esc((x.name||'').slice(0,80))+(isBoss()?' <a href="#" data-skud="'+x.id+'" style="color:var(--red)">устгах</a>':'')).join('<br>'):'Одоогоор оруулаагүй.';
   e.querySelectorAll('[data-skud]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();if(!confirm('Энэ оруулалтыг устгах уу?'))return;await db.collection('pos_lppsku').doc(a.dataset.skud).delete();WBUILT=null;wSkuList()})}catch(er){e.textContent=''}}
+/* ---------- 📚 24.71/24.72: LPP мастер(ууд) → pos_lppmaster; олон мастер (Казахстан, Польш…). meta.list=[{v,at,by,name,n,chunks}] — шинэ нь давхцсан баркодыг дарна.
+   POS-д байгааг шууд pos_lppsku-д; шинээр орж ирэхийг сервер (webPub, цаг тутам) тохируулна ---------- */
+let WMST=null;const MST_B=['SINSAY','RESERVED','MOHITO','CROPP','HOUSE'];
+const wMstList=x=>!x?[]:Array.isArray(x.list)?x.list:(x.v?[{v:x.v,at:x.at,by:x.by,name:x.name,n:x.n,chunks:x.chunks||[]}]:[]);
+async function wMstMeta(){const m=await db.collection('pos_lppmaster').doc('meta').get();return m.exists?m.data():null}
+async function wMstPick(f){const e=$('wMstR');e.innerHTML='<span class="small">Уншиж байна… (том файл 15–30 сек, хуудсыг хаахгүй)</span>';WMST=null;
+  try{const r=await wSkuParse(f),nF=Object.keys(r.m).length;
+    if(!nF){e.innerHTML='<span class="hot">Баркод + загвар-өнгө (эсвэл загвар + өнгөний код) багана олдсонгүй</span>';return}
+    const {keep,inPos,old,catOk}=await wSkuFilter({m:r.m,b:r.b,z:r.z,h:r.h||{},u:r.u||{}});
+    if(!catOk){e.innerHTML='<span class="hot">POS каталог ачаалагдсангүй — хуудсыг дахин ачаалаад оролдоно уу.</span>';return}
+    const n=Object.keys(keep.m).length,L=wMstList(await wMstMeta().catch(()=>null));WMST={r,keep,name:f.name,nF};
+    e.innerHTML='<div>Файлд <b>'+nfx(nF)+'</b> баркод · POS-д <b>'+nfx(inPos)+'</b> → одоо <b>'+nfx(n)+'</b> хадгална'+(old?' (өмнө нь хадгалсан '+nfx(old)+' алгасна)':'')+'. Үлдсэн <b>'+nfx(nF-inPos)+'</b> баркод мастерт хадгалагдаж, POS-д орж ирэхэд автоматаар тохирно.</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn pri" data-mst="add">➕ Шинэ мастер болгож нэмэх</button>'+
+      L.map(m=>'<button class="btn" data-mst="'+esc(m.v)+'">♻ «'+esc(String(m.name||m.v).slice(0,40))+'»-ыг солих</button>').join('')+'</div>'+
+      (L.length?'<div class="small">Өөр улс/өөр мастер бол «нэмэх», ижил мастерын шинэ хувилбар бол «солих».</div>':'');
+    e.querySelectorAll('[data-mst]').forEach(b=>b.onclick=()=>wMstSave(b.dataset.mst==='add'?'':b.dataset.mst))}
+  catch(er){e.innerHTML='<span class="hot">Алдаа: '+esc(er.message||er)+'</span>'}}
+async function wMstSave(repV){const W=WMST;if(!W)return;const e=$('wMstR');e.querySelectorAll('[data-mst]').forEach(b=>b.disabled=true);
+  try{const by=auth.currentUser.email||'',at=new Date().toISOString(),v='v'+Date.now().toString(36),ents=Object.entries(W.r.m),parts=[];let cur={},sz=2;
+    // нэг баримт ≤ ~700 KB (Firestore 1 MB хязгаар): «загвар-өнгө|хэмжээ|брэндийн дугаар»
+    for(const [k,mc] of ents){const z=String(W.r.z[k]||'').replace(/\|/g,'/'),bi=MST_B.indexOf(W.r.b[mc]||''),t=mc+((z||bi>=0)?'|'+z:'')+(bi>=0?'|'+bi:'');cur[k]=t;sz+=k.length+t.length+6;if(sz>700000){parts.push(cur);cur={};sz=2}}
+    if(Object.keys(cur).length)parts.push(cur);
+    const col=db.collection('pos_lppmaster'),ids=[];
+    for(let i=0;i<parts.length;i++){const id=v+'_'+String(i).padStart(3,'0');e.innerHTML='<span class="small">Мастер хадгалж байна… '+(i+1)+'/'+parts.length+'</span>';await col.doc(id).set({d:JSON.stringify(parts[i]),n:Object.keys(parts[i]).length});ids.push(id)}
+    const M=await wMstMeta(),L=wMstList(M),ent={v,at,by,name:W.name.slice(0,200),n:ents.length,chunks:ids},oldE=repV?L.find(m=>m.v===repV):null;
+    const L2=repV&&oldE?L.map(m=>m.v===repV?ent:m):L.concat([ent]);
+    await col.doc('meta').set({list:L2,brands:MST_B,at});
+    if(oldE)for(const id of oldE.chunks||[])await col.doc(id).delete().catch(()=>{});
+    let k=0;if(wKeys(W.keep).length){await wSkuWrite({...W.keep,names:'LPP мастер: '+W.name,src:'master'});k=Object.keys(W.keep.m).length}
+    await auditCfg('web_lppmaster',{n:ents.length,pos:k,file:W.name,replaced:oldE?(oldE.name||oldE.v):''}).catch(()=>{});WMST=null;
+    e.innerHTML='<span class="chip">✓ Мастер '+(oldE?'солилоо':'нэмлээ')+': '+nfx(ents.length)+' баркод · POS-д '+nfx(k)+' шууд тохирлоо. Дараа ирэх барааг сервер цаг тутам автоматаар тохируулна. Зураг хайлгах бол «▶ Одоо ажиллуулах».</span>';wMstStat();wSkuList();try{wPubSoon()}catch(_){}}
+  catch(er){e.querySelectorAll('[data-mst]').forEach(b=>b.disabled=false);e.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
+async function wMstStat(){const e=$('wMstS');if(!e)return;
+  try{const [M,s]=await Promise.all([wMstMeta(),db.collection('pos_web').doc('msync').get().catch(()=>null)]),L=wMstList(M);
+    if(!L.length){e.innerHTML='Мастер оруулаагүй.';return}const y=s&&s.exists?s.data():null,same=y&&y.mv===L.map(m=>m.v).join(',');
+    e.innerHTML='<b>Мастерууд ('+L.length+'):</b><br>'+L.map(m=>nfx(m.n||0)+' баркод · '+esc(lt(m.at))+' · '+esc(m.by||'')+' · '+esc(String(m.name||'').slice(0,80))+(isBoss()?' <a href="#" data-mstd="'+esc(m.v)+'" style="color:var(--red)">устгах</a>':'')).join('<br>')+
+      (same?'<br>Сервер сүүлд тохируулсан: '+esc(lt(y.at))+' · POS-той тохирсон '+nfx(y.hit||0)+' · шинээр нэмсэн '+nfx(y.add||0):'<br>Сервер дараагийн цаг тутмын нийтлэлээр тохируулна.');
+    e.querySelectorAll('[data-mstd]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const M2=await wMstMeta(),L2=wMstList(M2),x=L2.find(m=>m.v===a.dataset.mstd);if(!x)return wMstStat();
+      if(!confirm('«'+(x.name||x.v)+'» мастерыг устгах уу? (Аль хэдийн POS-д тохирсон баркод хэвээр үлдэнэ)'))return;
+      await db.collection('pos_lppmaster').doc('meta').set({list:L2.filter(m=>m.v!==x.v),brands:MST_B,at:new Date().toISOString()});
+      for(const id of x.chunks||[])await db.collection('pos_lppmaster').doc(id).delete().catch(()=>{});
+      await auditCfg('web_lppmaster_del',{n:x.n||0,file:x.name||''}).catch(()=>{});wMstStat()})}
+  catch(er){e.textContent=''}}
+$('wMst').onchange=e=>{const f=(e.target.files||[])[0];e.target.value='';if(f)wMstPick(f)};
 /* ---------- товчлуурууд ---------- */
 $('wPub').onclick=wPubReq;
 $('wSku').onchange=e=>{const f=[...(e.target.files||[])];e.target.value='';if(f.length)wSkuPick(f)};
