@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.76">
+<meta name="vivi-ver" content="24.77">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3322,6 +3322,11 @@ async function chunksOf(db, col){
   return {meta, rows};
 }
 
+// 24.77: pos_web/seen хэсэгчилсэн (Firestore 1 MB хязгаар): seen {d, n} + seen_1…seen_{n-1}
+async function seenLoad(db, s){ if (!s || !s.exists) return null; const x = s.data() || {}; let o = {}; try { o = JSON.parse(x.d || '{}'); } catch (e) { o = {}; }
+  const n = +x.n || 1; if (n > 1){ const P = await Promise.all(Array.from({length: n - 1}, (_, i) => db.collection('pos_web').doc('seen_' + (i + 1)).get()));
+    P.forEach(d => { if (d.exists){ try { Object.assign(o, JSON.parse(d.data().d || '{}')); } catch (e) {} } }); }
+  return o; }
 async function inputs(db){
   const today = ubDate();
   const [cat, itx, sv, pr, pl, plo, st, ws, seen, wi] = await Promise.all([
@@ -3356,7 +3361,7 @@ async function inputs(db){
   const set = Object.assign(core.defSet(), ws.exists ? ws.data() : {});
   const stock = core.stockMap(sv.meta.stores, sv.rows, set.locs);
   if (!stock) throw new Error('Сонгосон байршлын үлдэгдэл алга: ' + (set.locs || []).join(','));
-  let seenObj = null; if (seen.exists){ try { seenObj = JSON.parse(seen.data().d || '{}'); } catch (e) { seenObj = {}; } }
+  const seenObj = await seenLoad(db, seen);
   const items = {}; wi.docs.forEach(d => items[d.id] = d.data());
   const cfg = st.exists && Array.isArray(st.data().list) ? st.data().list[0] || {} : {};
   return {I: {rows: [...rows.values()], master, lppsku, lppbrand, lppsize, lppHu, lppSub, imgs, stock, promos: pr.exists && Array.isArray(pr.data().list) ? pr.data().list : [], plists, set, items, seen: seenObj, today}, cfg, stockAsOf: sv.meta.version || ''};
