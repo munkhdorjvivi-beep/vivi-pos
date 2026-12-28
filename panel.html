@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.72">
+<meta name="vivi-ver" content="24.73">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -3640,8 +3640,11 @@ async function wSkuFilter(all){const nF=Object.keys(all.m).length,keep={m:{},b:{
     for(const [k,v] of Object.entries(all.h||{})){if(cw.has(k)&&M.h[k]!==v)keep.h[k]=v}
     for(const [k,v] of Object.entries(all.u||{})){if(cw.has(k)&&M.u[k]!==v)keep.u[k]=v}}
   return {nF,keep,inPos,old,catOk}}
-async function wSkuWrite(W){const by=auth.currentUser.email||'',at=new Date().toISOString(),KS=wKeys(W),CH=20000;
-  for(let i=0;i<KS.length;i+=CH){const ks=KS.slice(i,i+CH),part={},hp={},up={};ks.forEach(k=>{if(W.m[k]!=null)part[k]=W.m[k];if(W.h&&W.h[k]!=null)hp[k]=W.h[k];if(W.u&&W.u[k]!=null)up[k]=W.u[k]});
+// 24.73: баримтыг хэмжээгээр хуваана (≤ ~600 KB) — 20 000 баркод + хэмжээ нэг баримтад 1 MB-аас хэтэрч «invalid-argument» болдог байсан
+function wSkuGroups(W,KS){const G=[];let g=[],sz=0;const L=(o,k)=>o&&o[k]!=null?String(k).length+String(o[k]).length*1.1+8:0;
+  for(const k of KS){const t=L(W.m,k)+L(W.z,k)+L(W.h,k)+L(W.u,k)+(W.m&&W.b&&W.b[W.m[k]]?20:0);if(g.length&&sz+t>600000){G.push(g);g=[];sz=0}g.push(k);sz+=t}if(g.length)G.push(g);return G}
+async function wSkuWrite(W){const by=auth.currentUser.email||'',at=new Date().toISOString(),KS=wKeys(W),GR=wSkuGroups(W,KS);
+  for(const ks of GR){const part={},hp={},up={};ks.forEach(k=>{if(W.m[k]!=null)part[k]=W.m[k];if(W.h&&W.h[k]!=null)hp[k]=W.h[k];if(W.u&&W.u[k]!=null)up[k]=W.u[k]});
     const sk=new Set(Object.values(part)),b=Object.fromEntries(Object.entries(W.b).filter(([k])=>sk.has(k)));
     const z=Object.fromEntries(Object.keys(part).filter(k=>W.z[k]).map(k=>[k,W.z[k]]));await db.collection('pos_lppsku').add({name:W.names.slice(0,300),at,by,n:Object.keys(part).length,d:JSON.stringify(part),b:JSON.stringify(b),z:JSON.stringify(z),h:JSON.stringify(hp),u:JSON.stringify(up),src:W.src||'sku'})}
   SLSKU=null;WBUILT=null;WIMG=null;return KS.length}
@@ -3653,7 +3656,7 @@ async function wSkuSave(){const W=WSKU;if(!W)return;$('wSkuGo').disabled=true;co
   try{await wSkuWrite(W);
     await auditCfg('web_lppsku',{n:E.length,files:W.names}).catch(()=>{});WSKU=null;
     $('wSkuR').innerHTML='<span class="chip">✓ '+nfx(E.length)+' баркод хадгаллаа. Одоо дээрх «▶ Одоо ажиллуулах»-ыг дарвал сервер эдгээрийн зургийг хайна.</span>';wSkuList();wPubSoon()}
-  catch(er){$('wSkuR').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
+  catch(er){$('wSkuR').innerHTML='<span class="hot">Алдаа: '+esc((er.code?er.code+' — ':'')+(er.message||er))+'</span>'}}
 async function wSkuList(){const e=$('wSkuL');if(!e)return;try{const s=await db.collection('pos_lppsku').get();const D=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   e.innerHTML=D.length?'<b>Оруулсан:</b> '+nfx(D.reduce((a,x)=>a+(+x.n||0),0))+' баркод<br>'+D.map(x=>esc(lt(x.at))+' · '+esc(x.by||'')+' · '+nfx(x.n||0)+' · '+esc((x.name||'').slice(0,80))+(isBoss()?' <a href="#" data-skud="'+x.id+'" style="color:var(--red)">устгах</a>':'')).join('<br>'):'Одоогоор оруулаагүй.';
   e.querySelectorAll('[data-skud]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();if(!confirm('Энэ оруулалтыг устгах уу?'))return;await db.collection('pos_lppsku').doc(a.dataset.skud).delete();WBUILT=null;wSkuList()})}catch(er){e.textContent=''}}
@@ -3677,7 +3680,7 @@ async function wMstPick(f){const e=$('wMstR');e.innerHTML='<span class="small">�
 async function wMstSave(repV){const W=WMST;if(!W)return;const e=$('wMstR');e.querySelectorAll('[data-mst]').forEach(b=>b.disabled=true);
   try{const by=auth.currentUser.email||'',at=new Date().toISOString(),v='v'+Date.now().toString(36),ents=Object.entries(W.r.m),parts=[];let cur={},sz=2;
     // нэг баримт ≤ ~700 KB (Firestore 1 MB хязгаар): «загвар-өнгө|хэмжээ|брэндийн дугаар»
-    for(const [k,mc] of ents){const z=String(W.r.z[k]||'').replace(/\|/g,'/'),bi=MST_B.indexOf(W.r.b[mc]||''),t=mc+((z||bi>=0)?'|'+z:'')+(bi>=0?'|'+bi:'');cur[k]=t;sz+=k.length+t.length+6;if(sz>700000){parts.push(cur);cur={};sz=2}}
+    for(const [k,mc] of ents){const z=String(W.r.z[k]||'').replace(/\|/g,'/'),bi=MST_B.indexOf(W.r.b[mc]||''),t=mc+((z||bi>=0)?'|'+z:'')+(bi>=0?'|'+bi:'');cur[k]=t;sz+=k.length+t.length+6;if(sz>600000){parts.push(cur);cur={};sz=2}}
     if(Object.keys(cur).length)parts.push(cur);
     const col=db.collection('pos_lppmaster'),ids=[];
     for(let i=0;i<parts.length;i++){const id=v+'_'+String(i).padStart(3,'0');e.innerHTML='<span class="small">Мастер хадгалж байна… '+(i+1)+'/'+parts.length+'</span>';await col.doc(id).set({d:JSON.stringify(parts[i]),n:Object.keys(parts[i]).length});ids.push(id)}
@@ -3688,7 +3691,7 @@ async function wMstSave(repV){const W=WMST;if(!W)return;const e=$('wMstR');e.que
     let k=0;if(wKeys(W.keep).length){await wSkuWrite({...W.keep,names:'LPP мастер: '+W.name,src:'master'});k=Object.keys(W.keep.m).length}
     await auditCfg('web_lppmaster',{n:ents.length,pos:k,file:W.name,replaced:oldE?(oldE.name||oldE.v):''}).catch(()=>{});WMST=null;
     e.innerHTML='<span class="chip">✓ Мастер '+(oldE?'солилоо':'нэмлээ')+': '+nfx(ents.length)+' баркод · POS-д '+nfx(k)+' шууд тохирлоо. Дараа ирэх барааг сервер цаг тутам автоматаар тохируулна. Зураг хайлгах бол «▶ Одоо ажиллуулах».</span>';wMstStat();wSkuList();try{wPubSoon()}catch(_){}}
-  catch(er){e.querySelectorAll('[data-mst]').forEach(b=>b.disabled=false);e.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}}
+  catch(er){e.querySelectorAll('[data-mst]').forEach(b=>b.disabled=false);e.innerHTML='<span class="hot">Алдаа: '+esc((er.code?er.code+' — ':'')+(er.message||er))+'</span>';wMstStat()}}
 async function wMstStat(){const e=$('wMstS');if(!e)return;
   try{const [M,s]=await Promise.all([wMstMeta(),db.collection('pos_web').doc('msync').get().catch(()=>null)]),L=wMstList(M);
     if(!L.length){e.innerHTML='Мастер оруулаагүй.';return}const y=s&&s.exists?s.data():null,same=y&&y.mv===L.map(m=>m.v).join(',');
