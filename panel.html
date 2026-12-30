@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="24.78">
+<meta name="vivi-ver" content="24.80">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2225,9 +2225,12 @@ async function sumRawLoad(){const my=SUMM;if(!my||my.rawAll)return;
 // буцаалтын маягт: нэгтгэл дэх буцаалтын uid-аар зөвхөн буцаалтуудыг татна
 async function sumRets(my){if(my.retP)return my.retP;return my.retP=(async()=>{const ids=[...new Set(my.pd.flatMap(D=>D.rets||[]))],out=[];
   for(let i=0;i<ids.length;i+=30)(await db.collection('pos_sales').where('uid','in',ids.slice(i,i+30)).get()).docs.forEach(d=>out.push(d.data()));my.retDocs=out;if(SUMM===my)drawRetForms()})()}
+// 24.80: төлбөрийн хэлбэр бүрийг тусад нь (өмнө нь банкны бүх хэлбэр «Карт/QR» нэг дүн байсан) — кассын товчны нэрээр
+const PAY_NM={'ХААН банк ПОС':'Карт · Хаан ПОС','Хаан шилжүүлэг':'Дансаар (шилжүүлэг)'};
+function payKey(f,b){return f==='Бэлнээр'?'Бэлэн':f==='Зээлээр'?'Зээл':f==='Ваучер'?'Ваучер':f==='Банкаар'?(b?(PAY_NM[b]||b):'Банк (тодорхойгүй)'):(f||'—')}
 function stStatD(DL){const pay={};let sale=0,ret=0,n=0,nr=0,q=0,a=0,c=0;
   DL.forEach(D=>{sale+=+D.sale||0;ret+=+D.ret||0;n+=+D.n||0;nr+=+D.nr||0;q+=+D.sq||0;
-    Object.entries(D.pays||{}).forEach(([k,v])=>{const f=k.split(' · ')[0],b=f==='Бэлнээр'?'Бэлэн':f==='Зээлээр'?'Зээл':f==='Ваучер'?'Ваучер':'Карт/QR';pay[b]=(pay[b]||0)+(+v||0)});
+    Object.entries(D.pays||{}).forEach(([k,v])=>{const i=k.indexOf(' · '),b=payKey(i<0?k:k.slice(0,i),i<0?'':k.slice(i+3));pay[b]=(pay[b]||0)+(+v||0)});
     if(D.src==='smart'){a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const u=unitCost(sumLine(code));if(u!=null){a+=+it[1]||0;c+=u*(+it[0]||0)}})});
   return {net:sale+ret,n,avg:n?sale/n:0,qty:q,ret:nr,retV:-ret,pay,mg:a?Math.round((a-c)/a*100):null,last:''}}
 // тойм (KPI, касс, төлбөр, кассчин, цаг) — нэгтгэлээс
@@ -2252,7 +2255,7 @@ function drawSumK(){const DL=sumDays().filter(D=>!gSt||D.store===gSt),T=f=>DL.re
   const H=[...Hr.values()].sort((x,y)=>x.k<y.k?-1:1);
   $('cHour').innerHTML=H.length?H.map(x=>'<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span class="small" style="width:44px">'+x.k+'</span><div class="bar" style="flex:1;height:14px;margin:0"><i style="width:'+x.v/max(H)*100+'%"></i></div><span class="n" style="min-width:110px">'+money(x.v)+'</span></div>').join(''):'<div class="small">Өгөгдөл алга</div>'}
 function stStat(L){const S=L.filter(s=>s.type==='sale'),R=L.filter(s=>s.type!=='sale'),net=L.reduce((a,s)=>a+s.total,0),pay={};
-  L.forEach(s=>(s.payments||[]).forEach(p=>{const k=p.form==='Бэлнээр'?'Бэлэн':p.form==='Зээлээр'?'Зээл':p.form==='Ваучер'?'Ваучер':'Карт/QR';pay[k]=(pay[k]||0)+p.amount}));
+  L.forEach(s=>(s.payments||[]).forEach(p=>{const k=payKey(p.form,p.bank);pay[k]=(pay[k]||0)+(+p.amount||0)}));
   let a=0,c=0;L.forEach(s=>(s.lines||[]).forEach(l=>{const u=unitCost(l);if(u!=null){a+=l.sum;c+=u*l.qty}}));
   return {net,n:S.length,avg:S.length?S.reduce((x,s)=>x+s.total,0)/S.length:0,qty:S.reduce((x,s)=>x+(s.qty||0),0),ret:R.length,retV:-R.reduce((x,s)=>x+s.total,0),pay,mg:a?Math.round((a-c)/a*100):null,last:L.reduce((m,s)=>s.iso>m?s.iso:m,'')}}
 function drawStores(){const SM=!!SUMM,SRC=SM?sumDays():allSales,stat=SM?stStatD:stStat,val=L=>SM?L.reduce((a,D)=>a+(+D.sale||0)+(+D.ret||0),0):L.reduce((a,s)=>a+s.total,0),cnt=L=>SM?L.reduce((a,D)=>a+(+D.n||0),0):L.filter(s=>s.type==='sale').length;
@@ -2264,7 +2267,7 @@ function drawStores(){const SM=!!SUMM,SRC=SM?sumDays():allSales,stat=SM?stStatD:
     return '<button class="stt'+(gSt===st?' on':'')+(st?'':' all')+'" data-st="'+st+'"><div class="h"><span>'+esc(nm)+'</span>'+(st?(o?'<span class="dot g" title="Нээлттэй ээлж">● '+o+' касс нээлттэй</span>':(isToday&&L.length?'<span class="dot">ээлж хаагдсан</span>':'')):'')+'</div>'+
       '<div class="v">'+money(x.net)+'</div>'+(st?'<div class="share"><i style="width:'+Math.max(0,x.net/tot*100)+'%"></i></div>':'')+
       '<div class="m"><span><b>'+x.n+'</b> баримт</span><span>дундаж <b>'+money(x.avg)+'</b></span><span><b>'+x.qty+'</b> ш</span></div>'+
-      '<div class="m">'+Object.entries(x.pay).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span>'+k+' <b>'+money(v)+'</b></span>').join('')+'</div>'+
+      '<div class="m">'+Object.entries(x.pay).filter(([,v])=>Math.round(v)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span>'+esc(k)+' <b>'+money(v)+'</b></span>').join('')+'</div>'+
       '<div class="m">'+(x.ret?'<span class="hot">буцаалт '+x.ret+' · '+money(x.retV)+'</span>':'<span>буцаалтгүй</span>')+(x.mg!=null?'<span>ашиг <b>'+x.mg+'%</b></span>':'')+(x.last&&isToday?'<span>сүүлийн баримт '+new Date(x.last).toTimeString().slice(0,5)+'</span>':'')+'</div></button>'}).join('');
   $('stTiles').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{gSt=b.dataset.st;$('gStSel').value=gSt;['fSt','xSt'].forEach(id=>{if($(id))$(id).value=gSt});draw()});
   // өдөр бүрээр
@@ -3443,13 +3446,14 @@ function wDrawSet(){const e=$('wSet');if(!e||!WSET)return;const G=WCORE.WGRP_DEF
     '<label class="inl" style="margin-top:6px">Нэг ажиллагаанд хамгийн ихдээ <input type="number" min="1" id="wImgN" class="inp" style="width:80px" value="'+(+WSET.imgMaxPerNight||400)+'"> загвар <span class="small">(нэг ажиллагаа ≤25 мин ≈ 140 загвар)</span></label><br>'+
     '<label class="inl" style="margin-top:6px">Олдоогүйг дахин хайх хоног <input type="number" min="0" id="wImgD" class="inp" style="width:70px" value="'+(WSET.imgRetryDays!=null?+WSET.imgRetryDays:7)+'"> · хамгийн ихдээ <input type="number" min="1" id="wImgT" class="inp" style="width:60px" value="'+(+WSET.imgMaxTries||4)+'"> удаа</label><br>'+
     '<label class="inl" style="margin-top:6px">Загвар бүрт зураг <input type="number" min="1" max="8" id="wImgP" class="inp" style="width:60px" value="'+(+WSET.imgMaxPhotos||4)+'"></label><br>'+
+    '<label class="inl" style="margin-top:6px" title="Өнгөний кодгүй LPP загвар: барааны нэрэн дэх өнгө («ягаан», «хар»…)-өөр магадлалтай өнгөний кодыг LPP-ийн сайтаас шалгана. 0 = унтраах">Өнгөгүй загварын өнгө таах (шөнөд, дээд) <input type="number" min="0" max="2000" id="wImgPr" class="inp" style="width:80px" value="'+(WSET.imgProbeMax==null||WSET.imgProbeMax===''?60:+WSET.imgProbeMax)+'"></label><br>'+
     '<label style="margin-top:6px;display:block" class="small">Хайх улсууд (дарааллаар, хэл/улс)</label><input id="wImgC" class="inp" value="'+esc(WSET.imgCountries||'pl/pl, ua/uk, ro/ro, bg/bg, hu/hu, cs/cz, sk/sk, lt/lt, lv/lv, et/ee, de/de')+'">'+
     '<h3 style="margin:16px 0 6px">5. Сайтад харуулах брэнд</h3><div class="small" style="margin-bottom:6px">Тэмдэглэсэн брэндийн бараа л сайтад гарна. «Бүх брэнд» бол бүгд. Тоо — сайтад гарах (үлдэгдэлтэй) загвар.</div><div id="wBrSel"><div class="small">Брэндийн жагсаалт бэлтгэж байна…</div></div>'+
     '<div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn pri" id="wSetSave">Тохиргоо хадгалах</button><span id="wSetM" class="small"></span></div>';$('wSetM').innerHTML=keepM;wBrDraw();
   $('wSetSave').onclick=async()=>{const grp={};e.querySelectorAll('[data-wgrp]').forEach(s=>{grp[s.dataset.wgrp]=s.value});
     const locs=[...e.querySelectorAll('[data-wloc]:checked')].map(x=>x.dataset.wloc);if(!locs.length)return $('wSetM').textContent='Дор хаяж нэг байршил сонгоно уу';
     const v={grp,locs,showOld:$('wShowOld').checked,minQty:Math.max(1,Math.round(+$('wMinQ').value||1)),newDays:Math.max(1,Math.round(+$('wNewD').value||21)),auto:$('wAuto').checked,
-      imgAuto:$('wImgAuto').checked,lppGroup:$('wLppG').checked,imgOnly:$('wImgOnly').checked,imgNightFrom:Math.min(23,Math.max(0,Math.round(+$('wImgNf').value||0))),imgNightTo:Math.min(24,Math.max(1,Math.round(+$('wImgNt').value||7))),imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),brandsOnly:wBrVal(),by:auth.currentUser.email||'',at:new Date().toISOString()};
+      imgAuto:$('wImgAuto').checked,lppGroup:$('wLppG').checked,imgOnly:$('wImgOnly').checked,imgNightFrom:Math.min(23,Math.max(0,Math.round(+$('wImgNf').value||0))),imgNightTo:Math.min(24,Math.max(1,Math.round(+$('wImgNt').value||7))),imgMaxPerNight:Math.max(1,Math.round(+$('wImgN').value||400)),imgRetryDays:Math.max(0,Math.round(+$('wImgD').value||0)),imgMaxTries:Math.max(1,Math.round(+$('wImgT').value||4)),imgProbeMax:Math.max(0,Math.round(+$('wImgPr').value||0)),imgMaxPhotos:Math.min(8,Math.max(1,Math.round(+$('wImgP').value||4))),imgCountries:$('wImgC').value.trim(),brandsOnly:wBrVal(),by:auth.currentUser.email||'',at:new Date().toISOString()};
     if(!v.brandsOnly.length)return $('wSetM').textContent='Дор хаяж нэг брэнд сонгоно уу (эсвэл «Бүх брэнд»)';
     try{await db.collection('pos_web').doc('settings').set(v);await auditCfg('web_settings',{by:v.by,locs,minQty:v.minQty,newDays:v.newDays,auto:v.auto,brandsOnly:v.brandsOnly});$('wSetM').textContent='Хадгаллаа. Сайтад тусгахын тулд «Одоо нийтлэх» дарна уу (эсвэл дараагийн цагийн нийтлэлтээр).';WBUILT=null}catch(er){$('wSetM').innerHTML='<span class="hot">Алдаа: '+esc(er.code||er)+'</span>'}}}
 
@@ -3610,7 +3614,7 @@ function wStDraw(){const e=$('wSt');if(!e)return;if(!WBUILT||!WIMG){e.innerHTML=
   for(const g of WBUILT.all){if(!(g.web&&g.stock>0))continue;const r=row(wStBucket(g)),I=wImgsOf(g),d=WIMG[g.ik];r.site++;
     if(I.u.length){r.img++;if(!I.custom&&wStSrv(d))r.srv++;else r.man++}
     else{r.no++;if(!g.lpp)r.hand++;else if(!d)(/^[0-9A-Z]{4,6}-[0-9A-Z]{2,3}$/.test(g.ik)?r.queue++:r.nc++);else if(d.status==='notfound'||d.status==='empty')r.nf++;else if(d.status==='nocolor')r.nc++;else if(d.status==='error')r.er++;else r.queue++}
-    if(d&&!seen.has(g.ik)){seen.add(g.ik);if(wStSrv(d)&&inR(d.lastTry))r.tr++;if(d.status==='ok'&&wStSrv(d)&&inR(d.at)){r.fd++;const k=d.method==='recsio'?'Recsio API':'Хуудас '+(d.country||'?');const m=M[k]||(M[k]={k,n:0,b:{}});m.n++;m.b[wStBucket(g)]=(m.b[wStBucket(g)]||0)+1}}}
+    if(d&&!seen.has(g.ik)){seen.add(g.ik);if(wStSrv(d)&&inR(d.lastTry))r.tr++;if(d.status==='ok'&&wStSrv(d)&&inR(d.at)){r.fd++;const k=d.method==='recsio'?'Recsio API':d.method==='probe'?'Өнгө таасан · '+(d.country||'?'):'Хуудас '+(d.country||'?');const m=M[k]||(M[k]={k,n:0,b:{}});m.n++;m.b[wStBucket(g)]=(m.b[wStBucket(g)]||0)+1}}}
   const ord=W_LPPB.concat(['LPP (брэнд тодорхойгүй)','Бусад (LPP биш)']),L=ord.filter(k=>R[k]).map(k=>R[k]),pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const rows=L.map(r=>[r.k,r.site,r.img,pc(r.img,r.site),r.srv,r.man,r.no,r.queue,r.nf,r.nc,r.er,r.hand,r.tr,r.fd]);
   const T=L.reduce((a,r)=>{a.site+=r.site;a.img+=r.img;a.lpS+=W_LPPB.includes(r.k)||r.k.startsWith('LPP')?r.site:0;a.lpI+=W_LPPB.includes(r.k)||r.k.startsWith('LPP')?r.img:0;return a},{site:0,img:0,lpS:0,lpI:0});
@@ -3757,7 +3761,7 @@ async function wMstStat(){const e=$('wMstS');if(!e)return;
   try{const [M,s]=await Promise.all([wMstMeta(),db.collection('pos_web').doc('msync').get().catch(()=>null)]),L=wMstList(M);
     if(!L.length){e.innerHTML='Мастер оруулаагүй.';return}const y=s&&s.exists?s.data():null,same=y&&y.mv===L.map(m=>m.v).join(',');
     e.innerHTML='<b>Мастерууд ('+L.length+'):</b><br>'+L.map(m=>nfx(m.n||0)+' баркод · '+esc(lt(m.at))+' · '+esc(m.by||'')+' · '+esc(String(m.name||'').slice(0,80))+(isBoss()?' <a href="#" data-mstd="'+esc(m.v)+'" style="color:var(--red)">устгах</a>':'')).join('<br>')+
-      (same?'<br>Сервер сүүлд тохируулсан: '+esc(lt(y.at))+' · POS-той тохирсон '+nfx(y.hit||0)+' · шинээр нэмсэн '+nfx(y.add||0)+(y.addM?' (үүнээс загвараар, мастерт ганц өнгөтэй: '+nfx(y.addM)+')':''):'<br>Сервер дараагийн цаг тутмын нийтлэлээр тохируулна.');
+      (same?'<br>Сервер сүүлд тохируулсан: '+esc(lt(y.at))+' · POS-той тохирсон '+nfx(y.hit||0)+' · шинээр нэмсэн '+nfx(y.add||0)+((y.addM||y.addC)?' (үүнээс загвараар: ганц өнгөтэй '+nfx(y.addM||0)+', нэрэн дэх өнгөөр '+nfx(y.addC||0)+')':''):'<br>Сервер дараагийн цаг тутмын нийтлэлээр тохируулна.');
     e.querySelectorAll('[data-mstd]').forEach(a=>a.onclick=async ev=>{ev.preventDefault();const M2=await wMstMeta(),L2=wMstList(M2),x=L2.find(m=>m.v===a.dataset.mstd);if(!x)return wMstStat();
       if(!confirm('«'+(x.name||x.v)+'» мастерыг устгах уу? (Аль хэдийн POS-д тохирсон баркод хэвээр үлдэнэ)'))return;
       await db.collection('pos_lppmaster').doc('meta').set({list:L2.filter(m=>m.v!==x.v),brands:MST_B,at:new Date().toISOString()});
