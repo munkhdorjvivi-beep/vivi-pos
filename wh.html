@@ -805,7 +805,7 @@ body.whembed #app{padding-top:4px}
   <section class="panel" data-panel="rcv" hidden>
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">🚚 LPP агуулахаас дэлгүүрт ирсэн илгээмж — хүлээн авах</h2><div class="filter chips" id="rc-f"><button data-f="act" aria-pressed="true">Хүлээгдэж буй</button><button data-f="all" aria-pressed="false">Архив (бүгд)</button></div></div>
-      <p class="note" style="margin:0 0 8px">LPP агуулах (№6 Маркетинг) дэлгүүр рүү илгээсэн бараа. Хайрцгийн бараа бүрийг сканнердана. Тоолж дуустал илгээсэн тоо харагдахгүй — «Тулгалт дуусгах» дарсны дараа зөрүү гарна. Хүлээн авсан бараа дэлгүүрийн POS үлдэгдэлд шууд орно.</p>
+      <p class="note" style="margin:0 0 8px">LPP агуулах (№6 Маркетинг) дэлгүүр рүү илгээсэн бараа. Хайрцгийн бараа бүрийг сканнердана. Илгээсэн тоо (ирэх ёстой) жагсаалт болон тоолох дэлгэц дээр харагдана — «Тулгалт дуусгах» дарсны дараа зөрүү гарна. Хүлээн авсан бараа дэлгүүрийн POS үлдэгдэлд шууд орно.</p>
       <div id="rc-resume" style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden></div><div class="row" id="rc-mbar" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px" hidden><button class="btn" id="rc-mall">☑ Бүгдийг сонгох</button><button class="btn primary" id="rc-mgo" disabled>Сонгосныг хамт тоолох</button><span class="note" id="rc-mnote">Хэд хэдэн илгээмж зэрэг ирсэн бол сонгоод хамт тоолно — хайрцгийг ялгах шаардлагагүй.</span></div><div class="tbl"><table><thead><tr><th style="width:34px"></th><th>№</th><th>Дэлгүүр</th><th>Хүргэлт</th><th>Илгээсэн огноо</th><th class="n" title="Замд: илгээсэн тоо (дэлгүүрт тоолж дуусахад харагдана). Дууссан: тоолсон / илгээсэн">Тоо (ш)</th><th>Төлөв</th><th></th></tr></thead><tbody id="rc-ships"></tbody></table></div>
     </div>
     <div class="card" id="rc-count" hidden>
@@ -7069,7 +7069,7 @@ function renderRcm(){ const card = $('#rc-count'); if (!card || !WS.rc.multi) re
   const live = L.some(s => s.status === 'sent'), st = L[0].store;
   $('#rc-title').textContent = `Хамт тулгалт: ${L.length} илгээмж · ${storeName(st)} (${L.map(s => s.no).join(', ')})`;
   $('#rc-input').hidden = !live; $('#rc-finish').hidden = !live;
-  $('#rc-total').textContent = fmt(L.reduce((a, s) => a + (s.rq || 0), 0) + rcmPendN()) + ' ш тоолсон';
+  { const c = L.reduce((a, s) => a + (s.rq || 0), 0) + rcmPendN(), t = L.reduce((a, s) => a + (+s.tq || 0), 0); $('#rc-total').innerHTML = rcTotHtml(c, t); }
   $('#rc-last').innerHTML = WS.rc.last.map((x, i) => `<tr style="${x.undone ? 'opacity:.45;text-decoration:line-through' : ''}"><td class="mono">${x.t}</td><td class="mono">${esc(x.e)}</td><td>${esc(x.n || '')} <span class="note">→ ${esc(x.no || '')}</span></td><td>${live && !x.undone ? `<button class="btn" data-rc-undo="${i}">↶</button>` : ''}</td></tr>`).join('');
   const sc = $('#rc-sync'), n = Object.values(WS.rc.pendM || {}).reduce((a, P) => a + Object.values(P).reduce((x, y) => x + Math.abs(y), 0), 0); sc.textContent = n ? `⏳ Илгээгдээгүй ${n}` : '✓ Синк хийгдсэн'; sc.className = 'chip ' + (n ? 'c-warn' : 'c-ok');
   if (live){ if (!WS.rc.closing) $('#rc-cmp').innerHTML = ''; return; }
@@ -7125,7 +7125,8 @@ function renderRcv(){
   const L = WS.ships.filter(s => mine.includes(s.store) && (WS.rcF === 'all' ? ['sent', 'recv', 'diff', 'closed'] : ['sent']).includes(s.status)).sort((a, b) => (a.status === 'sent' ? 0 : 1) - (b.status === 'sent' ? 0 : 1) || String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 300);
   const n = L.filter(s => s.status === 'sent').length; const tbg = $('#t-rcv'); if (tbg){ tbg.textContent = n || ''; tbg.hidden = !n; }
   // илгээсэн тоо: агуулахынхан / админд үргэлж; дэлгүүрийн хүлээн авагчид зөвхөн тулгалт дууссаны дараа (сохор тооллого)
-  const seeQ = !!(isOwner || (window.ALLOWX || {}).wh), qty = s => { const t = +s.tq || 0, r = +s.rq || 0; return s.status === 'sent' ? (seeQ ? fmt(t) : '<span class="note">тоолж дуусахад</span>') : `${fmt(r)} / ${fmt(t)}`; };
+  // 2026-12-30: эзний шийдвэрээр хүлээн авагч ч илгээсэн тоог харна (сохор тооллого цуцалсан)
+  const qty = s => { const t = +s.tq || 0, r = +s.rq || 0; return s.status === 'sent' ? (r ? `тоолсон ${fmt(r)} / илгээсэн ${fmt(t)}` : `илгээсэн ${fmt(t)}`) : `тоолсон ${fmt(r)} / илгээсэн ${fmt(t)}`; };
   tb.innerHTML = L.length ? L.map(s => { const st = SHIP_ST[s.status] || [s.status, ''];
     return `<tr class="${s.status === 'sent' ? 'sev-warn' : ''}"><td>${s.status === 'sent' ? `<input type="checkbox" data-rcm="${esc(s.id)}" ${WS.rcSel.has(s.id) ? 'checked' : ''} style="width:20px;height:20px">` : ''}</td><td class="mono">${esc(s.no)}</td><td><b style="color:${STORE_COLOR[s.store] || '#555'}">${esc(storeName(s.store))}</b></td><td>${esc(s.dname || '')}</td><td class="note">${esc(fmtDT(s.sentAt))}</td><td class="n"><b>${qty(s)}</b></td>
       <td><span class="chip ${st[1]}">${st[0]}</span>${s.status === 'sent' && s.rq ? `<div class="note" style="color:#b35c00;font-weight:600">⏳ ${fmt(s.rq)} ш тоолсон — «Тулгалт дуусгах» хийгээгүй</div>` : ''}${s.status !== 'sent' && s.cmp ? `<div class="note">${s.cmp.ok ? 'зөрүүгүй' : `дутуу ${fmt(s.cmp.miss)} · илүү ${fmt(s.cmp.extra)}`}</div>` : ''}</td>
@@ -7133,13 +7134,17 @@ function renderRcv(){
     : `<tr><td colspan="8" class="empty">${WS.rcF === 'all' ? 'Илгээмж алга.' : 'Хүлээгдэж буй илгээмж алга — өмнөх тулгалтууд «Архив» хэсэгт.'}</td></tr>`;
   rcmBar(); renderRcvCount();
 }
+// тоолсон / илгээсэн — том тоо, жижиг тайлбар (2026-12-30)
+function rcTotHtml(c, t){ const L = x => `<span style="font-size:.45em;font-weight:600;color:var(--mut,#667)">${x}</span>`;
+  return `${L('Тоолсон')} ${fmt(c)} <span style="font-size:.6em;color:var(--mut,#889)">/</span> ${L('Илгээсэн')} ${fmt(t)} ${L('ш')}`
+    + (t !== c ? `<div style="font-size:.42em;font-weight:600;margin-top:2px;color:${t > c ? '#b35c00' : '#b42318'}">${t > c ? 'Үлдсэн ' + fmt(t - c) + ' ш' : 'Илүү ' + fmt(c - t) + ' ш'}</div>` : `<div style="font-size:.42em;font-weight:600;margin-top:2px;color:#1a7f37">✓ Тоо таарч байна</div>`); }
 function rcTotal(s){ return (s.rq || 0) + Object.values(WS.rc.pend).reduce((a, b) => a + b, 0); }
 function renderRcvCount(){
   if (WS.rc.multi) return renderRcm();
   const card = $('#rc-count'); if (!card) return; const s = WS.ships.find(x => x.id === WS.rc.ship); card.hidden = !s; if (!s) return;
   $('#rc-title').textContent = `Тулгалт: ${s.no} · ${storeName(s.store)}`; const live = s.status === 'sent';
   $('#rc-input').hidden = !live; $('#rc-finish').hidden = !live;
-  $('#rc-total').textContent = fmt(rcTotal(s)) + ' ш тоолсон';
+  { const c = rcTotal(s), t = +s.tq || 0; $('#rc-total').innerHTML = rcTotHtml(c, t); }
   $('#rc-last').innerHTML = WS.rc.last.map((x, i) => `<tr style="${x.undone ? 'opacity:.45;text-decoration:line-through' : ''}"><td class="mono">${x.t}</td><td class="mono">${esc(x.e)}</td><td>${esc(x.n || '')}</td><td>${live && !x.undone ? `<button class="btn" data-rc-undo="${i}">↶</button>` : ''}</td></tr>`).join('');
   const sc = $('#rc-sync'); const n = Object.values(WS.rc.pend).reduce((a, b) => a + Math.abs(b), 0); sc.textContent = n ? `⏳ Илгээгдээгүй ${n}` : '✓ Синк хийгдсэн'; sc.className = 'chip ' + (n ? 'c-warn' : 'c-ok');
   if (!live && s.cmp){ const cmp = WH.compare(decMap(s.l), decMap(s.r)), I = decMap(s.i);
