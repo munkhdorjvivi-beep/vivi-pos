@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.26">
+<meta name="vivi-ver" content="9.27">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -563,7 +563,7 @@ async function cloudSync(){
 function cloudSoon(){clearTimeout(cloudSoon.h);cloudSoon.h=setTimeout(()=>{fb.err='';cloudSync()},400);cloudStatus()}
 function shiftOut(sh){shiftq=shiftq.filter(q=>q.id!==sh.id);shiftq.push(JSON.parse(JSON.stringify(sh)));store.set('shiftq',shiftq);cloudSoon()}
 function cloudListen(){
-  if(cloudListen.on)return;cloudListen.on=true;kfListen();try{webListen()}catch(e){};movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();
+  if(cloudListen.on)return;cloudListen.on=true;try{pkPsListen()}catch(e){console.warn('pkPs',e)}kfListen();try{webListen()}catch(e){};movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();
   // Явуулын кассын одоогийн аян (самбараас тохируулна)
   fb.db.collection('pos_config').doc('dupchk').onSnapshot(d=>{DUPC=d.exists?d.data():{};store.set('dupc',DUPC)},()=>{});
   fb.db.collection('pos_config').doc('trip').onSnapshot(d=>{const v=d.exists?String(d.data().name||'').trim():'';if(v!==TRIP){TRIP=v;store.set('trip',v);if(S.user)header()}},()=>{});
@@ -920,7 +920,7 @@ function webSold(id,sale){if(!id||!(fb.ready&&fb.user))return;const at=now().toI
    wait = хүлээлгэнд · open = кассанд сэргээсэн · sold = зарсан · part = хэсэгчлэн (сэргээсний дараа бараа хассан) · cancel = цуцалсан (ПИН + шалтгаан) · left = ээлж хаахад үлдсэн */
 let parkq=store.get('parkq',[]);
 const pkLines=c=>c.map(l=>[l.code,l.name,l.qty,l.price]),pkQty=c=>c.reduce((a,l)=>a+(+l.qty||0),0);
-function pkOut(id,patch,ev,info){try{const P=store.get('pkdoc',{}),at=now().toISOString(),by=S.user&&S.user.name||'';
+function pkOut(id,patch,ev,info){try{if(PKPS.has(id))return;const P=store.get('pkdoc',{}),at=now().toISOString(),by=S.user&&S.user.name||'';
   const d=P[id]||{id,store:S.user&&S.user.store||device.store||'',storeName:STORES[S.user&&S.user.store]||'',reg:S.user&&S.user.reg||device.reg||'',cashier:by,t:at,nPark:0,rem:[],hist:[]};
   Object.assign(d,patch);d.upd=at;d.hist=(d.hist||[]).concat([{e:ev,t:at,by,...(info||{})}]).slice(-40);
   if(['sold','part','cancel'].includes(d.status))delete P[id];else P[id]=d;store.set('pkdoc',P);
@@ -944,6 +944,14 @@ function pkRem(code,name,qty,price){if(!S.fromPark)return;const d=pkDoc(S.fromPa
 function pkSold(id,sale){const d=pkDoc(id),sold={};(sale.lines||[]).forEach(l=>sold[l.code]=(sold[l.code]||0)+(+l.qty||0));
   const miss=(d.lines||[]).filter(x=>(sold[x[0]]||0)<x[2]).map(x=>[x[0],x[1],x[2]-(sold[x[0]]||0),x[3]]);
   pkOut(id,{status:miss.length||(d.rem||[]).length?'part':'sold',soldId:sale.id,soldUid:sale.uid,soldTotal:sale.total,soldAt:sale.iso||now().toISOString(),soldBy:sale.cashier,soldLines:(sale.lines||[]).map(l=>[l.code,l.name,l.qty,l.unit||l.price]),miss},'sold',{id:sale.id,total:sale.total})}
+/* 9.27: самбараас (нягтлан) хүлээлгээс борлуулсан баримт (status 'psold') — энэ кассын хүлээлгээс автоматаар хасна, дахин зарахгүй */
+let PKPS=new Set(store.get('pkps',[]));
+function pkPsApply(ids){if(!ids.size)return;const before=parked.length;parked=parked.filter(p=>!ids.has(p.id));const ch=parked.length!==before;if(ch)store.set('parked',parked);
+  const P=store.get('pkdoc',{});let pc=false;ids.forEach(id=>{if(P[id]){delete P[id];pc=true}});if(pc)store.set('pkdoc',P);
+  const q0=parkq.length;parkq=parkq.filter(q=>!ids.has(q.id));if(parkq.length!==q0)store.set('parkq',parkq);
+  if(ch){try{render()}catch(e){}flash('Хүлээлгийн '+(before-parked.length)+' баримтыг самбараас (нягтлан) зарсан — хүлээлгээс хаслаа')}}
+function pkPsListen(){const st=curAcc();if(!st||pkPsListen.on)return;pkPsListen.on=true;
+  fb.db.collection('pos_parked').where('store','==',st).where('status','==','psold').onSnapshot(s=>{const ids=new Set(s.docs.map(d=>d.id));PKPS=ids;store.set('pkps',[...ids].slice(-500));pkPsApply(ids)},()=>{pkPsListen.on=false})}
 const PK_WHY=['Үйлчлүүлэгч авалгүй явсан','Буруу уншуулсан','Бусад'];
 function pkWhy(){return new Promise(res=>{openModal('<h2>Хүлээлгийн баримт цуцлах</h2><div class="small">Энэ баримт кассын хүлээлгээс ирсэн. Цуцлах шалтгаанаа сонгоно уу — дараа нь менежерийн ПИН.</div><div class="rowbtn" style="flex-wrap:wrap">'+PK_WHY.map((w,i)=>'<button data-w="'+i+'">'+esc(w)+'</button>').join('')+'</div><input id="pkWo" class="hide" placeholder="Шалтгааныг бичнэ үү"><div id="pkWm" class="small" style="color:var(--red)"></div><div class="rowbtn"><button id="pkWc">Болих</button><button class="pri hide" id="pkWok">Үргэлжлүүлэх</button></div>');
   $('pkWc').onclick=()=>{closeModal();res(null)};
@@ -955,6 +963,7 @@ function showParked(){
   $('pc').onclick=closeModal;
   $('mbox').querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
     if(S.cart.length){closeModal();return flash('Эхлээд одоогийн баримтаа дуусгана уу')}
+    if(PKPS.has((parked[+tr.dataset.i]||{}).id)){pkPsApply(new Set([parked[+tr.dataset.i].id]));closeModal();return flash('Энэ баримтыг самбараас (нягтлан) аль хэдийн зарсан')}
     const p=parked.splice(+tr.dataset.i,1)[0];store.set('parked',parked);S.cart=p.cart;S.sel=0;S.fromPark=p.id;pkOut(p.id,{status:'open',openAt:now().toISOString(),openBy:S.user.name,...(pkDoc(p.id).id?{}:{t:p.t,cashier:p.cashier,lines:pkLines(p.cart),total:computePromo(p.cart).total,qty:pkQty(p.cart),nPark:1})},'unpark');log('unpark',{id:p.id});closeModal();render()};
 }
 /* ---------- payment ---------- */
@@ -966,7 +975,7 @@ function dupHit(t){if(DUPC.on===false)return null;const sec=+DUPC.sec||180;if(!(
   const age=(now()-new Date(last.iso))/1000;if(!(age>=0&&age<=sec))return null;
   const cl=[];S.cart.forEach(l=>l.parts.forEach(p=>cl.push({code:l.code,qty:p.qty})));
   return dupSig(cl,t.total)===dupSig(last.lines||[],last.total)?{last,age:Math.round(age)}:null}
-function openPay(){
+function openPay(){if(S.fromPark&&PKPS.has(S.fromPark))return flash('⚠ Энэ хүлээлгийн баримтыг самбараас (нягтлан) аль хэдийн зарсан — дахин зарах боломжгүй. Баримтыг цуцална уу.');
   if(!tabOk||clockBad)return;if(!shiftGuard())return;
   if(S.exch)return exchPay();
   const t=computePromo(S.cart);if(!S.cart.length)return;
