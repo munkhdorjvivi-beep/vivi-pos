@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="25.9">
+<meta name="vivi-ver" content="26.0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -162,6 +162,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
   <div id="gdBan" class="rqban hide" style="cursor:pointer;background:#eef4ff;color:#123a7a;border-color:#7aa2e3"></div>
   <button class="rqban hide" id="rqBan" data-go="req"></button>
   <button class="rqban hide" id="webBan" style="background:#eaf7ee;color:#0d5b2a;border-color:#4caf6e"></button>
+  <button class="rqban hide" id="bkBan"></button>
   <button class="rqban hide" id="stBan" style="background:#fff4e0;color:#6b3500;border-color:#e08a00"></button>
   <div class="card" style="margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><h2 style="margin:0">Дэлгүүрүүд</h2><span id="stPer" class="small" style="flex:1"></span><span class="drng"><label class="small">Огноо</label><input type="date" class="dr1" id="sd1"><span>→</span><input type="date" class="dr2" id="sd2"></span>
     <button class="btn qr" data-q="t">Өнөөдөр</button><button class="btn qr" data-q="y">Өчигдөр</button><button class="btn qr" data-q="w">7 хоног</button><button class="btn qr" data-q="m">Энэ сар</button><button class="btn qr" data-q="pm">Өмнөх сар</button></div>
@@ -989,7 +990,10 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
       <input id="ptP" class="inp" style="width:120px" placeholder="Утас" inputmode="tel"><input id="ptL" class="inp" style="width:130px" placeholder="Лимит ₮ (хоосон = үгүй)" inputmode="numeric"><button id="ptAdd" class="btn pri">Нэмэх / засах</button>
       <label class="btn" style="cursor:pointer">Excel-ээс (гарчгаар: код, нэр, төрөл, утас, лимит)<input type="file" id="ptFile" accept=".xlsx,.xls,.csv" class="hide"></label><button id="ptXl" class="btn">⬇ Excel</button><span id="ptMsg" class="small"></span></div>
     <div class="scroll" id="cPart" style="max-height:360px;overflow:auto"></div></div>
-  <div class="card"><h2>Нөөц хуулбар</h2><div class="small" style="margin-bottom:8px">POS-ын бүх өгөгдлийг (борлуулалт, буцаалт, ээлж, хяналт, хүсэлт, хөдөлгөөн, тохиргоо, бараа, үнэ) нэг файлд татна. Долоо хоногт нэг удаа татаж, компьютертоо хадгална уу.</div><button id="bkGo" class="btn pri">Нөөц хуулбар (JSON) татах</button> <span id="bkMsg" class="small"></span></div>
+  <div class="card" id="bkCard" style="grid-column:1/-1"><h2>💾 Автомат нөөц хуулбар</h2><div class="small" style="margin:-4px 0 8px">Шөнө бүр сервер POS (04:40) ба Kontrola (05:10)-гийн бүх өгөгдлийг хуулбарлаж, эргүүлж уншин шалгана. Өглөө «VIVI backup» скрипт kontrolavivi@gmail.com-ийн Google Drive руу зөөнө.</div>
+    <div id="bkT" class="scroll"></div>
+    <div id="bkSet" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="small">Анхааруулах: <input id="bkA" class="inp" type="number" min="1" max="60" style="width:70px"> хоног хуулбаргүй бол</label><label class="small">Серверт хадгалах: <input id="bkK" class="inp" type="number" min="2" max="30" style="width:70px"> хоног</label><label class="small">Drive-д хадгалах: <input id="bkD" class="inp" type="number" min="7" max="365" style="width:80px"> хоног (сар бүрийн 1-нийх үлдэнэ)</label><button id="bkSv" class="btn">Хадгалах</button><button id="bkNow" class="btn pri">Одоо хуулбарлах</button><span id="bkM2" class="small"></span></div></div>
+  <div class="card"><h2>Нөөц хуулбар гараар татах</h2><div class="small" style="margin-bottom:8px">POS-ын үндсэн өгөгдлийг (борлуулалт, буцаалт, ээлж, хяналт, хүсэлт, хөдөлгөөн, тохиргоо, бараа, үнэ) нэг файлд татна. Агуулах, Smart-ын түүх орохгүй — бүрэн хуулбарыг дээрх автомат хуулбар хийнэ.</div><button id="bkGo" class="btn pri">Нөөц хуулбар (JSON) татах</button> <span id="bkMsg" class="small"></span></div>
   <div class="card" id="pfCard"><h2>⏱ Хурдны шинжилгээ</h2><div class="small" style="margin-bottom:8px">Асаагаад цэс, дэд цэс бүрийг нэг нэгээр нээнэ. Цэс бүр сангаас хэдэн бичлэг, хэдэн KB уншиж, хэдэн секунд зарцуулсныг бүртгэнэ. «Бүх түүхийг уншдаг» мөрүүд хугацаа өнгөрөх тусам удааширна — 1 жилийн дараах хэмжээг тооцоолж харуулна. Дууссаны дараа унтраана уу.</div>
     <button id="pfOn" class="btn"></button> <button id="pfShow" class="btn pri">Үр дүн харах</button> <span id="pfMsg" class="small"></span></div>
   </div>
@@ -1002,6 +1006,7 @@ const FB_CONFIG={apiKey:"AIzaSyCk8Y3Orec0FPOlB0Nco95Z9DqJFUivElg",authDomain:"vi
 const FB_VER='10.12.2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 26.0: 💾 автомат нөөц хуулбарын төлөв (pos_config/backup) + улаан анхааруулга
 // 25.9: дүнг үргэлж бүтэн тоогоор (тэрбумаар товчлохгүй)
 const money=n=>{n=Math.round(n||0);return n.toLocaleString('en-US').replace(/,/g,' ')+' ₮'};
 const pad=n=>String(n).padStart(2,'0');
@@ -2309,7 +2314,7 @@ let BUSY=0;function busy(on,txt){BUSY=Math.max(0,BUSY+(on?1:-1));if(on&&txt)$('b
 async function withBusy(txt,fn){busy(1,txt);try{return await fn()}finally{busy(0)}}
 let LOADP=Promise.resolve(),LOADR=null;
 function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true;LOADP=new Promise(r=>LOADR=r);busy(1,'Борлуулалтын өгөгдөл ачаалж байна…');const done=()=>{if(first){first=false;busy(0);if(LOADR){LOADR();LOADR=null}}};setTimeout(done,20000);
-  if(!reqOn){reqOn=true;try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();try{lkMissWatch();if(CURTAB==='look')lkInit()}catch(e){}if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
+  if(!reqOn){reqOn=true;try{bkWatch();bkDraw()}catch(e){}try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();try{lkMissWatch();if(CURTAB==='look')lkInit()}catch(e){}if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
   unsub.forEach(f=>f());unsub=[];
   const a=$('d1').value,b=$('d2').value>=$('d1').value?$('d2').value:$('d1').value;
   const A=a.replace(/-/g,'/'),B=b.replace(/-/g,'/'),t1=new Date(a+'T00:00:00').toISOString(),t2=new Date(b+'T23:59:59.999').toISOString();
@@ -7153,7 +7158,21 @@ $('ptFile').onchange=async()=>{const f=$('ptFile').files[0];if(!f)return;try{awa
     if(!add.length)return $('ptMsg').innerHTML='<span class="hot">Файлд мөр алга («Код», «Нэр» гарчиг эсвэл A — код, B — нэр)</span>';
     const M=new Map(partList().map(p=>[String(p[0]),p]));add.forEach(p=>{const o=M.get(String(p[0]).trim())||[];M.set(String(p[0]).trim(),ptNorm([p[0],p[1],p[2]===undefined?o[2]:p[2],p[3]===undefined?o[3]:p[3],p[4]===undefined?o[4]:p[4]]))});if(confirm(add.length+' мөр уншлаа. Одоогийн жагсаалттай нэгтгэх үү? (ижил кодтойг шинэчилнэ)'))partSave([...M.values()],'Excel '+f.name)}
   catch(e){$('ptMsg').innerHTML='<span class="hot">Алдаа: '+esc(e.message||e)+'</span>'}finally{$('ptFile').value=''}};
-/* ==== Нөөц хуулбар ==== */
+/* ==== 💾 Автомат нөөц хуулбар: сервер (backup.js) ба Drive скрипт pos_config/backup-д төлөвөө бичнэ ==== */
+let BKS=null,bkOn=false;
+const bkAdm=()=>!!(ME&&ME.admin),bkAlarm=()=>Math.max(1,+(BKS&&BKS.alarmDays)||3),bkAge=d=>d?Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(d))/864e5)):null;
+function bkWatch(){if(bkOn||!db||!(bkAdm()||can('set')))return;bkOn=true;db.collection('pos_config').doc('backup').onSnapshot(d=>{BKS=d.exists?d.data():null;bkDraw()},()=>{bkOn=false})}
+function bkBad(){if(!BKS)return[];const A=bkAlarm(),D=BKS.drive||{},o=[];[['pos','POS'],['fin','Kontrola']].forEach(([k,n])=>{const s=BKS[k]||{},a=bkAge(s.day),v=(D[k]||{}).day,g=bkAge(v);
+  if(a==null||a>=A)o.push(n+' сервер: '+(a==null?'хуулбар алга':a+' хоног хуулбаргүй'));if(D.at&&(g==null||g>=A))o.push(n+' Drive: '+(g==null?'хуулбар алга':g+' хоног хуулбаргүй'))});return o}
+function bkDraw(){const b=$('bkBan'),bad=bkBad(),show=bkAdm()&&bad.length>0;b.classList.toggle('hide',!show);if(show)b.textContent='⚠ Нөөц хуулбар: '+bad.join(' · ')+' ›';
+  if(!$('bkT'))return;$('bkSet').style.display=bkAdm()?'flex':'none';const S=BKS||{},D=S.drive||{},A=bkAlarm(),mb=x=>x?(x/1048576).toFixed(1)+' MB':'—',c=d=>{const a=bkAge(d);return a==null?'<b class="hot">алга</b>':'<b'+(a>=A?' class="hot"':' style="color:var(--green,#0a7d32)"')+'>'+esc(d)+(a>=A?' ⚠':' ✓')+'</b>'};
+  $('bkT').innerHTML='<table class="t"><thead><tr><th>Систем</th><th>Серверт</th><th class="n">Бичлэг</th><th class="n">Хэмжээ</th><th>Хавсралт</th><th>Google Drive</th><th>Төлөв</th></tr></thead><tbody>'+[['pos','POS'],['fin','Kontrola']].map(([k,n])=>{const s=S[k]||{},v=D[k]||{};
+    return '<tr><td><b>'+n+'</b></td><td>'+c(s.day)+'</td><td class="n">'+(s.docs?fmtN(s.docs):'—')+'</td><td class="n">'+mb(s.bytes)+'</td><td>'+esc(s.attDay||'—')+'</td><td>'+c(v.day)+'</td><td>'+(s.running?'⏳ хуулбарлаж байна…':s.err?'<span class="hot">Алдаа: '+esc(s.err)+'</span>':s.verified?'✓ шалгасан':'—')+'</td></tr>'}).join('')+'</tbody></table>'+(D.err?'<div class="small hot" style="margin-top:6px">Drive: '+esc(D.err)+'</div>':'')+(BKS?'':'<div class="small" style="margin-top:6px">Серверийн функц хараахан ажиллаагүй байна.</div>');
+  [['bkA',A],['bkK',+S.keepDays||7],['bkD',+S.driveKeep||30]].forEach(([i,v])=>{if(document.activeElement!==$(i))$(i).value=v})}
+$('bkBan').onclick=()=>{showTab('set',true);setTimeout(()=>{try{$('bkCard').scrollIntoView({behavior:'smooth'})}catch(e){}},100)};
+$('bkSv').onclick=async()=>{const n=(i,a,z)=>Math.min(z,Math.max(a,Math.round(+$(i).value)||a)),x={alarmDays:n('bkA',1,60),keepDays:n('bkK',2,30),driveKeep:n('bkD',7,365)};try{await db.collection('pos_config').doc('backup').set(x,{merge:true});await auditCfg('backup_cfg',x);$('bkM2').textContent='Хадгаллаа ✓'}catch(e){$('bkM2').textContent='Алдаа: '+(e.code||e.message)}};
+$('bkNow').onclick=async()=>{const b=$('bkNow');b.disabled=true;try{await db.collection('pos_config').doc('backup').set({req:true,reqBy:auth.currentUser.email||'',reqAt:new Date().toISOString()},{merge:true});await auditCfg('backup_req',{});$('bkM2').textContent='⏳ Серверт илгээлээ — хэдэн минут болно, төлөв дээр өөрөө шинэчлэгдэнэ'}catch(e){$('bkM2').textContent='Алдаа: '+(e.code||e.message)}setTimeout(()=>{b.disabled=false},60000)};
+/* ==== Нөөц хуулбар (гараар) ==== */
 $('bkGo').onclick=async()=>{const m=$('bkMsg'),out={exported:new Date().toISOString(),by:auth.currentUser.email||'',project:'vivi-pos-test',collections:{}};
   const C=['pos_sales','pos_audit','pos_shifts','pos_requests','pos_config','pos_stock_open','pos_stock_docs','pos_items','pos_devices','pos_sales_deleted','pos_vouchers'].concat(can('cost')?['pos_itemcost']:[]);
   try{for(const c of C){m.textContent='Татаж байна: '+c+'…';const q=await db.collection(c).get();out.collections[c]=q.docs.map(d=>({id:d.id,...d.data()}))}
