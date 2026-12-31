@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="25.2">
+<meta name="vivi-ver" content="25.4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1012,6 +1012,7 @@ const MOB=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&Math.min
 // 24.9: хүнд ачааллын тэмдэг — хуудас санах ой дүүрч унавал (iPhone «A problem repeatedly occurred») дараагийн нээлтэд юу ачаалж байсныг харуулна
 const CRUMB={get(){try{return JSON.parse(localStorage.getItem('vivi_crumb')||'{}')}catch(e){return {}}},put(L){try{localStorage.setItem('vivi_crumb',JSON.stringify(L))}catch(e){}},
   set(k){const L=CRUMB.get();L[k]=Date.now();CRUMB.put(L)},done(k){const L=CRUMB.get();if(k in L){delete L[k];CRUMB.put(L)}}};
+addEventListener('pagehide',()=>CRUMB.put({}));   // 25.3: хуудсыг өөрөө хаасан / шинэчилсэн бол унасан гэж тооцохгүй
 function crumbShow(){const L=CRUMB.get(),K=Object.keys(L).filter(k=>Date.now()-L[k]<10*60000);CRUMB.put({});if(!K.length||!MOB)return;
   const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:10001;background:#fdecea;border:1px solid #e3a7a4;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.15)';
   d.innerHTML='⚠ Өмнөх удаа дараахыг ачаалж байхад хуудас хаагдсан: <b>'+K.map(esc).join(', ')+'</b>. Энэ дэлгэцийг зурагдаад илгээнэ үү. <button class="btn" style="min-height:32px;margin-left:6px">OK</button>';
@@ -2330,7 +2331,7 @@ function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true
     if(td>=A&&td<=B){const QT=db.collection('pos_sales').where('date','==',td),take=s=>{if(SUMM!==my)return;my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()};
       QT.get({source:'server'}).then(s=>{if(!my.liveOk){my.srv=new Set(s.docs.map(d=>d.id));my.srvAt=Date.now();take(s)}}).catch(()=>{});setTimeout(()=>{if(!my.liveOk&&my.lastC)take(my.lastC)},20000);
       unsub.push(QT.onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache&&!my.liveOk&&navigator.onLine!==false){my.lastC=s;return}if(s.metadata.fromCache&&my.srv&&Date.now()-my.srvAt<10000){const h=new Set(s.docs.map(d=>d.id));for(const id of my.srv)if(!h.has(id))return}take(s)},err))}else my.liveOk=true;
-    const ck='Хугацаа '+A+' – '+B;CRUMB.set(ck);sumLoad(my).then(()=>sumHist(my)).then(()=>{CRUMB.done(ck);my.ready=true;ok2();done()}).catch(e=>{CRUMB.done(ck);err(e)})}
+    let ck='Хугацаа '+A+' – '+B;const ck0=ck;CRUMB.set(ck);if(MOB)my.prog=(i,n,w)=>{if(SUMM!==my)return;CRUMB.done(ck);ck=ck0+' · '+(w||'нэгтгэл')+' '+i+'/'+n;CRUMB.set(ck);if(!first)return;$('busyT').textContent='Борлуулалтын өгөгдөл ачаалж байна… '+(w?'баримт ':'')+i+'/'+n+' өдөр'};sumLoad(my).then(()=>sumHist(my)).then(()=>{CRUMB.done(ck);my.ready=true;ok2();done()}).catch(e=>{CRUMB.done(ck);err(e)})}
   // кассчны үйлдлийн лог (өдөрт ~600 бичлэг) — зөвхөн «Хяналт: кассчны үйлдэл» нээхэд татна
   if(AUDQ){AUDQ.un();AUDQ=null}allAudit=[];AUDK=[t1,t2];setTimeout(audWatch,0);
   unsub.push(db.collection('pos_shifts').where('opened','>=',t1).where('opened','<=',t2).onSnapshot(s=>{allShifts=s.docs.map(d=>d.data());drawSoon()},err));
@@ -2424,11 +2425,18 @@ function sumAgg(list){const M=new Map();list.forEach(x=>{if(!x||!x.date||!x.stor
 function sumDays(){const my=SUMM;if(!my)return [];if(!my.cache)my.cache=(my.rawAll?sumAgg(my.rawAll.concat(my.live)):my.pd.concat(sumAgg(my.raw.concat(my.live)))).concat(my.hd||[]);return my.cache}
 /* pos_day санах ой (сессэд): өчигдрөөс өмнөх, бүрэн (v3, dirty биш) өдрүүдийг дахин татахгүй — хугацаа солиход шууд */
 const PDC=new Map();
+/* 25.3: өдрийн нэгтгэл татах — утсан дээр 3 хоногоор ДАРААЛАН (сарын бүх нэгтгэлийг нэг дор татахад iPhone-ын санах ой дүүрч хуудас унадаг байсан); компьютерт өмнөх шигээ нэг дор */
+const DAY_CH=4,DAY_PAR=4,daySleep=()=>new Promise(r=>setTimeout(r,0));
+// 25.4: n ажлыг зэрэг k-аар (дараалсан биш) — санах ой бага, хүлээлт богино
+async function dayPool(n,k,fn){let i=0,e=null;const w=async()=>{while(i<n&&!e){const x=i++;try{await fn(x)}catch(er){e=er}await daySleep()}};await Promise.all(Array.from({length:Math.min(k,n)},w));if(e)throw e}
+async function dayFetch(need,on,prog){const step=MOB?DAY_CH:Math.max(1,need.length);let dn=0;if(prog)prog(0,need.length);
+  await dayPool(Math.ceil(need.length/step),MOB?DAY_PAR:1,async j=>{const c=need.slice(j*step,j*step+step),S=new Set(c);
+    const q=await db.collection('pos_day').where('date','>=',c[0]).where('date','<=',c[c.length-1]).get();q.docs.forEach(d=>{const x=d.data();if(S.has(x.date))on(x)});dn+=c.length;if(prog)prog(dn,need.length)})}
 async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;await pos0Load();
   if(MOB)for(const k of [...PDC.keys()])if(k<A||k>P)PDC.delete(k);   // утас: зөвхөн сонгосон хугацааны нэгтгэл санах ойд
   const dates=[];for(let d=new Date(A.replace(/\//g,'-')+'T12:00:00');dates.length<1500;d.setDate(d.getDate()+1)){const k=iso(d).replace(/-/g,'/');if(k>P)break;dates.push(k)}
   const yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})(),need=dates.filter(d=>!PDC.has(d)),by={},PD=[];
-  if(need.length){const pq=await db.collection('pos_day').where('date','>=',need[0]).where('date','<=',need[need.length-1]).get(),nb={};pq.docs.forEach(d=>{const x=d.data();(nb[x.date]=nb[x.date]||[]).push(x)});
+  if(need.length){const nb={};await dayFetch(need,x=>(nb[x.date]=nb[x.date]||[]).push(x),my.prog);
     need.forEach(d=>{const L=nb[d]||[];if(d<yd&&L.every(x=>(+x.v||0)>=DSA.DAYV&&!x.dirty))PDC.set(d,L);else by[d]=L})}
   dates.forEach(d=>{if(!by[d])by[d]=PDC.get(d)||[];by[d].forEach(x=>PD.push(x));if(!by[d].length)delete by[d]});
   // нэгтгэлгүй / хуучин хувилбартай өдрийг баримтаас (шилжилтийн үед л)
@@ -2437,6 +2445,8 @@ async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;await pos0Load();
   // 24.8: зөвхөн нэгтгэлгүй өдрүүдийн баримт — дараалсан хэсэг бүрээр (өмнө нь эхний ба сүүлчийн өдрийн хоорондох бүх баримт → iPhone санах ой дүүрч унадаг байсан);
   //       POS эхлэхээс өмнөх өдөр (Smart) — баримт байхгүй, татахгүй
   const fbn=fb.filter(d=>!POS0||d>=POS0),runs=[];fbn.forEach(d=>{const r=runs[runs.length-1];if(r&&dNext(r[r.length-1])===d)r.push(d);else runs.push([d])});
+  // 25.3: утас — нэгтгэлгүй өдрийг нэг нэгээр татаж, тэр даруй нэгтгээд баримтыг санах ойгоос чөлөөлнө
+  if(MOB){my.raw=[];let dn=0;await dayPool(fbn.length,DAY_PAR,async i=>{const q=await db.collection('pos_sales').where('date','==',fbn[i]).get();my.pd.push(...sumAgg(q.docs.map(d=>d.data())));if(my.prog)my.prog(++dn,fbn.length,'баримт')});return}
   const L=[];await Promise.all(runs.map(async r=>{const q=r.length>3?[await db.collection('pos_sales').where('date','>=',r[0]).where('date','<=',r[r.length-1]).get()]:await Promise.all(r.map(d=>db.collection('pos_sales').where('date','==',d).get()));
     q.forEach(x=>x.docs.forEach(d=>L.push(d.data())))}));
   my.raw=L}
@@ -4260,7 +4270,7 @@ window.posLppPriceApply=async({name,file,rows,fix,fixUp,addNew})=>{const C=await
 let PRI=false,PRSTK=null,PRR=null;
 async function pdGet(A,B){const dates=[];for(let d=new Date(A+'T12:00:00');dates.length<800;d.setDate(d.getDate()+1)){const k=iso(d);if(k>B)break;dates.push(k.replace(/-/g,'/'))}
   const yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})(),need=dates.filter(d=>!PDC.has(d)),out=[];
-  if(need.length){const q=await db.collection('pos_day').where('date','>=',need[0]).where('date','<=',need[need.length-1]).get(),nb={};q.docs.forEach(x=>{const D=x.data();(nb[D.date]=nb[D.date]||[]).push(D)});
+  if(need.length){const nb={};await dayFetch(need,D=>(nb[D.date]=nb[D.date]||[]).push(D));
     need.forEach(d=>{const L=nb[d]||[];if(d<yd&&L.every(x=>(+x.v||0)>=DSA.DAYV&&!x.dirty))PDC.set(d,L);else out.push(...L)})}
   dates.forEach(d=>{if(PDC.has(d))out.push(...PDC.get(d))});return out}
 function prInit(){const t=todayIso(),L=PLISTS.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:(b.start||'')>(a.start||'')?1:(b.at||'')<(a.at||'')?-1:1),cur=$('prL').value;
