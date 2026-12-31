@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="25.7">
+<meta name="vivi-ver" content="25.8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -1106,7 +1106,7 @@ const PERM_TABS=[['home','Нүүр','дэлгүүрийн борлуулалт, 
 const PERM_SUB={
   guide:[['mk.gd','📜 Удирдамж бичих, батлуулахаар илгээх'],['mk.plan','📅 Маркетингийн төлөвлөгөө засах'],['mk.vreq','🎫 Ваучер хүсэлт гаргах']],
   ws:[['ws.sale','🛒 Бөөний борлуулалт хийх, төлбөр бүртгэх'],['ws.hist','📜 Бөөний түүх, нэхэмжлэх'],['ws.cust','👥 Бөөний харилцагч бүртгэх, засах'],['ws.price','💲 Бөөний үнийн бодлого, нэхэмжлэхийн тохиргоо']],
-  rep:[['rep.sum','📊 Тойм'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах'],['rcpt.del','✕ Баримт цуцлах (устгах, сэргээх) — давхар/алдаатай баримт'],['cash','💵 Ээлж, бэлэн мөнгө'],['till.z','🗒 Z тайлан'],['till.aud','👁 Кассчны үйлдэл'],['till.pk','⏸ Кассын хүлээлгэ (хүлээлгэнд оруулсан, зарсан, цуцалсан баримт)'],['park.sell','💼 Хүлээлгээс борлуулах (байгууллага — үнэ, хөнгөлөлт өөрчилж; нягтлан)'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.chk','✅ Баримт шалгах'],['rep.pl','💲 Шинэ үнийн үр дүн'],['rep.sup','🤝 Нийлүүлэгчийн борлуулалт, тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.supcut','✂ Бууруулсан тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
+  rep:[['rep.sum','📊 Тойм'],['rep.cred','💳 Зээлээр авсан хүмүүс — нэр, баримт, бараа («Тойм» эрхтэй хамт)'],['rep.fc','📈 Өнөөдрийн таамаг (борлуулалтын урьдчилсан тооцоо)'],['rep.hour','⏱ Цагаар харьцуулах'],['rcpt','🧾 Баримтууд — харах'],['rcpt.del','✕ Баримт цуцлах (устгах, сэргээх) — давхар/алдаатай баримт'],['cash','💵 Ээлж, бэлэн мөнгө'],['till.z','🗒 Z тайлан'],['till.aud','👁 Кассчны үйлдэл'],['till.pk','⏸ Кассын хүлээлгэ (хүлээлгэнд оруулсан, зарсан, цуцалсан баримт)'],['park.sell','💼 Хүлээлгээс борлуулах (байгууллага — үнэ, хөнгөлөлт өөрчилж; нягтлан)'],['cash.dep','💰 Бэлэн мөнгө тушаалт — менежер тоолох, банкны баримт хавсаргах'],['cash.iss','🧾 Кассын тулгалтын асуудал — касс руу илгээх, шийдвэрлэх, авлага'],['rep.acc','📋 Борлуулалтын жагсаалт, Smart тайлан, SaleMany, нягтлангийн тохиргоо'],['rep.new','🆕 Шинэ ачааны борлуулалт'],['rep.chk','✅ Баримт шалгах'],['rep.pl','💲 Шинэ үнийн үр дүн'],['rep.sup','🤝 Нийлүүлэгчийн борлуулалт, тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.supcut','✂ Бууруулсан тооцоо — «Өртөг, ашиг» эрхтэй хамт'],['rep.disc','🔍 Хөнгөлөлтийн хяналт'],['rep.hist','📥 Smart-ын түүх'],['rep.trip','🚐 Явуулын касс']],
   stock:[['stock.bal','📦 Үлдэгдэл, хасах үлдэгдэл'],['stock.age','⏳ Насжилт'],['stock.in','⬇ Орлого'],['stock.move','⇄ Шилжүүлэг'],['stock.out','⬆ Зарлага'],['stock.cnt','✓ Тооллого (кассаар)'],
     ['wh','🚚 Агуулах (LPP) — скан, илгээмж, хүргэлт, шошго, бүтээмж'],['whedit','🚚 Агуулах (LPP) — илгээмж засах, цуцлах, хүргэлт устгах'],
     ['rcv_view','📥 Хүлээн авалт — бүх дэлгүүрийг харах (агуулахын ажилтан)'],['rcv_fc','📥 Хүлээн авалт — Food city'],['rcv_dr','📥 Хүлээн авалт — Драгон'],['rcv_ns','📥 Хүлээн авалт — Нийслэл'],['rcv_ht','📥 Хүлээн авалт — Бөөн'],
@@ -2503,6 +2503,45 @@ function stStatD(DL){const pay={};let sale=0,ret=0,n=0,nr=0,q=0,a=0,c=0;
     if(D.src==='smart'){a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const u=unitCost(sumLine(code));if(u!=null){a+=+it[1]||0;c+=u*(+it[0]||0)}})});
   return {net:sale+ret,n,avg:n?sale/n:0,qty:q,ret:nr,retV:-ret,pay,mg:a?Math.round((a-c)/a*100):null,last:''}}
 // тойм (KPI, касс, төлбөр, кассчин, цаг) — нэгтгэлээс
+/* ==== 25.8 💳 «Зээлээр» — хэн авсан: Тойм → Төлбөрийн хэлбэр → «Зээлээр» мөр → хүнээр → баримт, бараа ====
+   Зөвхөн харуулна (төлөлт, үлдэгдэл — VIVI Kontrola «Авлага»). Өдрийн нэгтгэлээс зээлтэй өдрүүдийг олж, зөвхөн тэр өдрүүдийн баримтын хэрэгтэй талбарыг татна. */
+const CRL={R:[],A:'',B:'',st:'',sum:0,cnt:0,p:null,run:0},crlCan=()=>can('rep.cred');
+const CRL_F=['uid','id','date','time','store','reg','cashier','type','total','payments'];
+async function crlQ(col,a,b,on,mask){let L=null;try{L=await fsRest(col,a,b,mask)}catch(e){}if(L){for(const x of L)if(x.document)on(fsObj(x.document.fields));return}
+  const c=db.collection(col),q=await(a===b?c.where('date','==',a):c.where('date','>=',a).where('date','<=',b)).get();q.docs.forEach(d=>on(d.data()))}
+const crlTyp=(p,s)=>{if(s.store==='WS')return 'Бөөн';const L=PART||[],c=String(p.partnerCode||''),n=String(p.partner||'').trim().toLowerCase(),x=L.find(y=>c&&String(y[0])===c)||L.find(y=>String(y[1]||'').trim().toLowerCase()===n),t=x&&x[2]||'';return t?t[0].toUpperCase()+t.slice(1):x?'Төрөл сонгоогүй':'Жагсаалтад байхгүй'};
+function crlOpen(){if(!crlCan())return;CRL.p=null;CRL.A=$('d1').value;CRL.B=$('d2').value;$('pbox').innerHTML='<div id="crl"></div>';$('pm').classList.remove('hide');crlLoad()}
+async function crlLoad(){const run=++CRL.run,A=CRL.A.replace(/-/g,'/'),B=CRL.B.replace(/-/g,'/'),td=iso(new Date()).replace(/-/g,'/');CRL.st=gSt;CRL.R=[];CRL.sum=CRL.cnt=0;CRL.err='';crlHead('⏳ Ачаалж байна…');
+  try{const dates=[];for(let d=new Date(A.replace(/\//g,'-')+'T12:00:00');dates.length<400;d.setDate(d.getDate()+1)){const k=iso(d).replace(/-/g,'/');if(k>B||k>td)break;dates.push(k)}
+    if(!dates.length)throw new Error('Хугацаа буруу');
+    const P={};await crlQ('pos_day',dates[0],dates[dates.length-1],x=>(P[x.date]=P[x.date]||[]).push(x),['date','store','v','dirty','pays','payn']);if(run!==CRL.run)return;
+    // нэгтгэлгүй / хуучирсан өдөр ба зээлтэй өдөр л
+    const need=dates.filter(d=>d===td||!P[d]&&(!POS0||d>=POS0)||(P[d]||[]).some(x=>x.dirty||(+x.v||0)<DSA.DAYV||(x.pays||{})['Зээлээр']||(x.payn||{})['Зээлээр']));let dn=0;
+    await dayPool(need.length,DAY_PAR,async i=>{await crlQ('pos_sales',need[i],need[i],s=>{if(s.type!=='sale'&&s.type!=='return')return;if(CRL.st&&s.store!==CRL.st)return;
+        (s.payments||[]).filter(p=>p.form==='Зээлээр').forEach(p=>{const nm=String(p.partner||'').trim()||'(нэргүй)',c=String(p.partnerCode||'');CRL.R.push({k:c||nm.toLowerCase(),nm,c,t:crlTyp(p,s),uid:s.uid,id:s.id,d:String(s.date||'').replace(/\//g,'-'),tm:String(s.time||'').slice(0,5),st:s.store,reg:s.reg||'',ca:s.cashier||'',ret:s.type==='return',a:+p.amount||0,tot:+s.total||0})})},CRL_F);
+      if(run!==CRL.run)return;const h=$('crlM');if(h)h.textContent='⏳ Баримт хайж байна… '+(++dn)+'/'+need.length+' өдөр'});
+    if(run!==CRL.run)return;CRL.sum=CRL.R.reduce((a,x)=>a+x.a,0);CRL.R.sort((a,b)=>(b.d+b.tm).localeCompare(a.d+a.tm))}
+  catch(e){if(run!==CRL.run)return;CRL.err=String(e.code||e.message||e)}
+  crlDraw()}
+function crlHead(msg){const el=$('crl');if(!el)return;el.innerHTML='<div style="display:flex;gap:8px;align-items:center"><h3 style="flex:1;margin:0">💳 Зээлээр авсан'+(CRL.st?' — '+esc(STN[CRL.st]||CRL.st):'')+'</h3><button class="btn" id="crlX" style="min-height:34px">✕ Хаах</button></div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0"><input type="date" class="inp" id="crlA" style="width:auto" value="'+CRL.A+'"> → <input type="date" class="inp" id="crlB" style="width:auto" value="'+CRL.B+'"><button class="btn pri" id="crlGo">Харах</button><button class="btn" id="crlXl">⬇ Excel</button></div><div id="crlM" class="small">'+msg+'</div><div id="crlK"></div><div id="crlT" style="overflow-x:auto"></div>';
+  $('crlX').onclick=()=>{CRL.run++;pClose()};$('crlGo').onclick=()=>{const a=$('crlA').value,b=$('crlB').value;if(!a||!b||a>b)return alert('Хугацаагаа шалгана уу');CRL.A=a;CRL.B=b;CRL.p=null;crlLoad()};
+  $('crlXl').onclick=()=>xtXlsx(CRL.p?'crlr':'crlp','VIVI_zeeleer_'+(CRL.p?'barimt_':'')+CRL.A+'_'+CRL.B,'Зээлээр')}
+function crlDraw(){crlHead(CRL.err?'<span class="hot">Алдаа: '+esc(CRL.err)+'</span>':'');if(CRL.err||!$('crl'))return;const R=CRL.R;
+  if(!CRL.p){const M=new Map(),T=new Map();R.forEach(x=>{let r=M.get(x.k);if(!r)M.set(x.k,r={k:x.k,nm:x.nm,c:x.c,t:x.t,n:0,b:0,r:0,last:x.d});r[x.ret?'r':'b']+=x.a;r.n++;const t=T.get(x.t)||T.set(x.t,{n:0,a:0}).get(x.t);t.n++;t.a+=x.a});
+    $('crlM').innerHTML=R.length?'<b>'+M.size+'</b> хүн / харилцагч · <b>'+R.length+'</b> баримт · нийт <b>'+money(CRL.sum)+'</b><br>Нэр дээр дарж баримт, барааг харна. Энэ нь тухайн хугацаанд зээлээр <b>авсан</b> дүн — төлсөн эсэх, үлдэгдэл: VIVI Kontrola → «Авлага».':'Энэ хугацаанд кассаар зээлээр авсан баримт алга.';
+    $('crlK').innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+[...T].sort((a,b)=>b[1].a-a[1].a).map(([k,v])=>'<span class="chip">'+esc(k)+': <b>'+money(v.a)+'</b> · '+v.n+'</span>').join('')+'</div>';
+    const L=[...M.values()].sort((a,b)=>(b.b+b.r)-(a.b+a.r)).map(r=>{const x=[r.nm,r.t,r.n,r.b+r.r,r.r||null,r.last,r.c];x.k=r.k;return x});
+    xtable('crlT','crlp',['Нэр','Төрөл','Баримт','Дүн ₮','Үүнээс буцаалт ₮','Сүүлд','Код'],L,{noSum:[6],rowAttr:x=>' data-crlp="'+esc(x.k)+'" style="cursor:pointer"',cell:(x,c)=>c===0?'<b style="color:var(--blue,#2563eb);text-decoration:underline">'+esc(x[0])+'</b>':x[c]==null?'':typeof x[c]==='number'?nfx(x[c]):esc(x[c])});return}
+  const L=R.filter(x=>x.k===CRL.p),p=L[0]||{nm:''},sm=L.reduce((a,x)=>a+x.a,0);
+  $('crlM').innerHTML='<button class="btn" id="crlBk" style="min-height:32px">← Бүх хүн</button> <b style="font-size:16px">'+esc(p.nm)+'</b> · '+esc(p.t||'')+' · '+L.length+' баримт · <b>'+money(sm)+'</b><br>Мөр дээр дарж авсан барааг харна.';$('crlBk').onclick=()=>{CRL.p=null;crlDraw()};
+  xtable('crlT','crlr',['Огноо','Зээлээр ₮','Дэлгүүр','Баримт','Цаг','Касс','Кассчин','Баримтын дүн ₮','Төрөл','Нэр'],L.map(x=>{const r=[x.d,x.a,STN[x.st]||x.st,x.id,x.tm,String(x.reg),x.ca,x.tot,x.ret?'буцаалт':'борлуулалт',x.nm];r.u=x.uid;return r}),{noSum:[5],rowAttr:x=>' data-crlr="'+esc(x.u)+'" style="cursor:pointer"',cell:(x,c)=>c===3?'<span style="color:var(--blue,#2563eb);text-decoration:underline">'+esc(x[3])+'</span>':x[c]==null?'':typeof x[c]==='number'?nfx(x[c]):esc(x[c])})}
+async function crlGoods(tr,u){const nx=tr.nextElementSibling;if(nx&&nx.dataset.crlg){nx.remove();return}const n=document.createElement('tr');n.dataset.crlg='1';n.innerHTML='<td colspan="'+tr.children.length+'" style="background:#f6f8fa;text-align:left">⏳</td>';tr.after(n);const td=n.firstChild;
+  try{const d=await db.collection('pos_sales').doc(u).get(),s=d.exists?d.data():null;if(!s){td.textContent='Баримт олдсонгүй';return}
+    td.innerHTML=(s.lines||[]).map(l=>'<div style="padding:3px 0;border-bottom:1px solid #e8ebee">'+esc(l.name||l.code)+' <span class="small">'+esc(l.code||'')+'</span><br><b>'+nfx(+l.qty||0)+' ш × '+money(+l.unit||+l.price||0)+' = '+money(+l.sum||0)+'</b></div>').join('')+'<div class="small" style="padding-top:4px">Төлбөр: '+(s.payments||[]).map(p=>esc(p.form+(p.bank?' · '+p.bank:'')+(p.partner?' · '+p.partner:''))+' '+money(+p.amount||0)).join(', ')+'</div>'}
+  catch(e){td.textContent='Алдаа: '+(e.code||e.message||e)}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-crl],[data-crlp],[data-crlr]');if(!t)return;if(t.dataset.crl)return crlOpen();if(t.dataset.crlp!=null){CRL.p=t.dataset.crlp;return crlDraw()}crlGoods(t,t.dataset.crlr)});
+const crlRow=k=>k==='Зээлээр'&&crlCan();
 function drawSumK(){const DL=sumDays().filter(D=>!gSt||D.store===gSt),T=f=>DL.reduce((a,D)=>a+(+D[f]||0),0),sale=T('sale'),ret=T('ret'),n=T('n'),nr=T('nr');
   let a=0,c=0,ni=0,m=0;DL.forEach(D=>{if(D.src==='smart'){ni+=+D.hl||0;m+=+D.hlc||0;a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const nd=+it[8]||1;ni+=nd;const u=unitCost(sumLine(code));if(u!=null){m+=nd;a+=+it[1]||0;c+=u*(+it[0]||0)}})});
   const SMD=DL.filter(D=>D.src==='smart');
@@ -2519,7 +2558,7 @@ function drawSumK(){const DL=sumDays().filter(D=>!gSt||D.store===gSt),T=f=>DL.re
     Object.entries(D.cashier||{}).forEach(([k,x])=>add(Ca,(D.src==='smart'&&k==='—'?'Борлуулагч тодорхойгүй (Smart)':k)+' · '+sn,(+x.n||0)+(+x.nr||0),+x.s||0));
     Object.entries(D.hour||{}).forEach(([k,x])=>{if(+x.n)add(Hr,k+':00',+x.n||0,(+x.s||0)-(+x.r||0))})});
   $('cStore').innerHTML=bars(srt(St),'Дэлгүүр · касс');
-  $('cPay').innerHTML=tbl(['Хэлбэр','Тоо','Дүн'],srt(Py).map(x=>'<tr><td>'+esc(x.k)+'</td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
+  $('cPay').innerHTML=tbl(['Хэлбэр','Тоо','Дүн'],srt(Py).map(x=>'<tr'+(crlRow(x.k)?' data-crl="1" style="cursor:pointer"':'')+'><td>'+(crlRow(x.k)?'<b style="color:var(--blue,#2563eb);text-decoration:underline">'+esc(x.k)+'</b> <span class="small">— хэн авсан ›</span>':esc(x.k))+'</td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
   $('cCash').innerHTML=bars(srt(Ca),'Кассчин');
   const H=[...Hr.values()].sort((x,y)=>x.k<y.k?-1:1);
   $('cHour').innerHTML=H.length?H.map(x=>'<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span class="small" style="width:44px">'+x.k+'</span><div class="bar" style="flex:1;height:14px;margin:0"><i style="width:'+x.v/max(H)*100+'%"></i></div><span class="n" style="min-width:110px">'+money(x.v)+'</span></div>').join(''):'<div class="small">Өгөгдөл алга</div>'}
@@ -2563,7 +2602,7 @@ function draw(){
   const bars=(g,name)=>tbl([name,'Баримт','Дүн'],g.map(x=>'<tr><td>'+esc(x.k)+'<div class="bar"><i style="width:'+Math.max(0,x.v)/max(g)*100+'%"></i></div></td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
   $('cStore').innerHTML=bars(group(sales,s=>s.storeName+' · Касс '+s.reg,s=>s.total),'Дэлгүүр · касс');
   const pays=[];sales.forEach(s=>(s.payments||[]).forEach(p=>pays.push(p)));
-  $('cPay').innerHTML=tbl(['Хэлбэр','Тоо','Дүн'],group(pays,p=>p.form+(p.bank?' · '+p.bank:''),p=>p.amount).map(x=>'<tr><td>'+esc(x.k)+'</td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
+  $('cPay').innerHTML=tbl(['Хэлбэр','Тоо','Дүн'],group(pays,p=>p.form+(p.bank?' · '+p.bank:''),p=>p.amount).map(x=>'<tr'+(crlRow(x.k)?' data-crl="1" style="cursor:pointer"':'')+'><td>'+(crlRow(x.k)?'<b style="color:var(--blue,#2563eb);text-decoration:underline">'+esc(x.k)+'</b> <span class="small">— хэн авсан ›</span>':esc(x.k))+'</td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
   $('cCash').innerHTML=bars(group(sales,s=>s.cashier+' · '+s.storeName,s=>s.total),'Кассчин');
   const H=group(S,s=>(s.time||'').slice(0,2)+':00',s=>s.total).sort((a,b)=>a.k<b.k?-1:1);
   $('cHour').innerHTML=H.length?H.map(x=>'<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span class="small" style="width:44px">'+x.k+'</span><div class="bar" style="flex:1;height:14px;margin:0"><i style="width:'+x.v/max(H)*100+'%"></i></div><span class="n" style="min-width:110px">'+money(x.v)+'</span></div>').join(''):'<div class="small">Өгөгдөл алга</div>';
