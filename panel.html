@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="25.4">
+<meta name="vivi-ver" content="25.7">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -137,7 +137,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
 </style>
 </head>
 <body>
-<div id="login">
+<div id="login" class="hide">
   <h1 style="margin:0 0 4px;font-size:22px">VIVI POS хяналт <span style="font-size:14px;color:var(--mut)">v<span class="appver"></span></span></h1>
   <div class="small">Туршилтын үүл: vivi-pos-test</div>
   <input id="le" type="email" placeholder="И-мэйл" autocomplete="username">
@@ -1062,6 +1062,8 @@ async function permMig(){if(!(ME&&ME.admin)||!db)return;try{const ref=db.collect
     if(add.length){await db.collection('pos_panel_users').doc(doc.id).update({perms:[...P]});log.push(doc.id+': '+[...new Set(add)].join(', '))}}
   await ref.set({v:1,at:new Date().toISOString(),by:(auth.currentUser&&auth.currentUser.email)||'',log});if(log.length)await auditCfg('perm_mig',{n:log.length,log}).catch(()=>{});console.log('permMig',log)}catch(e){console.warn('permMig',e)}}
 async function init(){try{crumbShow()}catch(e){}
+  // 25.5: нэвтрэлт сэргээгдэж дуустал нэвтрэх хуудсыг харуулахгүй (хуудас дахин ачаалагдахад «гарсан» мэт харагддаг байсан)
+  const LS=()=>{const b=$('boot');if(b)b.remove();if(!ME)$('login').classList.remove('hide')};$('login').classList.add('hide');document.body.insertAdjacentHTML('beforeend','<div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#5c5c58;font-size:16px">VIVI POS хяналт — ачаалж байна…</div>');setTimeout(LS,8000);
   try{
     if(!window.firebase)for(const m of ['app','auth','firestore'])await loadScript('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-'+m+'-compat.js');
     firebase.initializeApp(FB_CONFIG);auth=firebase.auth();db=firebase.firestore();
@@ -1070,14 +1072,14 @@ async function init(){try{crumbShow()}catch(e){}
     if(MOB){try{if(!localStorage.getItem('vivi_pclr2')&&db.clearPersistence)db.clearPersistence().then(()=>localStorage.setItem('vivi_pclr2','1')).catch(()=>{})}catch(e){}}
     else try{const pr=db.enablePersistence&&db.enablePersistence({synchronizeTabs:true});if(pr&&pr.catch)pr.catch(e=>console.warn('persistence',e&&e.code))}catch(e){}
     if(PERF.on){db=perfWrap(db,'');document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;left:8px;bottom:8px;z-index:9999;background:#b3261e;color:#fff;padding:4px 10px;border-radius:12px;font-size:12px;cursor:pointer" onclick="perfShow()">⏱ хурдны шинжилгээ асаалттай — харах</div>')}
-    auth.onAuthStateChanged(async u=>{if(!u){ME=null;$('login').classList.remove('hide');$('app').classList.add('hide');return}
+    auth.onAuthStateChanged(async u=>{if(!u){ME=null;if($('boot'))$('boot').remove();$('login').classList.remove('hide');$('app').classList.add('hide');return}
       const em=(u.email||'').toLowerCase();let P=null;
       if(em===PANEL_EMAIL)P={owner:true,admin:true,perms:PERM_ALL};
       else{try{const d=await db.collection('pos_panel_users').doc(em).get(),x=d.exists?d.data():null;if(x&&x.active!==false)P={admin:!!x.admin,perms:x.admin?PERM_ALL:(x.perms||[]),name:x.name||''}}catch(e){}}
       if(!P){$('lm').innerHTML='<b>'+esc(u.email||'')+'</b> — хяналтын самбарт орох эрхгүй. Захиралд хандаж, «👤 Хэрэглэгч» цэсэнд имэйлээ нэмүүлнэ үү.';$('lp').value='';auth.signOut();return}
       P.boss=BOSS.includes(em);ME=P;if(!P.owner)db.collection('pos_panel_users').doc(em).update({lastLogin:new Date().toISOString()}).catch(()=>{});
-      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();$('login').classList.add('hide');$('app').classList.remove('hide');listen();setTimeout(permMig,4000);if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>imgLoad(),9000);if(!MOB)setTimeout(autoClose,6000)});
-  }catch(e){$('lm').textContent=e.message||String(e)}
+      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();if($('boot'))$('boot').remove();$('login').classList.add('hide');$('app').classList.remove('hide');listen();setTimeout(permMig,4000);if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>LOADP.then(()=>imgLoad()),9000);if(!MOB)setTimeout(autoClose,6000)});
+  }catch(e){LS();$('lm').textContent=e.message||String(e)}
 }
 const APP_VER=document.querySelector('meta[name=vivi-ver]').content;document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER);document.title='VIVI POS хяналт '+APP_VER;
 /* ---- Шинэ хувилбар шалгах. GitHub Pages хуудсыг 10 минут кэшлэдэг тул файлын толгойг кэшгүй татаж хувилбарыг харьцуулна ---- */
@@ -2331,7 +2333,7 @@ function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true
     if(td>=A&&td<=B){const QT=db.collection('pos_sales').where('date','==',td),take=s=>{if(SUMM!==my)return;my.live=s.docs.map(d=>d.data());my.liveOk=true;if(my.ready)ok2()};
       QT.get({source:'server'}).then(s=>{if(!my.liveOk){my.srv=new Set(s.docs.map(d=>d.id));my.srvAt=Date.now();take(s)}}).catch(()=>{});setTimeout(()=>{if(!my.liveOk&&my.lastC)take(my.lastC)},20000);
       unsub.push(QT.onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.fromCache&&!my.liveOk&&navigator.onLine!==false){my.lastC=s;return}if(s.metadata.fromCache&&my.srv&&Date.now()-my.srvAt<10000){const h=new Set(s.docs.map(d=>d.id));for(const id of my.srv)if(!h.has(id))return}take(s)},err))}else my.liveOk=true;
-    let ck='Хугацаа '+A+' – '+B;const ck0=ck;CRUMB.set(ck);if(MOB)my.prog=(i,n,w)=>{if(SUMM!==my)return;CRUMB.done(ck);ck=ck0+' · '+(w||'нэгтгэл')+' '+i+'/'+n;CRUMB.set(ck);if(!first)return;$('busyT').textContent='Борлуулалтын өгөгдөл ачаалж байна… '+(w?'баримт ':'')+i+'/'+n+' өдөр'};sumLoad(my).then(()=>sumHist(my)).then(()=>{CRUMB.done(ck);my.ready=true;ok2();done()}).catch(e=>{CRUMB.done(ck);err(e)})}
+    let ck='Хугацаа '+A+' – '+B;const ck0=ck;CRUMB.set(ck);if(MOB)my.prog=(i,n,w)=>{if(SUMM!==my)return;CRUMB.done(ck);ck=ck0+' · '+(w||'нэгтгэл')+' '+i+'/'+n;CRUMB.set(ck);if(!first)return;$('busyT').textContent='Борлуулалтын өгөгдөл ачаалж байна… '+(w?'баримт ':'')+i+'/'+n+' өдөр'};const stp=w=>{if(!MOB||SUMM!==my)return;CRUMB.done(ck);ck=ck0+' · '+w;CRUMB.set(ck)};sumLoad(my).then(()=>{stp('Smart түүх');return sumHist(my)}).then(()=>{stp('дэлгэц зурах');my.ready=true;ok2();done();setTimeout(()=>CRUMB.done(ck),MOB?2500:0)}).catch(e=>{CRUMB.done(ck);err(e)})}
   // кассчны үйлдлийн лог (өдөрт ~600 бичлэг) — зөвхөн «Хяналт: кассчны үйлдэл» нээхэд татна
   if(AUDQ){AUDQ.un();AUDQ=null}allAudit=[];AUDK=[t1,t2];setTimeout(audWatch,0);
   unsub.push(db.collection('pos_shifts').where('opened','>=',t1).where('opened','<=',t2).onSnapshot(s=>{allShifts=s.docs.map(d=>d.data());drawSoon()},err));
@@ -2429,12 +2431,36 @@ const PDC=new Map();
 const DAY_CH=4,DAY_PAR=4,daySleep=()=>new Promise(r=>setTimeout(r,0));
 // 25.4: n ажлыг зэрэг k-аар (дараалсан биш) — санах ой бага, хүлээлт богино
 async function dayPool(n,k,fn){let i=0,e=null;const w=async()=>{while(i<n&&!e){const x=i++;try{await fn(x)}catch(er){e=er}await daySleep()}};await Promise.all(Array.from({length:Math.min(k,n)},w));if(e)throw e}
-async function dayFetch(need,on,prog){const step=MOB?DAY_CH:Math.max(1,need.length);let dn=0;if(prog)prog(0,need.length);
-  await dayPool(Math.ceil(need.length/step),MOB?DAY_PAR:1,async j=>{const c=need.slice(j*step,j*step+step),S=new Set(c);
-    const q=await db.collection('pos_day').where('date','>=',c[0]).where('date','<=',c[c.length-1]).get();q.docs.forEach(d=>{const x=d.data();if(S.has(x.date))on(x)});dn+=c.length;if(prog)prog(dn,need.length)})}
+/* 25.6: утас — Firestore REST-ээр зөвхөн хэрэгтэй талбарыг татна (SDK-ийн дотоод хуулбар үүсэхгүй). Алдаа гарвал SDK-ээр (өмнөх арга) */
+const FSR={base:'https://firestore.googleapis.com/v1/projects/'+FB_CONFIG.projectId+'/databases/(default)/documents:runQuery',off:false};
+const fsVal=v=>{for(const k in v){const x=v[k];return k==='integerValue'||k==='doubleValue'?+x:k==='mapValue'?fsObj(x.fields):k==='arrayValue'?(x.values||[]).map(fsVal):k==='nullValue'?null:x}return null},fsObj=f=>{const o={};for(const k in f||{})o[k]=fsVal(f[k]);return o};
+async function fsRest(col,a,b,mask){const tk=await auth.currentUser.getIdToken(),F=(op,v)=>({fieldFilter:{field:{fieldPath:'date'},op,value:{stringValue:v}}}),sq={from:[{collectionId:col}],where:a===b?F('EQUAL',a):{compositeFilter:{op:'AND',filters:[F('GREATER_THAN_OR_EQUAL',a),F('LESS_THAN_OR_EQUAL',b)]}}};
+  if(mask)sq.select={fields:mask.map(f=>({fieldPath:f}))};
+  // хариу 12 секундэд ирэхгүй бол SDK руу шилжинэ
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);try{
+  const r=await fetch(FSR.base,{signal:ac.signal,method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:sq})});if(!r.ok)throw new Error('REST '+r.status);
+  const L=await r.json();if(!Array.isArray(L)||L.some(x=>x.error))throw new Error('REST format');return L}finally{clearTimeout(tm)}}
+// хугацааны баримт бүрийг on(x)-д нэг нэгээр өгнө
+async function dayQ(col,a,b,on,mask,src){if(MOB&&!FSR.off){let L=null;try{L=await fsRest(col,a,b,mask)}catch(e){FSR.off=true;console.warn('fsRest → SDK',e&&e.message)}
+    if(L){for(let i=0;i<L.length;i++){const d=L[i].document;L[i]=null;if(d)on(fsObj(d.fields))}return}}
+  const c=db.collection(col),q=await (a===b?c.where('date','==',a):c.where('date','>=',a).where('date','<=',b)).get(...(src?[{source:src}]:[]));q.docs.forEach(d=>on(d.data()))}
+async function dayFetch(need,on,prog,src,mask,after){const step=MOB?DAY_CH:1e9,CH=[];let dn=0;if(prog)prog(0,need.length);
+  // 25.5: дутуу өдрүүд завсартай бол завсрын өдрүүдийг татахгүй — дараалсан хэсэг бүрээр
+  need.forEach(d=>{const r=CH[CH.length-1];if(r&&r.length<step&&dNext(r[r.length-1])===d)r.push(d);else CH.push([d])});
+  await dayPool(CH.length,DAY_PAR,async j=>{const c=CH[j],S=new Set(c);await dayQ('pos_day',c[0],c[c.length-1],x=>{if(S.has(x.date))on(x)},mask,src);if(after)after(c);dn+=c.length;if(prog)prog(dn,need.length)})}
+/* 25.6: утасны хөнгөн нэгтгэл («Нүүр», «Тойм») — барааны мөрийг өдөр бүрээр биш, дэлгүүр бүрээр НЭГ нийлбэрт (it[8] = хэдэн өдөр) нийлүүлж, өдрийн баримтаас зөвхөн жижиг талбарыг үлдээнэ */
+const LITE_F=['v','dirty','date','store','sale','ret','n','nr','sq','qty','base','disc','eb','pays','payn','cashier','hour','item','promo','gift','trip','rets'];
+async function sumLoadLite(my,dates){const IT={},pd=[],fb=[],P={};
+  const absorb=D=>{const o=IT[D.store]||(IT[D.store]=new Map());for(const c in D.item||{}){const x=D.item[c];let y=o.get(c);if(!y)o.set(c,y=[0,0,0,0,0,0,0,0,0]);for(let k=0;k<8;k++)y[k]+=+x[k]||0;y[8]++}
+    ['mn','tills','tsum','dup','bad','sh'].forEach(k=>{delete D[k]});D.item={};pd.push(D)};
+  await dayFetch(dates,x=>(P[x.date]=P[x.date]||[]).push(x),my.prog,null,LITE_F,c=>c.forEach(d=>{const L=P[d];delete P[d];if(!L||L.some(x=>(+x.v||0)<DSA.DAYV||x.dirty))fb.push(d);else L.forEach(absorb)}));
+  my.fb=fb.sort();const fbn=my.fb.filter(d=>!POS0||d>=POS0);let dn=0;if(fbn.length&&my.prog)my.prog(0,fbn.length,'баримт');
+  await dayPool(fbn.length,2,async i=>{const M=new Map();await dayQ('pos_sales',fbn[i],fbn[i],x=>{if(!x.store)return;const K=String(x.date).replace(/\//g,'-')+'_'+x.store;let D=M.get(K);if(!D)M.set(K,D=DSA.empty(K));DSA.apply(D,x,1)});M.forEach(absorb);if(my.prog)my.prog(++dn,fbn.length,'баримт')});
+  Object.entries(IT).forEach(([st,o])=>{const D=pd.find(x=>x.store===st),I={};o.forEach((y,c)=>{I[c]=y});o.clear();D.item=I});my.pd=pd;my.raw=[]}
 async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;await pos0Load();
   if(MOB)for(const k of [...PDC.keys()])if(k<A||k>P)PDC.delete(k);   // утас: зөвхөн сонгосон хугацааны нэгтгэл санах ойд
   const dates=[];for(let d=new Date(A.replace(/\//g,'-')+'T12:00:00');dates.length<1500;d.setDate(d.getDate()+1)){const k=iso(d).replace(/-/g,'/');if(k>P)break;dates.push(k)}
+  if(MOB&&my===SUMM){PDC.clear();return sumLoadLite(my,dates)}
   const yd=(()=>{const t=new Date();t.setDate(t.getDate()-1);return iso(t).replace(/-/g,'/')})(),need=dates.filter(d=>!PDC.has(d)),by={},PD=[];
   if(need.length){const nb={};await dayFetch(need,x=>(nb[x.date]=nb[x.date]||[]).push(x),my.prog);
     need.forEach(d=>{const L=nb[d]||[];if(d<yd&&L.every(x=>(+x.v||0)>=DSA.DAYV&&!x.dirty))PDC.set(d,L);else by[d]=L})}
@@ -2446,7 +2472,7 @@ async function sumLoad(my){const A=my.A,P=my.P;if(A>P)return;await pos0Load();
   //       POS эхлэхээс өмнөх өдөр (Smart) — баримт байхгүй, татахгүй
   const fbn=fb.filter(d=>!POS0||d>=POS0),runs=[];fbn.forEach(d=>{const r=runs[runs.length-1];if(r&&dNext(r[r.length-1])===d)r.push(d);else runs.push([d])});
   // 25.3: утас — нэгтгэлгүй өдрийг нэг нэгээр татаж, тэр даруй нэгтгээд баримтыг санах ойгоос чөлөөлнө
-  if(MOB){my.raw=[];let dn=0;await dayPool(fbn.length,DAY_PAR,async i=>{const q=await db.collection('pos_sales').where('date','==',fbn[i]).get();my.pd.push(...sumAgg(q.docs.map(d=>d.data())));if(my.prog)my.prog(++dn,fbn.length,'баримт')});return}
+  if(MOB){my.raw=[];let dn=0;await dayPool(fbn.length,DAY_PAR,async i=>{const L=[];await dayQ('pos_sales',fbn[i],fbn[i],x=>L.push(x));my.pd.push(...sumAgg(L));if(my.prog)my.prog(++dn,fbn.length,'баримт')});return}
   const L=[];await Promise.all(runs.map(async r=>{const q=r.length>3?[await db.collection('pos_sales').where('date','>=',r[0]).where('date','<=',r[r.length-1]).get()]:await Promise.all(r.map(d=>db.collection('pos_sales').where('date','==',d).get()));
     q.forEach(x=>x.docs.forEach(d=>L.push(d.data())))}));
   my.raw=L}
@@ -2478,7 +2504,7 @@ function stStatD(DL){const pay={};let sale=0,ret=0,n=0,nr=0,q=0,a=0,c=0;
   return {net:sale+ret,n,avg:n?sale/n:0,qty:q,ret:nr,retV:-ret,pay,mg:a?Math.round((a-c)/a*100):null,last:''}}
 // тойм (KPI, касс, төлбөр, кассчин, цаг) — нэгтгэлээс
 function drawSumK(){const DL=sumDays().filter(D=>!gSt||D.store===gSt),T=f=>DL.reduce((a,D)=>a+(+D[f]||0),0),sale=T('sale'),ret=T('ret'),n=T('n'),nr=T('nr');
-  let a=0,c=0,ni=0,m=0;DL.forEach(D=>{if(D.src==='smart'){ni+=+D.hl||0;m+=+D.hlc||0;a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{ni++;const u=unitCost(sumLine(code));if(u!=null){m++;a+=+it[1]||0;c+=u*(+it[0]||0)}})});
+  let a=0,c=0,ni=0,m=0;DL.forEach(D=>{if(D.src==='smart'){ni+=+D.hl||0;m+=+D.hlc||0;a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const nd=+it[8]||1;ni+=nd;const u=unitCost(sumLine(code));if(u!=null){m+=nd;a+=+it[1]||0;c+=u*(+it[0]||0)}})});
   const SMD=DL.filter(D=>D.src==='smart');
   $('kpi').innerHTML=[['Цэвэр борлуулалт',money(sale+ret),1],['Баримт',n],['Дундаж баримт',money(n?sale/n:0)],['Борлуулсан тоо',T('sq')+' ш'],['Буцаалт',nr+' · '+money(-ret)],['И-баримт өгсөн',T('eb')],['Ашиг (өртөгтэй мөрөөр)',ni?money(a-c)+(a?' · '+Math.round((a-c)/a*100)+'%':'')+(m<ni?' ('+m+'/'+ni+')':''):'—']]
     .map(k=>'<div class="k'+(k[2]?' main':'')+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('')+
@@ -5022,8 +5048,13 @@ const lpcL=()=>PLISTS.filter(p=>spLive(p)&&!p.end&&p.prices&&(p.all||(p.stores||
 function lpcEff(e,L){let man=null,pm=null;L=L||lpcL();
   L.forEach(p=>{const v=p.prices[e];if(v!=null){if(p.src==='manual')man=v;else pm=v}});if(man!=null)return [Math.round(man),'manual'];if(pm!=null)return [Math.round(pm),'list'];
   const x=itRow(e);return x?[Math.round(+(x.price!=null&&x.price!==''?x.price:x.base)||0),'cat']:[null,'none']}
-async function lpcRun(force){if(!lpcCan())return;try{
-  if(force||!LPC.ships||Date.now()-LPC.t>30*60e3){const s=await db.collection('wh_ship').get();LPC.ships=s.docs.map(d=>d.data());LPC.t=Date.now();
+// 25.7: бүх илгээмжийг бүтнээр нь санах ойд барихгүй — зөвхөн баркод → үнэ; утсан дээр 4-4-өөр татна
+async function lpcShips(){const out=[],slim=x=>{const i={};for(const k in x.i||{}){const v=x.i[k];if(v&&+v.p>0)i[k]={p:+v.p}}out.push({deliv:x.deliv||'',dname:x.dname||'',createdAt:x.createdAt||'',i})};
+  if(!MOB){(await db.collection('wh_ship').get()).docs.forEach(d=>slim(d.data()));return out}
+  let last=null;for(;;){let q=db.collection('wh_ship').orderBy(firebase.firestore.FieldPath.documentId()).limit(4);if(last)q=q.startAfter(last);const s=await q.get();s.docs.forEach(d=>slim(d.data()));if(s.docs.length<4)return out;last=s.docs[s.docs.length-1];await daySleep()}}
+async function lpcRun(force){if(!lpcCan())return;if(MOB&&!force&&CURTAB!=='items')return;   // утас: зөвхөн «Бараа, үнэ, шошго» нээхэд (эхлэхэд биш)
+ try{
+  if(force||!LPC.ships||Date.now()-LPC.t>30*60e3){LPC.ships=await lpcShips();LPC.t=Date.now();
     try{const a=await db.collection('pos_config').doc('lpcheck').get();LPC.ack=a.exists?a.data().ack||{}:{}}catch(e){}}
   const G={};LPC.ships.forEach(y=>{const k=y.deliv||y.dname||'?',g=G[k]=G[k]||{k,name:y.dname||k,first:y.createdAt||'',P:{}};if((y.createdAt||'')<g.first)g.first=y.createdAt;Object.entries(y.i||{}).forEach(([e,v])=>{if(v&&+v.p>0)g.P[e.replace(/^k/,'')]=Math.round(+v.p)})});
   const LL=lpcL(),R=Object.values(G).map(g=>{const ack=LPC.ack[g.k]||{},bad=[];let n=0,ok=0,man=0,ak=0;Object.entries(g.P).forEach(([e,p])=>{n++;const [v,src]=lpcEff(e,LL);if(v===p){ok++;return}if(src==='manual'){man++;return}if(ack[e]===v){ak++;return}bad.push({e,p,v,src,name:(itRow(e)||{}).name||''})});return {...g,n,ok,man,ak,bad}}).sort((a,b)=>(b.first||'').localeCompare(a.first||''));
@@ -6720,12 +6751,13 @@ async function fcLoadHist(){const t=todayIso();if(FC.loaded===t)return;const A=a
   const miss=[];for(let d=A;d<t;d=addD(d,1))if(!P[d])miss.push(d);
   // 19.3: эхлээд өдрийн нэгтгэлээс (pos_day.mn — минут бүрийн дүн, ~3 баримт/өдөр); нэгтгэлгүй өдрийг л баримтаас. Борлуулалтгүй өдрийг ч хадгална — дахин татахгүй (өмнө нь удаа бүр ~8 000 баримт, 21 с)
   // 24.35.1: зөвхөн серверээс (кэшээс биш) — офлайн үед хоосон профайл хадгалахгүй; сүлжээгүй бол энэ удаа түүхгүй, дараа нь дахин
-  if(miss.length&&navigator.onLine!==false)try{const pq=await db.collection('pos_day').where('date','>=',miss[0].replace(/-/g,'/')).where('date','<',t.replace(/-/g,'/')).get({source:'server'}),pd={},raw=[];
-    pq.docs.forEach(x=>{const D=x.data(),d=dIso(D.date);if(miss.includes(d))(pd[d]=pd[d]||[]).push(D)});
+  if(miss.length&&navigator.onLine!==false)try{const pd={},raw=[],MS=d=>d.replace(/-/g,'/'),ck='Өнөөдрийн таамаг · түүх';
+    // 25.5: зөвхөн дутуу өдрүүд, хэсэгчлэн; нэгтгэлээс хэрэгтэй талбарыг л авч үлдэнэ (өмнө нь эхний дутуу өдрөөс хойшхи БҮХ нэгтгэл нэг дор → утас унадаг байсан)
+    CRUMB.set(ck);try{await dayFetch(miss.map(MS),D=>{const d=dIso(D.date);(pd[d]=pd[d]||[]).push({store:D.store,v:D.v,n:D.n,nr:D.nr,mn:D.mn})},(i,n)=>{if($('fcMsg'))$('fcMsg').textContent='Түүх ачаалж байна… '+i+'/'+n+' өдөр'},'server',['v','n','nr','date','store','mn']);
     const fromMn=L=>{const o={};L.forEach(D=>{const st=D.store||'?',x=o[st]||(o[st]={tot:0,c:new Array(FC_N).fill(0)});Object.entries(D.mn||{}).forEach(([k,v])=>{const w=+(v&&v[1])||0;x.c[fcSlot(k.slice(0,2)+':'+k.slice(2))]+=w;x.tot+=w})});
       Object.values(o).forEach(x=>{for(let i=1;i<FC_N;i++)x.c[i]+=x.c[i-1];x.c=x.c.map(Math.round);x.tot=Math.round(x.tot)});return o};
     for(const d of miss){const L=pd[d]||[];if(!L.length||L.some(D=>(+D.v||0)<3||!D.mn&&((+D.n||0)+(+D.nr||0))))raw.push(d);else P[d]=fromMn(L)}
-    if(raw.length){const by={};(await Promise.all(raw.map(d=>db.collection('pos_sales').where('date','==',d.replace(/-/g,'/')).get({source:'server'})))).forEach((q,i)=>by[raw[i]]=q.docs.map(x=>x.data()));raw.forEach(d=>P[d]=fcProfile(by[d]||[]))}
+    await dayPool(raw.length,DAY_PAR,async i=>{const L=[];await dayQ('pos_sales',MS(raw[i]),MS(raw[i]),x=>L.push({type:x.type,store:x.store,time:x.time,total:x.total}),['type','store','time','total'],'server');P[raw[i]]=fcProfile(L)});}finally{CRUMB.done(ck)}
     for(const d of miss)db.collection('pos_fc_day').doc(d).set({d,st:JSON.stringify(P[d]||{}),at:new Date().toISOString(),srv:true}).catch(()=>{})}
   catch(e){console.warn('fc hist (offline?)',e);miss.forEach(d=>delete P[d]);FC.histErr=e.code||e.message||String(e)}
   // өдрийн нийт дүн: POS-ын профиль + Smart-ын түүх (POS-оос өмнөх өдрүүд; шилжилтийн өдөр хоёулаа нэмэгдэнэ)
@@ -6734,7 +6766,7 @@ async function fcLoadHist(){const t=todayIso();if(FC.loaded===t)return;const A=a
   try{FC.promos=(typeof promos!=='undefined'&&promos.length)?promos:(((await db.collection('pos_config').doc('promos').get()).data()||{}).list||[])}catch(e){FC.promos=[]}
   FC.prof=P;FC.tot=TT;FC.smt=SM;FC.loaded=FC.histErr?null:t;FC.histErr=null}
 function fcListenToday(){const t=todayIso();if(FC.day===t&&FC.unsub)return;if(FC.unsub)FC.unsub();FC.day=t;FC.sales=[];FC.ready=false;const dd=t.replace(/-/g,'/');
-  FC.unsub=db.collection('pos_sales').where('date','==',dd).onSnapshot(s=>{FC.sales=s.docs.map(d=>d.data()).filter(x=>x.date===dd);FC.ready=true;fcDraw()},e=>$('fcMsg').textContent='Алдаа: '+(e.code||e))}
+  FC.unsub=db.collection('pos_sales').where('date','==',dd).onSnapshot(s=>{FC.sales=s.docs.map(d=>{const x=d.data();return {type:x.type,store:x.store,time:x.time,total:x.total,date:x.date}}).filter(x=>x.date===dd);FC.ready=true;fcDraw()},e=>$('fcMsg').textContent='Алдаа: '+(e.code||e))}
 // нэг дэлгүүрийн загвар (хуучин өдрүүдээр): муруй, хүлээлт, хүрээ
 /* 24.36: суурь (урамшуулалгүй) өдрийн хүлээлт. TD = урамшуулалгүй өдрүүд, T(d) = өдрийн нийт */
 function fcBase(d,TD,T,o){o=o||{};const win=o.win||21,dw=x=>new Date(x+'T12:00:00').getDay(),S=new Set(TD),L=TD.filter(x=>x<d&&x>=addD(d,-win));if(L.length<5)return null;
@@ -8109,7 +8141,7 @@ function ckAgg(L,out,badf){L.forEach(x=>{const k=x.date+'|'+x.store;const D=out.
 async function ckRun(full){const a=$('ckA').value,b=$('ckB').value>=a?$('ckB').value:a;if(!a)return;
   await withBusy(full?'Бүх баримтыг сангаас татаж шалгаж байна…':'Шалгаж байна…',async()=>{const t0=performance.now();
     const A=a.replace(/-/g,'/'),B=b.replace(/-/g,'/'),dates=[];for(let d=new Date(a+'T12:00:00');iso(d)<=b&&dates.length<800;d.setDate(d.getDate()+1))dates.push(iso(d).replace(/-/g,'/'));
-    const [pq,qd]=await Promise.all([db.collection('pos_day').where('date','>=',A).where('date','<=',B).get().catch(()=>({docs:[]})),db.collection('pos_sales_deleted').where('date','>=',A).where('date','<=',B).get().catch(()=>db.collection('pos_sales_deleted').get().catch(()=>({docs:[]})))]);
+    const [pq,qd]=await Promise.all([(async()=>{const L=[];await dayFetch(dates,x=>{const y=Object.assign({},x);delete y.item;delete y.mn;L.push({data:()=>y})},null,null,['v','dirty','date','store','n','nr','sale','ret','tills','tsum','dup','bad']);return {docs:L}})().catch(()=>({docs:[]})),db.collection('pos_sales_deleted').where('date','>=',A).where('date','<=',B).get().catch(()=>db.collection('pos_sales_deleted').get().catch(()=>({docs:[]})))]);
     const PDL=pq.docs.map(d=>d.data()),DEL=qd.docs.map(d=>d.data()),delIds=new Set(DEL.map(x=>x.id)),byDate={};PDL.forEach(x=>(byDate[x.date]=byDate[x.date]||[]).push(x));
     // баримтаас татах өдрүүд: бүрэн шалгалтад бүгд; хурдан горимд нэгтгэлгүй эсвэл хуучин хувилбартай өдөр
     const rawD=full?dates:dates.filter(d=>!byDate[d]||byDate[d].some(x=>(+x.v||0)<CK_V||x.dirty));
