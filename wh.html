@@ -806,13 +806,13 @@ body.whembed #app{padding-top:4px}
     <div class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">🚚 LPP агуулахаас дэлгүүрт ирсэн илгээмж — хүлээн авах</h2><div class="filter chips" id="rc-f"><button data-f="act" aria-pressed="true">Хүлээгдэж буй</button><button data-f="all" aria-pressed="false">Архив (бүгд)</button></div></div>
       <p class="note" style="margin:0 0 8px">LPP агуулах (№6 Маркетинг) дэлгүүр рүү илгээсэн бараа. Хайрцгийн бараа бүрийг сканнердана. Илгээсэн тоо (ирэх ёстой) жагсаалт болон тоолох дэлгэц дээр харагдана — «Тулгалт дуусгах» дарсны дараа зөрүү гарна. Хүлээн авсан бараа дэлгүүрийн POS үлдэгдэлд шууд орно.</p>
-      <div id="rc-resume" style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden></div><div class="row" id="rc-mbar" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px" hidden><button class="btn" id="rc-mall">☑ Бүгдийг сонгох</button><button class="btn primary" id="rc-mgo" disabled>Сонгосныг хамт тоолох</button><span class="note" id="rc-mnote">Хэд хэдэн илгээмж зэрэг ирсэн бол сонгоод хамт тоолно — хайрцгийг ялгах шаардлагагүй.</span></div><div class="tbl"><table><thead><tr><th style="width:34px"></th><th>№</th><th>Дэлгүүр</th><th>Хүргэлт</th><th>Илгээсэн огноо</th><th class="n" title="Замд: илгээсэн тоо (дэлгүүрт тоолж дуусахад харагдана). Дууссан: тоолсон / илгээсэн">Тоо (ш)</th><th>Төлөв</th><th></th></tr></thead><tbody id="rc-ships"></tbody></table></div>
+      <div style="margin:0 0 10px"><input id="rc-box" autocomplete="off" inputmode="none" placeholder="Бараа уншуулж эхэлнэ — илгээмж өөрөө олдоно" aria-label="Бараа уншуулах" style="font-size:18px;padding:12px;width:100%"><div id="rc-boxm" class="note" aria-live="polite" style="min-height:18px;margin-top:4px"></div></div><div id="rc-resume" style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden></div><div class="row" id="rc-mbar" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px" hidden><button class="btn" id="rc-mall">☑ Бүгдийг сонгох</button><button class="btn primary" id="rc-mgo" disabled>Сонгосныг хамт тоолох</button><span class="note" id="rc-mnote">Хэд хэдэн илгээмж зэрэг ирсэн бол сонгоод хамт тоолно — хайрцгийг ялгах шаардлагагүй.</span></div><div class="tbl"><table><thead><tr><th style="width:34px"></th><th>№</th><th class="n">Илгээсэн (ш)</th><th class="n">Тоолсон (ш)</th><th>Дэлгүүр</th><th>Хүргэлт</th><th>Илгээсэн огноо</th><th>Төлөв</th><th></th></tr></thead><tbody id="rc-ships"></tbody></table></div>
     </div>
     <div class="card" id="rc-count" hidden>
       <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="rc-title">Тулгалт</h2><span class="chip" id="rc-sync">✓ Синк хийгдсэн</span></div>
       <input id="rc-input" autocomplete="off" inputmode="none" placeholder="Баркод уншуулна уу…" style="font-size:22px;padding:14px;text-align:center;margin-top:10px">
       <div class="wh-result" id="rc-result"><div class="wh-big" id="rc-total">0 ш</div><div class="note" id="rc-lastname">Тоолж эхлээрэй</div></div>
-      <div id="rc-alert" hidden style="margin:8px 0;padding:10px 12px;border-radius:10px;font-size:15px"></div>
+      <div id="rc-mq" style="margin-top:8px"></div><div id="rc-alert" hidden style="margin:8px 0;padding:10px 12px;border-radius:10px;font-size:15px"></div>
       <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Цаг</th><th>Баркод</th><th>Бараа</th><th></th></tr></thead><tbody id="rc-last"></tbody></table></div>
       <div class="row" style="margin-top:12px"><button class="btn primary" id="rc-finish">Тулгалт дуусгах</button><button class="btn" id="rc-close">⏸ Түр зогсоох (дараа үргэлжлүүлэх)</button><span class="note" id="rc-msg"></span></div>
       <div id="rc-cmp" style="margin-top:12px"></div>
@@ -6345,6 +6345,14 @@ function delWordOk(t){ const m = {Y: 'У', C: 'С', T: 'Т', A: 'А', X: 'Х', B
 function whErr(err){ console.warn(err); const c = err && err.code || ''; alert((c === 'permission-denied' ? 'Эрх хүрэлцэхгүй байна (Firestore rules). ' : 'Алдаа гарлаа. ') + (c ? '[' + c + '] ' : '') + (err && err.message || err || '')); }
 const fv = () => firebase.firestore.FieldValue;
 // field names inside maps: Firestore dotted paths need simple identifiers
+/* ⌨ Сканнер буруу гарын горимд (монгол гар / Caps Lock, Shift) уншсан баркодыг тоо болгож сэргээнэ: «:%?_?%₮..?"-"» · «%()&@#@(((!))» → 590… */
+const SCAN_MN={'№':1,'-':2,'"':3,'₮':4,':':5,'.':6,'_':7,',':8,'%':9,'?':0},SCAN_SH={'!':1,'@':2,'#':3,'$':4,'%':5,'^':6,'&':7,'*':8,'(':9,')':0};
+function eanOk(e){if(!/^(\d{8}|\d{12,14})$/.test(e))return false;let s=0;for(let i=e.length-2,w=3;i>=0;i--,w=4-w)s+=+e[i]*w;return (10-s%10)%10===+e[e.length-1]}
+function scanFix(v){const s=String(v==null?'':v).trim();if(s.length<8||s.length>20||/^\d+$/.test(s))return s;
+  for(const M of [SCAN_MN,SCAN_SH]){let o='';for(const c of s){if(!(c in M)){o='';break}o+=M[c]}if(o)return o}
+  return s}
+// бүх уншуулах талбарт нэг дор: Enter дарахаас өмнө утгыг засна (нууц үг, олон мөрт талбар орохгүй)
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.tagName!=='INPUT'||/password|number|date/.test(t.type))return;const f=scanFix(t.value);if(f!==String(t.value).trim())t.value=f},true);
 const ek = s => 'k' + String(s).replace(/[^A-Za-z0-9]/g, c => '_' + c.charCodeAt(0).toString(16) + '_');
 const dk = s => String(s).slice(1).replace(/_([0-9a-f]+)_/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
 const STORE_COLOR = {fc: '#2a78d6', dr: '#eb6834', ns: '#1f9d6b', ht: '#8a5cd6', ag: '#7a7a7a'};
@@ -6361,6 +6369,8 @@ function scanStop(title, sub){ alarm(); let t = document.getElementById('qr-stop
   t.innerHTML = title + '<div style="font-size:16px;font-weight:500;margin-top:6px">' + sub + '</div>'; t.hidden = false; clearTimeout(scanStop.h); scanStop.h = setTimeout(() => { t.hidden = true; }, 3500); }
 // нэг баркод 1.5 сек дотор дахин уншигдвал — давхар уншилт гэж тооцож ТООЛОХГҮЙ, урт дохио (2 дахь ширхэг бол дохионы дараа дахин уншуулна)
 const DUP_MS = 1500;
+function badCode(e, known){ if (known) return false; if (/^\d{6,14}$/.test(e) && !(e.length === 13 && !eanOk(e))) return false;
+  scanStop('⛔ КОД ТАНИГДСАНГҮЙ — тоологдоогүй', 'Уншсан: «' + esc(String(e).slice(0, 24)) + '». Гарын хэлийг <u>ENG</u> болгож, Caps Lock унтраагаад дахин уншуулна уу.'); return true; }
 function dupStop(e, st, lk){ const now = Date.now(); if (e === st[lk] && now - st.lastAt < DUP_MS){ scanStop('⚠ ДАВХАР УНШСАН — тоологдоогүй', 'Нэг барааг 2 удаа уншуулсан байна. Хэрэв энэ <u>2 дахь ширхэг</u> бол дохио дуусмагц дахин уншуулна уу.'); return true; } st[lk] = e; st.lastAt = now; return false; }
 function qrStop(raw){ if (!isQrScan(raw)) return false; scanStop('⛔ QR / DataMatrix (дөрвөлжин) код уншуулсан байна!', 'Тоологдоогүй. Шошгоны <u>зураасан БАРКОД</u>-ыг уншуулна уу.'); return true; }
 function qrStopOld(raw){ if (!isQrScan(raw)) return false; let t = document.getElementById('qr-stop');
@@ -6474,7 +6484,7 @@ function v2Pick(id, D, P, k, it){
   return {st: S.sort((a, b) => (have[a.key] / tot - D.pct[a.key] / PS) - (have[b.key] / tot - D.pct[b.key] / PS))[0].key, kind, why: 'model'};
 }
 async function onScan(raw){
-  if (qrStop(raw)) return; const e = WH.eanOf(raw); if (!e) return; const id = WS.active; const now = Date.now();
+  raw = scanFix(raw); if (qrStop(raw)) return; const e = WH.eanOf(raw); if (!e || boxStopWh(e) || badCode(e, !/\D/.test(e))) return; const id = WS.active; const now = Date.now();
   if (e === WS.lastKey && now - WS.lastAt < 250) return; WS.lastKey = e; WS.lastAt = now;       // the reader sometimes sends one code twice
   if (!id){ showResult('bad', 'Хүргэлт сонгоогүй', 'Дээрээс идэвхтэй хүргэлтээ сонгоно уу.'); return; }
   // after a restart the shipments and counters come from the server a moment later; scanning before that would open a second shipment for the store
@@ -6549,7 +6559,7 @@ function renderSession(){
   const el = $('#wh-session'); if (!el) return; const S = WS.session; if (!S){ el.innerHTML = ''; return; }
   const L = S.ids.map(i => WS.ships.find(s => s.id === i)).filter(Boolean);
   el.innerHTML = `<div class="banner"><b>✓ ${esc(fmtDT(S.at))} — ${L.length} илгээмж илгээлээ</b> (${fmt(L.reduce((a, s) => a + (s.tq || 0), 0))} ш). Дэлгүүр бүрийн хуваарилалтын жагсаалт:
-    <div class="row" style="margin-top:6px;gap:6px">${L.map(s => `<button class="btn" data-wh-list="${esc(s.id)}">📄 ${esc(storeName(s.store))} · ${fmt(s.tq || 0)} ш</button>`).join('')}<button class="btn primary" data-wh-print="${esc(S.ids.join(','))}">🖨 Бүгдийг хэвлэх</button><button class="btn" data-wh-listall="1">📄 Бүгд нэг Excel-д</button><button class="btn" data-wh-sessx="1">✕</button></div>
+    <div class="row" style="margin-top:6px;gap:6px">${L.map(s => `<button class="btn" data-wh-list="${esc(s.id)}">📄 ${esc(storeName(s.store))} · ${fmt(s.tq || 0)} ш</button>`).join('')}<button class="btn primary" data-wh-print="${esc(S.ids.join(','))}">🖨 Бүгдийг хэвлэх</button><button class="btn primary" data-wh-box="${esc(S.ids.join(','))}">🏷 Хайрцгийн шошго</button><button class="btn" data-wh-listall="1">📄 Бүгд нэг Excel-д</button><button class="btn" data-wh-sessx="1">✕</button></div>
     <div class="note" style="margin-top:4px">Smart-ын хөдөлгөөний файл дэлгүүр тоолж хүлээн авсны дараа «Илгээмж» хэсэгт гарна (бодит хүлээн авсан тоогоор).</div></div>`;
 }
 // allocation / packing list of shipments (what goes to which store, with location and price)
@@ -6579,10 +6589,20 @@ function renderArchInto(sel, max, d, showAll){
   const tb = $(sel); if (!tb) return; let L = sendGroups(); if (d) L = L.filter(g => localDay(g.at) === d); const more = !d && !showAll && L.length > max; if (more) L = L.slice(0, max);
   tb.innerHTML = L.length ? L.map(g => { const S2 = g.ids.map(i => WS.ships.find(s => s.id === i)).filter(Boolean);
     return `<tr><td class="mono">${esc(fmtDT(g.at))}</td><td>${esc(g.dname)}</td><td>${S2.map(s => `<b style="color:${STORE_COLOR[s.store] || '#555'}">${esc(storeName(s.store))}</b> ${fmt(s.tq || 0)}`).join(' · ')}</td><td class="n">${fmt(S2.reduce((a, s) => a + (s.tq || 0), 0))}</td><td class="note">${esc(whWho(g.by))}</td>
-      <td style="white-space:nowrap"><button class="btn primary" data-wh-print="${esc(g.ids.join(','))}">🖨 Хэвлэх</button><button class="btn" data-wh-listids="${esc(g.ids.join(','))}">📄 Excel</button></td></tr>`; }).join('')
+      <td style="white-space:nowrap"><button class="btn primary" data-wh-print="${esc(g.ids.join(','))}">🖨 Хэвлэх</button><button class="btn" data-wh-box="${esc(g.ids.join(','))}">🏷 Шошго</button><button class="btn" data-wh-listids="${esc(g.ids.join(','))}">📄 Excel</button></td></tr>`; }).join('')
     + (more ? `<tr><td colspan="6" class="note">Сүүлийн ${max} — бүгдийг харахын тулд ${sel === '#wh-arch' ? '«Бүгдийг харуулах» эсвэл огноо сонгоно уу' : '«Бүх архив →»'}.</td></tr>` : '')
     : '<tr><td colspan="6" class="empty">Илгээлт алга.</td></tr>';
 }
+// Code128-C (зөвхөн тоо) → SVG
+function c128(d){ const P = '212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232233111211133123111'.match(/.{6}/g);
+  const C = [105]; for (let i = 0; i < d.length; i += 2) C.push(+d.slice(i, i + 2)); C.push(C.reduce((a, v, i) => a + v * (i || 1), 0) % 103); let x = 10, s = ''; const w = C.map(v => P[v]).join('') + '2331112'; [...w].forEach((n, i) => { if (i % 2 === 0) s += `<rect x="${x}" y="0" width="${n}" height="50"/>`; x += +n; });
+  return `<svg viewBox="0 0 ${x + 10} 50" preserveAspectRatio="none" style="width:70mm;height:18mm">${s}</svg>`; }
+async function boxLabels(ids){ const L = ids.map(i => WS.ships.find(s => s.id === i)).filter(Boolean), N = []; for (const s of L){ const v = prompt(`🏷 ${s.no} → ${storeName(s.store)} (${fmt(s.tq || 0)} ш)\nХэдэн хайрцаг вэ?`, s.cn || ''); if (v == null) return; const n = Math.round(+v); if (!(n >= 1 && n <= 99)){ alert('1–99 хооронд тоо бичнэ үү.'); return; } N.push([s, n]); }
+  if (!N.length) return; const w = window.open('', '_blank'); if (!w){ alert('Цонх нээгдсэнгүй — хөтчийн popup зөвшөөрнө үү.'); return; }
+  const pg = N.map(([s, n]) => Array.from({length: n}, (_, i) => `<section><div class="st">${esc(storeName(s.store))}</div><div class="no">${esc(s.no)}</div><div class="bx">Хайрцаг <b>${i + 1} / ${n}</b></div>${c128('99' + boxNo(s.id) + String(i + 1).padStart(2, '0'))}<div class="s">99${boxNo(s.id)}${String(i + 1).padStart(2, '0')} · ${esc(s.dname || '')} · нийт ${fmt(s.tq || 0)} ш</div></section>`).join('')).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Хайрцгийн шошго</title><style>@page{size:80mm 60mm;margin:0}body{margin:0;font-family:Arial,sans-serif;color:#000}section{width:80mm;height:59mm;box-sizing:border-box;padding:2mm 4mm;text-align:center;page-break-after:always;overflow:hidden}section:last-child{page-break-after:auto}.st{font-size:22px;font-weight:800;line-height:1.1}.no{font-size:17px;font-weight:700}.bx{font-size:20px;margin:1mm 0}.s{font-size:10px;margin-top:1mm}@media screen{section{border:1px dashed #999;margin:8px}}@media print{.bar{display:none}}</style></head><body><div class="bar" style="padding:8px"><button onclick="print()" style="font-size:16px;padding:6px 14px">🖨 Хэвлэх</button> Хайрцаг бүрт нэгийг наана</div>${pg}</body></html>`);
+  w.document.close(); setTimeout(() => { try{ w.focus(); w.print(); }catch(e){} }, 400);
+  for (const [s, n] of N) if (+s.cn !== n) db.doc('ship/' + s.id).update({cn: n}).catch(err => console.warn('cn', err)); }
 async function printShips(ids){
   const L = ids.map(i => WS.ships.find(s => s.id === i)).filter(Boolean); if (!L.length) return;
   const w = window.open('', '_blank'); if (!w){ alert('Цонх нээгдсэнгүй — хөтчийн popup зөвшөөрнө үү.'); return; }
@@ -6682,7 +6702,8 @@ function renderWhActive(){
 
 // ---------- render: shipments ----------
 const SHIP_ST = {open: ['Нээлттэй', 'c-grey'], sent: ['Замд', 'c-warn'], recv: ['Хүлээн авсан', 'c-ok'], diff: ['Зөрүүтэй', 'c-bad'], closed: ['Шийдвэрлэсэн', 'c-ok']};
-const decMap = m => Object.fromEntries(Object.entries(m || {}).map(([k, v]) => [dk(k), v]));
+// буруу гарын горимд бүртгэгдсэн код энд сэргэж, зөв кодтойгоо нэгдэнэ
+const decMap = m => { const o = {}; for (const [k, v] of Object.entries(m || {})){ const e = scanFix(dk(k)); if (e in o && typeof v === 'number' && typeof o[e] === 'number') o[e] += v; else if (!(e in o) || typeof v === 'number') o[e] = v; } return o; };
 function renderWhShips(){
   const tb = $('#wh-ships'); if (!tb) return;
   const L = WS.ships.filter(s => !s._local || true).filter(s => WS.shipF === 'all' ? true : WS.shipF === 'diff' ? s.status === 'diff' : s.status !== 'closed' && s.status !== 'recv').sort((a, b) => String(b.sentAt || b.createdAt).localeCompare(String(a.sentAt || a.createdAt)));
@@ -6691,7 +6712,7 @@ function renderWhShips(){
     return `<tr class="${s.status === 'diff' ? 'sev-bad' : ''}"><td class="mono">${esc(s.no || s.id)}</td><td><b style="color:${STORE_COLOR[s.store] || '#555'}">${esc(storeName(s.store))}</b></td><td>${esc(s.dname || '')}</td>
       <td class="n">${fmt(s.tq || 0)}</td><td class="n">${s.status === 'open' || s.status === 'sent' ? '–' : fmt(s.rq || 0)}</td><td><span class="chip ${st[1]}">${st[0]}</span>${s.cmp && !s.cmp.ok ? `<div class="note">дутуу ${fmt(s.cmp.miss)} · илүү ${fmt(s.cmp.extra)}</div>` : ''}</td>
       <td class="note">${esc(fmtDT(s.sentAt || s.createdAt))}${s.recvAt ? '<br>хүлээн авсан ' + esc(fmtDT(s.recvAt)) : ''}</td>
-      <td style="white-space:nowrap"><button class="btn" data-wh-det="${esc(s.id)}">Дэлгэрэнгүй</button>${whCanEdit() ? `<button class="btn" data-wh-edit="${esc(s.id)}" title="Засах: мөр хасах, буцааж нээх">✏️</button><button class="btn" data-wh-cancel="${esc(s.id)}" title="Илгээмжийг цуцлах (устгах)" style="color:var(--bad)">🗑</button>` : ''}<button class="btn" data-wh-list="${esc(s.id)}" title="Хуваарилалтын жагсаалт (Excel)">📄</button>${s.status !== 'open' ? `<button class="btn" data-wh-print="${esc(s.id)}" title="Хэвлэх">🖨</button>` : ''}${['recv', 'diff', 'closed'].includes(s.status) ? `<button class="btn" data-wh-rcvx="${esc(s.id)}" title="Тулгалтын тайлан">📋</button>` : ''}${s.status === 'open' && s.store !== whCfg().over.key ? `<button class="btn" data-wh-send="${esc(s.id)}">🚚 Илгээх</button>` : ''}${can ? `<button class="btn primary" data-wh-smart="${esc(s.id)}">📥 Smart</button>` : ''}</td></tr>`; }).join('')
+      <td style="white-space:nowrap"><button class="btn" data-wh-det="${esc(s.id)}">Дэлгэрэнгүй</button>${whCanEdit() ? `<button class="btn" data-wh-edit="${esc(s.id)}" title="Засах: мөр хасах, буцааж нээх">✏️</button><button class="btn" data-wh-cancel="${esc(s.id)}" title="Илгээмжийг цуцлах (устгах)" style="color:var(--bad)">🗑</button>` : ''}<button class="btn" data-wh-list="${esc(s.id)}" title="Хуваарилалтын жагсаалт (Excel)">📄</button>${s.status !== 'open' ? `<button class="btn" data-wh-print="${esc(s.id)}" title="Хэвлэх">🖨</button><button class="btn" data-wh-box="${esc(s.id)}" title="Хайрцгийн шошго">🏷</button>` : ''}${['recv', 'diff', 'closed'].includes(s.status) ? `<button class="btn" data-wh-rcvx="${esc(s.id)}" title="Тулгалтын тайлан">📋</button>` : ''}${s.status === 'open' && s.store !== whCfg().over.key ? `<button class="btn" data-wh-send="${esc(s.id)}">🚚 Илгээх</button>` : ''}${can ? `<button class="btn primary" data-wh-smart="${esc(s.id)}">📥 Smart</button>` : ''}</td></tr>`; }).join('')
     : '<tr><td colspan="8" class="empty">Илгээмж алга.</td></tr>';
   renderShipDetail(); renderArch();
 }
@@ -7049,14 +7070,14 @@ function rcmResume(){ const el = $('#rc-resume'); if (!el) return; const ids = W
   $('#rc-resgo').onclick = () => rcmStart(ids, true); }
 function rcmBar(){ rcmResume(); const bar = $('#rc-mbar'); if (!bar) return; const L = WS.ships.filter(s => s.status === 'sent' && myRcvStores().includes(s.store));
   [...WS.rcSel].forEach(id => { if (!L.some(s => s.id === id)) WS.rcSel.delete(id); });
-  bar.hidden = L.length < 2 || WS.rcF === 'all'; const n = WS.rcSel.size, b = $('#rc-mgo'); b.disabled = n < 2; b.textContent = n >= 2 ? `☑ Сонгосон ${n} илгээмжийг хамт тоолох` : 'Сонгосныг хамт тоолох (2+)'; }
+  bar.hidden = L.length < 2 || WS.rcF === 'all'; const n = WS.rcSel.size, b = $('#rc-mgo'); b.disabled = n < 2; b.textContent = n >= 2 ? `☑ Сонгосон ${n} илгээмжийг хамт тоолох · ${fmt(L.reduce((a, s) => a + (WS.rcSel.has(s.id) ? +s.tq || 0 : 0), 0))} ш` : 'Сонгосныг хамт тоолох (2+)'; }
 function rcmShips(){ return (WS.rc.multi || []).map(id => WS.ships.find(s => s.id === id)).filter(Boolean).sort((a, b) => String(a.sentAt).localeCompare(String(b.sentAt)) || String(a.no).localeCompare(String(b.no))); }
 // баркодыг аль илгээмжид оноох: хамгийн эрт илгээсэн, энэ баркод нь тоологдож дуусаагүй илгээмж; бүгд дүүрсэн бол сүүлчийн (илүү), жагсаалтад огт байхгүй бол эхний
 function rcmPick(e){ const L = rcmShips().filter(s => s.status === 'sent'); if (!L.length) return null; const P = WS.rc.pendM;
   const left = s => rcN(decMap(s.l)[e]) - rcN(decMap(s.r)[e]) - ((P[s.id] || {})[e] || 0);
   const has = s => (s.rq || 0) + Object.values(P[s.id] || {}).reduce((a, b) => a + b, 0) > 0, inL = s => decMap(s.l)[e] != null;
   return L.find(s => left(s) > 0) || L.slice().reverse().find(s => inL(s) && has(s)) || L.slice().reverse().find(inL) || L.find(has) || L[0]; }
-function rcmScan(raw){ if (qrStop(raw)) return; const e = WH.eanOf(raw); if (!e) return; if (dupStop(e, WS.rc, 'lastE')) return;
+function rcmScan(raw){ if (qrStop(raw)) return; const e = WH.eanOf(raw); if (!e || badCode(e, rcmShips().some(x => decMap(x.l)[e] != null))) return; if (dupStop(e, WS.rc, 'lastE')) return;
   const s = rcmPick(e); if (!s) return; const P = WS.rc.pendM[s.id] || (WS.rc.pendM[s.id] = {}); P[e] = (P[e] || 0) + 1;
   const i = rcmShips().map(x => decMap(x.i)[e]).find(Boolean) || {}, inList = decMap(s.l)[e] != null;
   WS.rc.last.unshift({e, n: i.n || '—', t: new Date().toTimeString().slice(0, 8), sid: s.id, no: s.no}); WS.rc.last = WS.rc.last.slice(0, 30);
@@ -7068,6 +7089,8 @@ async function rcmFlush(){ const M = WS.rc.pendM || {}; for (const sid of Object
     try{ await db.doc('ship/' + sid).update(u); }catch(err){ console.warn('rcm flush', err); rcSaveErr(err); const B = M[sid]; for (const [e, q] of Object.entries(P)) B[e] = (B[e] || 0) + q; } }
   renderRcm(); }
 function rcmPendN(){ return Object.values(WS.rc.pendM || {}).reduce((a, P) => a + Object.values(P).reduce((x, y) => x + y, 0), 0); }
+function rcmQtyHtml(L){ return `<div class="tbl"><table><thead><tr><th>Илгээмж</th><th class="n">Илгээсэн (ш)</th><th class="n">Тоолсон (ш)</th><th class="n">Үлдсэн (ш)</th></tr></thead><tbody>${L.map(s => { const t = +s.tq || 0, c = (s.rq || 0) + Object.values((WS.rc.pendM || {})[s.id] || {}).reduce((a, b) => a + b, 0), d = t - c;
+    return `<tr><td class="mono">${esc(s.no)}</td><td class="n" style="font-size:18px"><b>${fmt(t)}</b></td><td class="n" style="font-size:18px">${fmt(c)}</td><td class="n" style="font-size:18px;color:${d > 0 ? '#b35c00' : d < 0 ? '#b42318' : '#1a7f37'}">${d > 0 ? fmt(d) : d < 0 ? 'илүү ' + fmt(-d) : '✓'}</td></tr>`; }).join('')}</tbody></table></div>`; }
 function renderRcm(){ const card = $('#rc-count'); if (!card || !WS.rc.multi) return; const L = rcmShips(); card.hidden = !L.length; if (!L.length) return; L.forEach(s => { if (rcResetHit(s)) rcResetApply(s); });
   const live = L.some(s => s.status === 'sent'), st = L[0].store;
   $('#rc-title').textContent = `Хамт тулгалт: ${L.length} илгээмж · ${storeName(st)} (${L.map(s => s.no).join(', ')})`;
@@ -7075,7 +7098,7 @@ function renderRcm(){ const card = $('#rc-count'); if (!card || !WS.rc.multi) re
   { const c = L.reduce((a, s) => a + (s.rq || 0), 0) + rcmPendN(), t = L.reduce((a, s) => a + (+s.tq || 0), 0); $('#rc-total').innerHTML = rcTotHtml(c, t); }
   $('#rc-last').innerHTML = WS.rc.last.map((x, i) => `<tr style="${x.undone ? 'opacity:.45;text-decoration:line-through' : ''}"><td class="mono">${x.t}</td><td class="mono">${esc(x.e)}</td><td>${esc(x.n || '')} <span class="note">→ ${esc(x.no || '')}</span></td><td>${live && !x.undone ? `<button class="btn" data-rc-undo="${i}">↶</button>` : ''}</td></tr>`).join('');
   const sc = $('#rc-sync'), n = Object.values(WS.rc.pendM || {}).reduce((a, P) => a + Object.values(P).reduce((x, y) => x + Math.abs(y), 0), 0); sc.textContent = n ? `⏳ Илгээгдээгүй ${n}` : '✓ Синк хийгдсэн'; sc.className = 'chip ' + (n ? 'c-warn' : 'c-ok');
-  if (live){ if (!WS.rc.closing) $('#rc-cmp').innerHTML = ''; return; }
+  if (live){ if (!WS.rc.closing) $('#rc-cmp').innerHTML = ''; $('#rc-mq').innerHTML = rcmQtyHtml(L); return; } $('#rc-mq').innerHTML = '';
   const sumL = {}, sumR = {}, I = {}; L.forEach(s => { Object.entries(decMap(s.l)).forEach(([e, q]) => sumL[e] = rcN(sumL[e]) + rcN(q)); Object.entries(decMap(s.r)).forEach(([e, q]) => sumR[e] = rcN(sumR[e]) + rcN(q)); Object.assign(I, decMap(s.i)); });
   const T = WH.compare(sumL, sumR);
   $('#rc-cmp').innerHTML = (T.ok ? `<div class="banner">✓ Нийтдээ зөрүүгүй: ${fmt(T.recv)} ш хүлээн авсан.</div>` : `<div class="banner bad">Нийт зөрүү: дутуу ${fmt(T.miss)}, илүү ${fmt(T.extra)} — агуулах шийдвэрлэнэ.</div>`) +
@@ -7083,10 +7106,10 @@ function renderRcm(){ const card = $('#rc-count'); if (!card || !WS.rc.multi) re
     (T.ok ? '' : `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Баркод</th><th>Бараа</th><th class="n">Илгээсэн</th><th class="n">Тоолсон</th></tr></thead><tbody>${T.lines.map(x => `<tr><td class="mono">${esc(x.e)}</td><td>${esc((I[x.e] || {}).n || '')}</td><td class="n">${fmt(x.sent)}</td><td class="n">${fmt(x.recv)}</td></tr>`).join('')}</tbody></table></div>`); }
 async function rcmFinish(){ await rcmFlush(); const L0 = rcmShips().filter(s => s.status === 'sent'); if (!L0.length) return;
   const L = []; for (const s of L0){ let x = s; try{ const f = await db.doc('ship/' + s.id).get(); if (f.exists) x = {...f.data(), id: s.id}; }catch(e){} if (x.status !== 'sent') continue;
-    const sent = Object.values(decMap(x.l)).reduce((a, q) => a + Math.max(0, rcN(q)), 0), cnt = Object.values(decMap(x.r)).reduce((a, q) => a + rcN(q), 0); L.push({id: s.id, no: s.no, cnt, low: cnt > 0 && cnt < sent * 0.5}); }
+    const sent = Object.values(decMap(x.l)).reduce((a, q) => a + Math.max(0, rcN(q)), 0), cnt = Object.values(decMap(x.r)).reduce((a, q) => a + rcN(q), 0); L.push({id: s.id, no: s.no, cnt, sent, low: cnt > 0 && cnt < sent * 0.5}); }
   if (!L.length) return; WS.rc.closing = true;
   $('#rc-cmp').innerHTML = `<div class="banner bad" style="margin-bottom:8px;font-size:15px"><b>⚠ Тулгалт хараахан дуусаагүй — доорх «✓ Сонгосныг хаах» товчийг дарна уу.</b></div><div class="banner" style="margin-bottom:8px">Тоолсон илгээмжийг хаана. <b>Огт тоологдоогүй</b> илгээмж ирээгүй гэж үзээд <b>«Замд»</b> үлдэнэ — ирэхээр нь дахин сонгоод тоолно. Хаахгүй үлдээсэн илгээмжид тоологдсон бараа хаагдах илгээмжид мөн байвал тэнд (илүү гэж) шилжинэ; үгүй бол хадгалагдана.</div>
-    <div class="tbl"><table><thead><tr><th style="width:60px">Хаах</th><th>Илгээмж</th><th class="n">Тоолсон</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><input type="checkbox" data-rcm-cl="${esc(x.id)}" ${x.cnt > 0 && !x.low ? 'checked' : ''} style="width:20px;height:20px"></td><td class="mono">${esc(x.no)}</td><td class="n">${fmt(x.cnt)} ш</td>
+    <div class="tbl"><table><thead><tr><th style="width:60px">Хаах</th><th>Илгээмж</th><th class="n">Илгээсэн</th><th class="n">Тоолсон</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><input type="checkbox" data-rcm-cl="${esc(x.id)}" ${x.cnt > 0 && !x.low ? 'checked' : ''} style="width:20px;height:20px"></td><td class="mono">${esc(x.no)}</td><td class="n"><b>${fmt(x.sent)} ш</b></td><td class="n">${fmt(x.cnt)} ш</td>
       <td class="note">${!x.cnt ? '🚚 ирээгүй — замд үлдэнэ' : x.low ? '⚠ цөөн тоологдсон — ирээгүй байж магадгүй (бусад илгээмжийн илүү бараа байж болно). Ирсэн бол чагтлаад хаана.' : 'ирсэн — хаагдана'}</td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="rcm-cl-ok">✓ Сонгосныг хаах</button><button class="btn" id="rcm-cl-no">Болих (үргэлжлүүлж тоолох)</button></div>`;
   $('#rcm-cl-no').onclick = () => { WS.rc.closing = false; renderRcm(); $('#rc-input').focus(); };
@@ -7103,6 +7126,9 @@ async function rcmFinish(){ await rcmFlush(); const L0 = rcmShips().filter(s => 
         C.forEach(id => { const q = Math.min(Math.max(0, rcN(Lm[id][e])), T); Rm[id][e] = q; T -= q; }); if (T > 0){ const t = inC[inC.length - 1]; Rm[t][e] = rcN(Rm[t][e]) + T; } }
       for (const id of [...C, ...U]){ if (JSON.stringify(Rm[id]) === N[id]) continue; const r = {}; let n = 0; Object.entries(Rm[id]).forEach(([e, q]) => { q = rcN(q); if (q > 0){ r[ek(e)] = q; n += q; } });
         await db.doc('ship/' + id).update({r, rq: n}); } }catch(err){ console.warn('дахин хуваарилах', err); }
+    if (!rcBoxOk(ids.map(id => WS.ships.find(x => x.id === id)).filter(Boolean))){ $('#rcm-cl-ok').disabled = false; return; }
+    if (rcAskOn()){ const AS = []; for (const id of ids){ try{ const f = await db.doc('ship/' + id).get(), x = f.exists ? f.data() : null; if (!x || x.status !== 'sent') continue; const c = WH.compare(decMap(x.l), decMap(x.r)); if (rcOver(c)) AS.push({id, no: x.no, x, cmp: c}); }catch(e){} }
+      if (AS.length){ if (!(await rcAskSend(AS, ids))){ $('#rcm-cl-ok').disabled = false; return; } AS.forEach(a => ids.splice(ids.indexOf(a.id), 1)); if (!ids.length){ WS.rc.closing = false; renderRcv(); return; } } }
     let why = ''; { const mx = rcMaxPct(), over = []; if (mx > 0) for (const id of ids){ try{ const f = await db.doc('ship/' + id).get(), x = f.exists ? f.data() : null; if (!x || x.status !== 'sent') continue; const c = WH.compare(decMap(x.l), decMap(x.r)), pct = c.sent ? Math.round((c.miss + c.extra) / c.sent * 100) : 0; if (!c.ok && pct > mx) over.push(`${x.no}: дутуу ${c.miss}, илүү ${c.extra} (${pct}%)` + rcHint(x, {id, store: x.store}, ids)); }catch(e){} }
       if (over.length){ why = prompt(`⚠ Зөрүү их байна (зөвшөөрөх ${mx}%):\n${over.join('\n')}\n\nБуруу илгээмж сонгож тоолоогүй эсэхийг шалгана уу. Хаах бол шалтгааныг бичнэ үү:`);
         if (why == null || why.trim().length < 3){ if (why != null) alert('Шалтгааныг бичнэ үү.'); $('#rcm-cl-ok').disabled = false; return; } why = why.trim(); } }
@@ -7141,6 +7167,36 @@ function rcResetApply(s){ const m = WS.rc.rst, wasFix = s.rcFix && (!s.rcReset |
   rcAlert(`<b>${wasFix ? '⬆' : '↩'} ${esc(s.no)} — ${wasFix ? 'тоог самбараас Excel-ээр оруулсан' : 'тоолсныг самбараас цуцалсан'}</b> (${esc(R.byName || R.by || '')}, ${esc(fmtDT(R.at))}${R.why ? ' · «' + esc(R.why) + '»' : ''}).`
     + (wasFix ? ` Одоогийн тоо: ${fmt(s.rq || 0)} ш.` : ' Тоо 0 боллоо — хайрцгийг <b>эхнээс нь дахин</b> уншуулна уу.') + (lost ? ` <span class="note">(энэ төхөөрөмжийн илгээгдээгүй ${lost} уншилт хасагдлаа)</span>` : ''), 'bad');
   scanStop(wasFix ? '⬆ ТООГ САМБАРААС ОРУУЛСАН' : '↩ ТООЛСНЫГ ЦУЦАЛСАН', esc(s.no) + (wasFix ? ' — шинэ тоог шалгана уу' : ' — эхнээс нь дахин уншуулна уу')); }
+/* 27.01: зөрүү их бол дэлгүүр өөрөө хаахгүй — оффис (самбар «⚠ Зөрүү») шалгаж зөвшөөрнө. Тохиргоо: cfg.rcOffice (false = хуучнаар шалтгаанаар хаана) */
+const rcAskOn = () => !isOwner && (WS.cfg || {}).rcOffice !== false && rcMaxPct() > 0;
+const rcPct = c => c.sent ? Math.round((c.miss + c.extra) / c.sent * 100) : (c.extra ? 100 : 0), rcOver = c => !c.ok && rcPct(c) > rcMaxPct();
+async function rcAskSend(A, excl){ const why = prompt(`✋ Зөрүү их байна — оффис шалгаж зөвшөөрсний дараа хаагдана:\n${A.map(a => `${a.no}: дутуу ${a.cmp.miss}, илүү ${a.cmp.extra} ш (${rcPct(a.cmp)}%)` + rcHint(a.x, {id: a.id, store: a.x.store}, excl)).join('\n')}\n\nЮу болсныг бичээд илгээнэ үү (Болих = үргэлжлүүлж тоолох):`);
+  if (why == null) return false; if (why.trim().length < 3){ alert('Тайлбараа бичнэ үү.'); return false; }
+  try{ for (const a of A) await db.doc('ship/' + a.id).update({rcAsk: {at: new Date().toISOString(), by: me, why: why.trim().slice(0, 300), miss: a.cmp.miss, extra: a.cmp.extra, pct: rcPct(a.cmp)}});
+    rcAlert(`✋ <b>${A.map(a => esc(a.no)).join(', ')}</b> — оффист илгээлээ. Зөвшөөрмөгц үлдэгдэлд орно. Тэр хүртэл үргэлжлүүлж тоолж болно.`, 'ok'); $('#rc-msg').textContent = ''; return true; }catch(err){ whErr(err); return false; } }
+/* 27.01 🏷 хайрцгийн шошго: 99 + илгээмжийн 10 оронтой дугаар + хайрцаг №. Уншуулахад зөв илгээмж өөрөө нээгдэнэ */
+const boxNo = id => { let a = 2166136261, b = 5381; for (const c of String(id)){ const x = c.charCodeAt(0); a = Math.imul(a ^ x, 16777619) >>> 0; b = (Math.imul(b, 33) + x) >>> 0; } return String((a * 2048 + (b & 2047)) % 1e10).padStart(10, '0'); };
+const isBox = e => /^99\d{12}$/.test(e);
+function boxStopWh(e){ if (!isBox(e)) return false; scanStop('🏷 Энэ бол хайрцгийн шошго', 'Барааны баркодыг уншуулна уу.'); return true; }
+function rcBox(raw){ const e = String(raw || '').trim(); if (!isBox(e)) return false; const no = e.slice(2, 12), k = +e.slice(12), X = WS.ships.find(x => boxNo(x.id) === no);
+  if (!X){ scanStop('🏷 Шошгоны илгээмж олдсонгүй', 'Илгээмж цуцлагдсан эсвэл өөр дэлгүүрийнх байж магадгүй — оффист мэдэгдэнэ үү.'); return true; }
+  if (!myRcvStores().includes(X.store)){ scanStop('⛔ ӨӨР ДЭЛГҮҮРИЙН ХАЙРЦАГ — ' + esc(storeName(X.store)), esc(X.no) + '. Бүү тоол, тусад нь тавьж оффист мэдэгдэнэ үү.'); return true; }
+  if (X.status !== 'sent'){ scanStop('🏷 ' + esc(X.no) + ' аль хэдийн хүлээн авсан', 'Энэ хайрцгийг дахин тоолох шаардлагагүй. Эргэлзвэл оффист хэлнэ үү.'); return true; }
+  (async () => { if (WS.rc.multi){ if (!WS.rc.multi.includes(X.id)) rcmAdd(X.id); else rcAlert(`✓ <b>${esc(X.no)}</b> · хайрцаг ${k}${X.cn ? '/' + X.cn : ''}`, 'ok'); }
+    else { if (WS.rc.ship !== X.id){ await rcFlush(); WS.rc = {ship: X.id, pend: {}, last: [], rst: {[X.id]: rcTok(X)}}; $('#rc-msg').textContent = ''; } renderRcvCount(); rcAlert(`✓ <b>${esc(X.no)}</b> · хайрцаг <b>${k}${X.cn ? '/' + X.cn : ''}</b> — доторх барааг уншуулна уу.`, 'ok'); }
+    beep('ok'); const i = $('#rc-input'); if (i && !i.hidden) i.focus(); if (k && !(X.cx || {})[k]){ X.cx = {...(X.cx || {}), [k]: 1}; db.doc('ship/' + X.id).update({['cx.' + k]: new Date().toISOString()}).catch(err => console.warn('cx', err)); } })(); return true; }
+// шошготой илгээмжийн зарим хайрцаг уншигдаагүй бол хаахаас өмнө сануулна
+function rcBoxOk(L){ const M = L.filter(s => +s.cn > 0 && Object.keys(s.cx || {}).length).map(s => [s, Array.from({length: +s.cn}, (_, i) => i + 1).filter(k => !(s.cx || {})[k])]).filter(([, m]) => m.length);
+  return !M.length || confirm('⚠ Эдгээр хайрцгийн шошго уншигдаагүй байна:\n' + M.map(([s, m]) => `${s.no}: ${m.join(', ')}-р хайрцаг (нийт ${s.cn})`).join('\n') + '\n\nХайрцаг ирсэн эсэхийг шалгана уу. Ирээгүй / аль хэдийн тоолсон бол үргэлжлүүлэх үү?'); }
+/* шошго эсвэл бараа уншуулж эхлэх: бараанаас аль илгээмж болохыг өөрөө олно (нэг л илгээмж үлдтэл) */
+let RCQ = [];
+function rcStartScan(raw){ raw = scanFix(raw); const box = $('#rc-boxm'); if (rcBox(raw)){ RCQ = []; box.textContent = ''; return; } if (qrStop(raw)) return; const e = WH.eanOf(raw); if (!e || badCode(e, false)) return;
+  const all = WS.ships.filter(s => s.status === 'sent' && myRcvStores().includes(s.store)), fit = L => all.filter(s => { const l = decMap(s.l); return L.every(c => l[c] != null); }), one = fit([e]);
+  if (!one.length){ beep('bad'); box.innerHTML = '<b style="color:var(--bad)">Энэ бараа ирэх ёстой ямар ч илгээмжид алга.</b> Тусад нь тавиад дараагийнхыг уншуулна уу.'; return; }
+  RCQ.push(e); let C = fit(RCQ); if (!C.length){ RCQ = [e]; C = one; }
+  if (C.length > 1 && RCQ.length < 6){ beep('ok'); box.innerHTML = `${RCQ.length} бараа уншлаа — <b>${C.length}</b> илгээмжид байна (${C.slice(0, 4).map(s => esc(s.no)).join(', ')}). Нэг хайрцгаас дахин нэг бараа уншуулна уу.`; return; }
+  const X = C[0], Q = RCQ; RCQ = []; box.textContent = ''; WS.rc = {ship: X.id, pend: {}, last: [], rst: {[X.id]: rcTok(X)}}; $('#rc-msg').textContent = ''; renderRcvCount();
+  Q.forEach(c => { WS.rc.lastE = ''; rcScan(c); }); rcAlert(`✓ Энэ бараа <b>${esc(X.no)}</b>-ийнх${C.length > 1 ? ' байж магадгүй' : ''} — ${Q.length} ш тоологдлоо, үргэлжлүүлнэ үү.`, 'ok'); $('#rc-input').focus(); }
 const rcMaxPct = () => { const v = (WS.cfg || {}).rcMaxPct; return v == null || v === '' ? 10 : Math.max(0, +v || 0); };
 function rcOther(s, e, excl){ return WS.ships.filter(x => x.id !== s.id && !(excl || []).includes(x.id) && x.store === s.store && x.status === 'sent' && decMap(x.l)[e] != null); }
 // илүү гарсан бараа нэг дэлгүүрийн өөр «замд» илгээмжид байгаа эсэх — хаахын өмнөх зөвлөмж
@@ -7161,12 +7217,11 @@ function renderRcv(){
   const n = L.filter(s => s.status === 'sent').length; const tbg = $('#t-rcv'); if (tbg){ tbg.textContent = n || ''; tbg.hidden = !n; }
   // илгээсэн тоо: агуулахынхан / админд үргэлж; дэлгүүрийн хүлээн авагчид зөвхөн тулгалт дууссаны дараа (сохор тооллого)
   // 2026-12-30: эзний шийдвэрээр хүлээн авагч ч илгээсэн тоог харна (сохор тооллого цуцалсан)
-  const qty = s => { const t = +s.tq || 0, r = +s.rq || 0; return s.status === 'sent' ? (r ? `тоолсон ${fmt(r)} / илгээсэн ${fmt(t)}` : `илгээсэн ${fmt(t)}`) : `тоолсон ${fmt(r)} / илгээсэн ${fmt(t)}`; };
   tb.innerHTML = L.length ? L.map(s => { const st = SHIP_ST[s.status] || [s.status, ''];
-    return `<tr class="${s.status === 'sent' ? 'sev-warn' : ''}"><td>${s.status === 'sent' ? `<input type="checkbox" data-rcm="${esc(s.id)}" ${WS.rcSel.has(s.id) ? 'checked' : ''} style="width:20px;height:20px">` : ''}</td><td class="mono">${esc(s.no)}</td><td><b style="color:${STORE_COLOR[s.store] || '#555'}">${esc(storeName(s.store))}</b></td><td>${esc(s.dname || '')}</td><td class="note">${esc(fmtDT(s.sentAt))}</td><td class="n"><b>${qty(s)}</b></td>
-      <td><span class="chip ${st[1]}">${st[0]}</span>${s.status === 'sent' && s.rcReset && !s.rq ? `<div class="note" style="color:#b42318;font-weight:600">↩ ${esc(fmtDT(s.rcReset.at))} тоолсныг самбараас цуцалсан — дахин тоолно</div>` : ''}${s.status === 'sent' && s.rq ? `<div class="note" style="color:#b35c00;font-weight:600">⏳ ${fmt(s.rq)} ш тоолсон — «Тулгалт дуусгах» хийгээгүй</div>` : ''}${s.status !== 'sent' && s.cmp ? `<div class="note">${s.cmp.ok ? 'зөрүүгүй' : `дутуу ${fmt(s.cmp.miss)} · илүү ${fmt(s.cmp.extra)}`}</div>` : ''}</td>
+    return `<tr class="${s.status === 'sent' ? 'sev-warn' : ''}"><td>${s.status === 'sent' ? `<input type="checkbox" data-rcm="${esc(s.id)}" ${WS.rcSel.has(s.id) ? 'checked' : ''} style="width:20px;height:20px">` : ''}</td><td class="mono" style="white-space:nowrap">${esc(s.no)}</td><td class="n" style="font-size:20px;white-space:nowrap"><b>${fmt(+s.tq || 0)}</b></td><td class="n" style="font-size:16px;white-space:nowrap">${s.rq || s.status !== 'sent' ? fmt(+s.rq || 0) : '–'}</td><td><b style="color:${STORE_COLOR[s.store] || '#555'}">${esc(storeName(s.store))}</b></td><td>${esc(s.dname || '')}</td><td class="note">${esc(fmtDT(s.sentAt))}</td>
+      <td><span class="chip ${st[1]}">${st[0]}</span>${s.status === 'sent' && s.rcReset && !s.rq ? `<div class="note" style="color:#b42318;font-weight:600">↩ ${esc(fmtDT(s.rcReset.at))} тоолсныг самбараас цуцалсан — дахин тоолно</div>` : ''}${s.status === 'sent' && s.rcAsk ? `<div class="note" style="color:#7a4d00;font-weight:700">✋ Оффисын зөвшөөрөл хүлээж байна (дутуу ${fmt(s.rcAsk.miss)}, илүү ${fmt(s.rcAsk.extra)})</div>` : s.status === 'sent' && s.rcNo ? `<div class="note" style="color:#b42318;font-weight:700">↩ Оффис буцаасан: ${esc(s.rcNo.why || '')}</div>` : ''}${s.status === 'sent' && s.rq && !s.rcAsk ? `<div class="note" style="color:#b35c00;font-weight:600">⏳ ${fmt(s.rq)} ш тоолсон — «Тулгалт дуусгах» хийгээгүй</div>` : ''}${s.status !== 'sent' && s.cmp ? `<div class="note">${s.cmp.ok ? 'зөрүүгүй' : `дутуу ${fmt(s.cmp.miss)} · илүү ${fmt(s.cmp.extra)}`}</div>` : ''}</td>
       <td>${s.status === 'sent' ? `<button class="btn primary" data-rc-open="${esc(s.id)}">Тоолох</button>` : `<button class="btn" data-rc-view="${esc(s.id)}">Харах</button><button class="btn" data-wh-rcvx="${esc(s.id)}">📋 Excel</button>`}</td></tr>`; }).join('')
-    : `<tr><td colspan="8" class="empty">${WS.rcF === 'all' ? 'Илгээмж алга.' : 'Хүлээгдэж буй илгээмж алга — өмнөх тулгалтууд «Архив» хэсэгт.'}</td></tr>`;
+    : `<tr><td colspan="9" class="empty">${WS.rcF === 'all' ? 'Илгээмж алга.' : 'Хүлээгдэж буй илгээмж алга — өмнөх тулгалтууд «Архив» хэсэгт.'}</td></tr>`;
   rcmBar(); renderRcvCount();
 }
 // тоолсон / илгээсэн — том тоо, жижиг тайлбар (2026-12-30)
@@ -7175,7 +7230,7 @@ function rcTotHtml(c, t){ const L = x => `<span style="font-size:.45em;font-weig
     + (t !== c ? `<div style="font-size:.42em;font-weight:600;margin-top:2px;color:${t > c ? '#b35c00' : '#b42318'}">${t > c ? 'Үлдсэн ' + fmt(t - c) + ' ш' : 'Илүү ' + fmt(c - t) + ' ш'}</div>` : `<div style="font-size:.42em;font-weight:600;margin-top:2px;color:#1a7f37">✓ Тоо таарч байна</div>`); }
 function rcTotal(s){ return (s.rq || 0) + Object.values(WS.rc.pend).reduce((a, b) => a + b, 0); }
 function renderRcvCount(){
-  if (WS.rc.multi) return renderRcm();
+  if (WS.rc.multi) return renderRcm(); if ($('#rc-mq')) $('#rc-mq').innerHTML = '';
   const card = $('#rc-count'); if (!card) return; const s = WS.ships.find(x => x.id === WS.rc.ship); card.hidden = !s; if (!s){ rcAlert(''); return; } if (rcResetHit(s)) rcResetApply(s);
   $('#rc-title').textContent = `Тулгалт: ${s.no} · ${storeName(s.store)}`; const live = s.status === 'sent';
   $('#rc-input').hidden = !live; $('#rc-finish').hidden = !live;
@@ -7199,8 +7254,9 @@ async function rcFlush(){
 }
 setInterval(rcFlush, 1500);
 function rcScan(raw){
-  if (WS.rc.multi) return rcmScan(raw);
+  raw = scanFix(raw); if (rcBox(raw)) return; if (WS.rc.multi) return rcmScan(raw);
   if (qrStop(raw)) return; const e = WH.eanOf(raw), s = WS.ships.find(x => x.id === WS.rc.ship); if (!e || !s || s.status !== 'sent') return;
+  if (badCode(e, decMap(s.l)[e] != null)) return;
   if (dupStop(e, WS.rc, 'lastE')) return;
   WS.rc.pend[e] = (WS.rc.pend[e] || 0) + 1; const i = decMap(s.i)[e] || {}, item = {e, n: i.n || '—', t: new Date().toTimeString().slice(0, 8)};
   WS.rc.last.unshift(item); WS.rc.last = WS.rc.last.slice(0, 20);
@@ -7236,6 +7292,8 @@ async function rcFinish(){
   await rcFlush(); const s = WS.ships.find(x => x.id === WS.rc.ship); if (!s) return;
   if (!confirm(`${fmt(rcTotal(s))} ширхэг тоолсон. Тулгалтыг дуусгах уу? Дараа нь нэмж тоолох боломжгүй.`)) return;
   const fresh = await db.doc('ship/' + s.id).get(), x = fresh.exists ? fresh.data() : s, cmp = WH.compare(decMap(x.l), decMap(x.r));
+  if (!rcBoxOk([{...x, id: s.id}])) return;
+  if (rcAskOn() && rcOver(cmp)) return rcAskSend([{id: s.id, no: s.no, x, cmp}]);
   let why = ''; { const mx = rcMaxPct(), pct = cmp.sent ? Math.round((cmp.miss + cmp.extra) / cmp.sent * 100) : 0;
     if (mx > 0 && !cmp.ok && pct > mx){ why = prompt(`⚠ Зөрүү их байна: дутуу ${cmp.miss}, илүү ${cmp.extra} ш (илгээсний ${pct}%, зөвшөөрөх ${mx}%).${rcHint(x, s)}\n\nБуруу илгээмж сонгож тоолоогүй эсэхийг шалгана уу. Хаах бол шалтгааныг бичнэ үү:`);
       if (why == null) return; why = why.trim(); if (why.length < 3){ alert('Шалтгааныг бичнэ үү.'); return; } } }
@@ -7249,11 +7307,13 @@ $$('#wh-mode button').forEach(b => b.addEventListener('click', () => { WS.mode =
 $$('#wh-ship-f button').forEach(b => b.addEventListener('click', () => { WS.shipF = b.dataset.f; $$('#wh-ship-f button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderWhShips(); }));
 $('#wh-active').addEventListener('change', e => { WS.active = e.target.value; try{ localStorage.setItem('vivi-wh-active', WS.active); }catch(x){} loadParts(WS.active).then(renderWh); $('#wh-input').focus(); });
 $('#wh-input').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const v = e.target.value; e.target.value = ''; onScan(v); } });
+$('#rc-box').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const v = e.target.value; e.target.value = ''; rcStartScan(v); } });
 $('#rc-input').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const v = e.target.value; e.target.value = ''; rcScan(v); } });
 // keep the cursor in the scan field (a hardware reader types into whatever is focused)
 setInterval(() => { const a = document.activeElement; const free = !a || a === document.body;
   const wh = $('#wh-input'), rc = $('#rc-input'), pr = $('#wh-price-input'); if (free && wh && !wh.closest('[hidden]') && WS.mode === 'scan' && !$('section[data-panel="wh"]').hidden) wh.focus();
   else if (free && pr && WS.mode === 'price' && !$('section[data-panel="wh"]').hidden) pr.focus();
+  else if (free && $('#rc-count').hidden && !$('section[data-panel="rcv"]').hidden && !$('#rc-box').closest('[hidden]')) $('#rc-box').focus({preventScroll: true});
   else if (free && rc && !rc.hidden && !$('section[data-panel="rcv"]').hidden && !$('#rc-count').hidden) rc.focus(); }, 700);
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -7263,6 +7323,7 @@ document.addEventListener('click', async e => {
   if (d.whSessx){ WS.session = null; return renderSession(); }
   if (d.whRcvx) return rcvFile(d.whRcvx);
   if (d.whPrint) return printShips(d.whPrint.split(','));
+  if (d.whBox) return boxLabels(d.whBox.split(','));
   if (d.whListids) return listFile(d.whListids.split(','));
   if (d.wdDel) return deleteDeliv(d.wdDel);
   if (d.wdRen){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv'; inp.onchange = () => wdRename(d.wdRen, inp.files[0]); inp.click(); return; }
@@ -7414,7 +7475,7 @@ function renderWhSettings(){
       <label class="f">Нэрэнд орсон үгээр солих (мөр бүрт «үг=дэд байршил»)<textarea id="whs-words" rows="3">${esc((c.wordLoc || []).map(w => w.w + '=' + w.s).join('\n'))}</textarea></label>
       <label class="f">Зарлагын байршил (мөр бүрт «дэд байршил=код», «=160» бусад бүх)<textarea id="whs-src" rows="3">${esc(Object.entries(c.srcLoc).map(([k, v]) => k + '=' + v).join('\n'))}</textarea></label>
       <label class="f">Жижиг загвар (≤ ширхэг бол бүтнээрээ нэг дэлгүүрт)<input id="whs-small" inputmode="numeric" value="${c.small}"></label>
-      <label class="f">Хүлээн авалт: зөрүү илгээсний N%-иас их бол хаахад шалтгаан заавал (0 = асуухгүй)<input id="whs-rcmax" inputmode="numeric" value="${rcMaxPct()}"></label>
+      <label class="f">Хүлээн авалт: зөрүү илгээсний N%-иас их бол шалгуулна (0 = шалгахгүй)<input id="whs-rcmax" inputmode="numeric" value="${rcMaxPct()}"><span class="row" style="gap:6px"><input type="checkbox" id="whs-rcoff" ${(WS.cfg || {}).rcOffice !== false ? 'checked' : ''} style="width:18px;height:18px"> оффис зөвшөөрч хаана (чагтгүй бол дэлгүүр шалтгаан бичээд өөрөө хаана)</span></label>
       <label class="f">Purchase: нийлүүлэгчийн код / байршил / данс<span class="row" style="gap:4px"><input id="whs-p-sup" value="${esc(c.purchase.supplier)}" style="width:100px"><input id="whs-p-loc" value="${esc(c.purchase.loc)}" style="width:80px"><input id="whs-p-acc" value="${esc(c.purchase.account)}" style="width:100px"></span></label>
     </div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="whs-save">Тохиргоо хадгалах</button><span class="note" id="whs-msg"></span></div>`;
@@ -7428,7 +7489,7 @@ async function saveWhSettings(){
   const cfg = {stores, over: {...c.over, base: v('#whs-over').trim() || c.over.base}, catLoc, wordLoc: pairs(v('#whs-words')).filter(([a]) => a).map(([w, s]) => ({w, s})),
     srcLoc: Object.fromEntries(pairs(v('#whs-src'))), small: +v('#whs-small') || 5, purchase: {...c.purchase, supplier: v('#whs-p-sup').trim(), loc: v('#whs-p-loc').trim(), account: v('#whs-p-acc').trim()}, at: new Date().toISOString(), by: me};
   if (WS.cfg && WS.cfg.target) cfg.target = WS.cfg.target;
-  { const rv = v('#whs-rcmax').trim(); cfg.rcMaxPct = rv === '' ? 10 : Math.max(0, Math.round(+rv) || 0); }
+  { const rv = v('#whs-rcmax').trim(); cfg.rcMaxPct = rv === '' ? 10 : Math.max(0, Math.round(+rv) || 0); cfg.rcOffice = !!($('#whs-rcoff') || {checked: true}).checked; }
   try{ await db.doc('config/wh').set(cfg); $('#whs-msg').textContent = 'Хадгаллаа.'; }catch(err){ whErr(err); }
 }
 // master file: our JSON (EAN → [model, size, name МН, brand, gender, category, price, base price, qty]) or the KZ Excel

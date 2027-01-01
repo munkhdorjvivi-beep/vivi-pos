@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.28">
+<meta name="vivi-ver" content="9.29">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -600,6 +600,17 @@ async function cloudConnect(){
 // QR код (шошгоны доод талын дөрвөлжин) уншуулбал хаана — зөвхөн зураасан баркод
 // 2–3 сек урт дохио + чичиргээ (дэлгэц харахгүй байсан ч мэдэгдэнэ)
 let QAC=null;function qrAlarm(){try{navigator.vibrate&&navigator.vibrate([400,120,400,120,600])}catch(e){}try{QAC=QAC||new(window.AudioContext||window.webkitAudioContext)();if(QAC.state==='suspended')QAC.resume();const t0=QAC.currentTime,g=QAC.createGain();g.gain.value=0.22;g.connect(QAC.destination);for(let i=0;i<10;i++){const o=QAC.createOscillator();o.type='square';o.frequency.value=i%2?520:980;o.connect(g);o.start(t0+i*0.25);o.stop(t0+i*0.25+0.23)}}catch(e){}}
+/* ⌨ Сканнер буруу гарын горимд (монгол гар / Caps Lock, Shift) уншсан баркодыг тоо болгож сэргээнэ: «:%?_?%₮..?"-"» · «%()&@#@(((!))» → 590… */
+const SCAN_MN={'№':1,'-':2,'"':3,'₮':4,':':5,'.':6,'_':7,',':8,'%':9,'?':0},SCAN_SH={'!':1,'@':2,'#':3,'$':4,'%':5,'^':6,'&':7,'*':8,'(':9,')':0};
+function eanOk(e){if(!/^(\d{8}|\d{12,14})$/.test(e))return false;let s=0;for(let i=e.length-2,w=3;i>=0;i--,w=4-w)s+=+e[i]*w;return (10-s%10)%10===+e[e.length-1]}
+function scanFix(v){const s=String(v==null?'':v).trim();if(s.length<8||s.length>20||/^\d+$/.test(s))return s;
+  for(const M of [SCAN_MN,SCAN_SH]){let o='';for(const c of s){if(!(c in M)){o='';break}o+=M[c]}if(o)return o}
+  return s}
+// бүх уншуулах талбарт нэг дор: Enter дарахаас өмнө утгыг засна (нууц үг, олон мөрт талбар орохгүй)
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.tagName!=='INPUT'||/password|number|date/.test(t.type))return;const f=scanFix(t.value);if(f!==String(t.value).trim())t.value=f},true);
+// тоо биш, каталогт байхгүй код — тоолохгүй, улаан анхааруулга
+function badCode(v){if(IDX.has(v)||/^\d{1,14}$/.test(v)&&!(v.length===13&&!eanOk(v)))return false;qrStop.show('⛔ КОД ТАНИГДСАНГҮЙ — тоологдоогүй','Уншсан: «'+esc(String(v).slice(0,24))+'». Гарын хэлийг <u>ENG</u> болгож, Caps Lock унтраагаад дахин уншуулна уу.');return true}
+qrStop.show=(a,b)=>{qrStop('https://');const t=document.getElementById('qrStop');if(t)t.innerHTML=a+'<div style="font-size:16px;font-weight:500;margin-top:6px">'+b+'</div>'};
 function qrStop(v){const s=String(v||'').trim();if(!(/:\/\/|^www\.|^https?|\x1d/i.test(s)||/^\(?01\)?\d{14}\(?21\)?/.test(s)||(!/\s/.test(s)&&s.length>20)))return false;let t=document.getElementById('qrStop');
   if(!t){t=document.createElement('div');t.id='qrStop';t.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:99999;background:#c62828;color:#fff;padding:18px 26px;border-radius:12px;font-size:21px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35);text-align:center;max-width:92vw';document.body.appendChild(t)}
   qrAlarm();t.innerHTML='⛔ QR / DataMatrix (дөрвөлжин) код уншуулсан байна!<div style="font-size:16px;font-weight:500;margin-top:6px">Тоологдоогүй. Шошгоны <u>зураасан БАРКОД</u>-ыг уншуулна уу.</div>';t.hidden=false;clearTimeout(qrStop.h);qrStop.h=setTimeout(()=>{t.hidden=true},3500);return true}
@@ -1293,7 +1304,7 @@ function scanBox(st,exp){
       const tq=[...st.values()].reduce((a,x)=>a+x[1],0);$('mst').innerHTML=(ex?'Илгээсэн <b>'+lnQty(exp)+'</b> · ':'')+'Уншуулсан <b>'+tq+'</b> ширхэг, '+st.size+' нэр төрөл'+(ex?' · зөрүү <b>'+(tq-lnQty(exp))+'</b>':'');
       $('msl').querySelectorAll('input[data-k]').forEach(x=>x.onchange=()=>{const k=x.dataset.k,q=Math.max(0,Math.round(num(x.value))),r=st.get(k)||[k,0,(ex&&ex.get(k)||[])[2]||k];if(q)st.set(k,[k,q,r[2]]);else st.delete(k);draw()});
       $('msl').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{st.delete(b.dataset.x);draw()})};
-    $('msc').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();let v=$('msc').value.trim(),n=1;$('msc').value='';if(!v||qrStop(v))return;const m=/^(\d{1,4})\*(.+)$/.exec(v);if(m){n=+m[1];v=m[2].trim()}
+    $('msc').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();let v=$('msc').value.trim(),n=1;$('msc').value='';if(!v||qrStop(v))return;const m=/^(\d{1,4})\*(.+)$/.exec(v);if(m){n=+m[1];v=m[2].trim()}v=scanFix(v);if(badCode(v))return;
       const i=IDX.get(v),code=i!=null?CAT[i][0]:v,nm=i!=null?CAT[i][2]:'(жагсаалтад алга) '+v;const r=st.get(code)||[code,0,nm];r[1]+=n;st.set(code,r);
       $('msm').textContent=(i==null?'⚠ Танигдаагүй код: ':'')+nm+' +'+n;$('msm').style.color=i==null?'var(--red)':'';draw()};
     draw()}}
@@ -2297,7 +2308,7 @@ function cntTask(t){const K='cnt_'+t.uid,codes=JSON.parse(t.codes||'[]'),cm=new 
     $('ctT').innerHTML='Уншуулсан <b>'+[...C.values()].reduce((a,b)=>a+b,0)+'</b> ширхэг';
     $('ctL').querySelectorAll('input[data-k]').forEach(x=>x.onchange=()=>{const q=Math.max(0,Math.round(num(x.value)));if(q)C.set(x.dataset.k,q);else C.delete(x.dataset.k);save();draw()});
     $('ctL').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{C.delete(b.dataset.x);save();draw()})};
-  $('ctS').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();let v=$('ctS').value.trim(),n=1;$('ctS').value='';if(!v||qrStop(v))return;const m=/^(\d{1,4})\*(.+)$/.exec(v);if(m){n=+m[1];v=m[2].trim()}
+  $('ctS').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();let v=$('ctS').value.trim(),n=1;$('ctS').value='';if(!v||qrStop(v))return;const m=/^(\d{1,4})\*(.+)$/.exec(v);if(m){n=+m[1];v=m[2].trim()}v=scanFix(v);if(badCode(v))return;
     const i=IDX.get(v),code=i!=null?CAT[i][0]:v;C.set(code,(C.get(code)||0)+n);save();
     const x=cm.get(code);$('ctM').textContent=(x?'✓ '+(x[2]||'')+' ':i!=null?'⚠ Энэ загварт хамаарахгүй: ':'⚠ Танигдаагүй код: ')+(i!=null?CAT[i][2]:v)+' +'+n;$('ctM').style.color=x?'':'var(--red)';draw()};
   $('ctX').onclick=closeModal;
