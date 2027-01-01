@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="26.0">
+<meta name="vivi-ver" content="26.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2502,11 +2502,19 @@ async function sumRets(my){if(my.retP)return my.retP;return my.retP=(async()=>{c
 // 24.80: төлбөрийн хэлбэр бүрийг тусад нь (өмнө нь банкны бүх хэлбэр «Карт/QR» нэг дүн байсан) — кассын товчны нэрээр
 const PAY_NM={'ХААН банк ПОС':'Карт · Хаан ПОС','Хаан шилжүүлэг':'Дансаар (шилжүүлэг)'};
 function payKey(f,b){return f==='Бэлнээр'?'Бэлэн':f==='Зээлээр'?'Зээл':f==='Ваучер'?'Ваучер':f==='Банкаар'?(b?(PAY_NM[b]||b):'Банк (тодорхойгүй)'):(f||'—')}
-function stStatD(DL){const pay={};let sale=0,ret=0,n=0,nr=0,q=0,a=0,c=0;
+/* 26.1: төлбөрийн задаргаа нийт борлуулалттай таарах ёстой. Smart-ын өдөрт төлбөрийн файл ороогүй бол тэр дүнг тусад нь («Smart · төлбөрийн хэлбэр ороогүй»), бусад үлдэгдлийг «Төлбөрийн зөрүү» гэж харуулна.
+   Дундаж баримт: зөвхөн баримтын тоотой өдрүүдээс (Smart-ын зарим файлд баримтын тоо байхгүй). */
+const PAY_NO='Smart · төлбөрийн хэлбэр ороогүй',PAY_DF='Төлбөрийн зөрүү';
+function payGap(DL){let no=0,df=0;const M=new Map();   // Smart-ын борлуулалт, төлбөрийн файлын байршлын нэр өөр байж болно → өдөр × дэлгүүрээр
+  DL.forEach((D,i)=>{const k=D.src==='smart'?D.date+'|'+D.store:i,x=M.get(k)||M.set(k,{s:D.src==='smart',net:0,p:0,c:0}).get(k),P=Object.values(D.pays||{});x.net+=(+D.sale||0)+(+D.ret||0);x.c+=P.length;x.p+=P.reduce((a,v)=>a+(+v||0),0)});
+  M.forEach(x=>{if(x.s&&!x.c)no+=x.net;else df+=x.net-x.p});return {no:Math.round(no),df:Math.round(df)}}
+function avgRc(DL){let s=0,n=0,x=0;DL.forEach(D=>{if(+D.n>0){s+=+D.sale||0;n+=+D.n}else if(+D.sale>0)x++});return {avg:n?s/n:0,no:x}}
+function stStatD(DL){const pay={};let sale=0,ret=0,n=0,nr=0,q=0,a=0,c=0;const gp=payGap(DL),av=avgRc(DL);
   DL.forEach(D=>{sale+=+D.sale||0;ret+=+D.ret||0;n+=+D.n||0;nr+=+D.nr||0;q+=+D.sq||0;
     Object.entries(D.pays||{}).forEach(([k,v])=>{const i=k.indexOf(' · '),b=payKey(i<0?k:k.slice(0,i),i<0?'':k.slice(i+3));pay[b]=(pay[b]||0)+(+v||0)});
     if(D.src==='smart'){a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const u=unitCost(sumLine(code));if(u!=null){a+=+it[1]||0;c+=u*(+it[0]||0)}})});
-  return {net:sale+ret,n,avg:n?sale/n:0,qty:q,ret:nr,retV:-ret,pay,mg:a?Math.round((a-c)/a*100):null,last:''}}
+  if(gp.no)pay[PAY_NO]=gp.no;if(gp.df)pay[PAY_DF]=gp.df;
+  return {net:sale+ret,n,avg:av.avg,nrc:av.no,qty:q,ret:nr,retV:-ret,pay,mg:a?Math.round((a-c)/a*100):null,last:''}}
 // тойм (KPI, касс, төлбөр, кассчин, цаг) — нэгтгэлээс
 /* ==== 25.8 💳 «Зээлээр» — хэн авсан: Тойм → Төлбөрийн хэлбэр → «Зээлээр» мөр → хүнээр → баримт, бараа ====
    Зөвхөн харуулна (төлөлт, үлдэгдэл — VIVI Kontrola «Авлага»). Өдрийн нэгтгэлээс зээлтэй өдрүүдийг олж, зөвхөн тэр өдрүүдийн баримтын хэрэгтэй талбарыг татна. */
@@ -2550,14 +2558,14 @@ const crlRow=k=>k==='Зээлээр'&&crlCan();
 function drawSumK(){const DL=sumDays().filter(D=>!gSt||D.store===gSt),T=f=>DL.reduce((a,D)=>a+(+D[f]||0),0),sale=T('sale'),ret=T('ret'),n=T('n'),nr=T('nr');
   let a=0,c=0,ni=0,m=0;DL.forEach(D=>{if(D.src==='smart'){ni+=+D.hl||0;m+=+D.hlc||0;a+=+D.hk||0;c+=+D.hc||0}Object.entries(D.item||{}).forEach(([code,it])=>{const nd=+it[8]||1;ni+=nd;const u=unitCost(sumLine(code));if(u!=null){m+=nd;a+=+it[1]||0;c+=u*(+it[0]||0)}})});
   const SMD=DL.filter(D=>D.src==='smart');
-  $('kpi').innerHTML=[['Цэвэр борлуулалт',money(sale+ret),1],['Баримт',n],['Дундаж баримт',money(n?sale/n:0)],['Борлуулсан тоо',T('sq')+' ш'],['Буцаалт',nr+' · '+money(-ret)],['И-баримт өгсөн',T('eb')],['Ашиг (өртөгтэй мөрөөр)',ni?money(a-c)+(a?' · '+Math.round((a-c)/a*100)+'%':'')+(m<ni?' ('+m+'/'+ni+')':''):'—']]
+  $('kpi').innerHTML=[['Цэвэр борлуулалт',money(sale+ret),1],['Баримт',n],['Дундаж баримт',money(avgRc(DL).avg)],['Борлуулсан тоо',T('sq')+' ш'],['Буцаалт',nr+' · '+money(-ret)],['И-баримт өгсөн',T('eb')],['Ашиг (өртөгтэй мөрөөр)',ni?money(a-c)+(a?' · '+Math.round((a-c)/a*100)+'%':'')+(m<ni?' ('+m+'/'+ni+')':''):'—']]
     .map(k=>'<div class="k'+(k[2]?' main':'')+'"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div></div>').join('')+
     (SUMM&&SUMM.hdErr?'<div class="small" style="grid-column:1/-1;padding:6px 10px;background:#fff4e5;border-radius:8px;color:#9a3412">⚠ Smart-ын дэлгэрэнгүй өгөгдлийг уншиж чадсангүй ('+esc(SUMM.hdErr)+'). Firestore-ын дүрэмд pos_hday, pos_hitem байгаа эсэхийг шалгана уу.</div>':'')+
     (SMD.some(D=>D.lite)?'<div class="small" style="grid-column:1/-1;padding:6px 10px;background:#fff4e5;border-radius:8px;color:#9a3412">⚠ Зарим сарын Smart-ын өгөгдөл зөвхөн нийт дүнгээр байна ('+[...new Set(SMD.filter(D=>D.lite).map(D=>D.date.slice(0,7)))].sort().join(', ')+') — баримтын тоо, борлуулагч алга. Тухайн файлыг «Smart-ын түүх»-ээр дахин оруулбал бүрэн гарна.</div>':'')+
     (SMD.length?'<div class="small" style="grid-column:1/-1;padding:6px 10px;background:var(--soft);border-radius:8px">📥 <b>Smart-ын өгөгдөл</b> орсон: '+new Set(SMD.map(D=>D.date)).size+' өдөр ('+[...new Set(SMD.map(D=>STN[D.store]||D.store))].join(', ')+') — '+money(SMD.reduce((x,D)=>x+(+D.sale||0)+(+D.ret||0),0))+'. Smart-д цаг, касс, И-баримтын мэдээлэл байхгүй; «Кассчин» = Smart-ын «Борлуулагч» (бөглөөгүй бол «—»).</div>':'');
   const G=()=>new Map(),add=(M,k,nn,v)=>{const x=M.get(k)||M.set(k,{k,n:0,v:0}).get(k);x.n+=nn;x.v+=v},srt=M=>[...M.values()].sort((x,y)=>y.v-x.v),max=g=>Math.max(1,...g.map(x=>x.v));
   const bars=(g,name)=>tbl([name,'Баримт','Дүн'],g.map(x=>'<tr><td>'+esc(x.k)+'<div class="bar"><i style="width:'+Math.max(0,x.v)/max(g)*100+'%"></i></div></td><td class="n">'+x.n+'</td><td class="n"><b>'+money(x.v)+'</b></td></tr>'));
-  const St=G(),Py=G(),Ca=G(),Hr=G();
+  const St=G(),Py=G(),Ca=G(),Hr=G(),gp=payGap(DL);if(gp.no)add(Py,PAY_NO,0,gp.no);if(gp.df)add(Py,PAY_DF,0,gp.df);
   DL.forEach(D=>{const sn=STN[D.store]||D.store;if(D.src==='smart')add(St,sn+' · Smart',+D.n||0,(+D.sale||0)+(+D.ret||0));Object.entries(D.tsum||{}).forEach(([k,t])=>add(St,sn+' · Касс '+k.split('-').pop(),(+t[2]||0)+(+t[3]||0),(+t[0]||0)+(+t[1]||0)));
     Object.entries(D.pays||{}).forEach(([k,v])=>add(Py,k,+(D.payn||{})[k]||0,+v||0));
     Object.entries(D.cashier||{}).forEach(([k,x])=>add(Ca,(D.src==='smart'&&k==='—'?'Борлуулагч тодорхойгүй (Smart)':k)+' · '+sn,(+x.n||0)+(+x.nr||0),+x.s||0));
@@ -2579,7 +2587,7 @@ function drawStores(){const SM=!!SUMM,SRC=SM?sumDays():allSales,stat=SM?stStatD:
   $('stTiles').innerHTML=tiles.map(([st,L,nm])=>{const x=stat(L),o=st?open(st):0;
     return '<button class="stt'+(gSt===st?' on':'')+(st?'':' all')+'" data-st="'+st+'"><div class="h"><span>'+esc(nm)+'</span>'+(st?(o?'<span class="dot g" title="Нээлттэй ээлж">● '+o+' касс нээлттэй</span>':(isToday&&L.length?'<span class="dot">ээлж хаагдсан</span>':'')):'')+'</div>'+
       '<div class="v">'+money(x.net)+'</div>'+(st?'<div class="share"><i style="width:'+Math.max(0,x.net/tot*100)+'%"></i></div>':'')+
-      '<div class="m"><span><b>'+x.n+'</b> баримт</span><span>дундаж <b>'+money(x.avg)+'</b></span><span><b>'+x.qty+'</b> ш</span></div>'+
+      '<div class="m"><span><b>'+x.n+'</b> баримт'+(x.nrc?' <span class="small" title="Smart-ын зарим өдөрт баримтын тоо байхгүй — дундаж нь зөвхөн баримтын тоотой өдрүүдээс">(дутуу)</span>':'')+'</span><span>дундаж <b>'+money(x.avg)+'</b></span><span><b>'+x.qty+'</b> ш</span></div>'+
       '<div class="m">'+Object.entries(x.pay).filter(([,v])=>Math.round(v)).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span>'+esc(k)+' <b>'+money(v)+'</b></span>').join('')+'</div>'+
       '<div class="m">'+(x.ret?'<span class="hot">буцаалт '+x.ret+' · '+money(x.retV)+'</span>':'<span>буцаалтгүй</span>')+(x.mg!=null?'<span>ашиг <b>'+x.mg+'%</b></span>':'')+(x.last&&isToday?'<span>сүүлийн баримт '+new Date(x.last).toTimeString().slice(0,5)+'</span>':'')+'</div></button>'}).join('');
   $('stTiles').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{gSt=b.dataset.st;$('gStSel').value=gSt;['fSt','xSt'].forEach(id=>{if($(id))$(id).value=gSt});draw()});
@@ -6721,7 +6729,7 @@ async function sumHist(my){if(my.A>my.P)return;const ms=[];for(let mo=my.A.slice
   await Promise.all(ms.filter(mo=>!HDC.has(mo)).map(async mo=>{try{HDC.set(mo,(await db.collection('pos_hday').where('m','==',mo).get()).docs.map(d=>d.data()))}catch(e){my.hdErr=e&&(e.code||e.message)||String(e)}}));
   const H={};await Promise.all(ms.map(async mo=>{try{H[mo]=await histMonth(mo)}catch(e){H[mo]={}}}));
   const pos=new Set(my.pd.concat(my.raw).map(x=>String(x.date)+'_'+x.store)),out=[],have=new Set();
-  ms.forEach(mo=>(HDC.get(mo)||[]).forEach(doc=>Object.entries(doc.days||{}).forEach(([d,v])=>{have.add(d+'_'+doc.loc);if(d<my.A||d>my.P)return;const st=doc.st||hSt(doc.loc);if(pos.has(d+'_'+st))return;
+  ms.forEach(mo=>(HDC.get(mo)||[]).forEach(doc=>Object.entries(doc.days||{}).forEach(([d,v])=>{if(v.hl||v.sale||v.ret||v.qty)have.add(d+'_'+doc.loc);if(d<my.A||d>my.P)return;const st=doc.st||hSt(doc.loc);if(pos.has(d+'_'+st))return;
     out.push(Object.assign(DSA.empty(d.replace(/\//g,'-')+'_x'),v,{date:d,store:st,src:'smart',sloc:doc.loc}))})));
   // pos_hday-гүй өдөр: pos_hist-ийн дэлгүүрийн дүн (баримтын тоо, борлуулагчгүй)
   ms.forEach(mo=>Object.entries(H[mo]||{}).forEach(([k,v])=>{const d=k.replace(/-/g,'/');if(d<my.A||d>my.P)return;
