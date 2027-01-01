@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="26.5">
+<meta name="vivi-ver" content="26.6">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -2150,7 +2150,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-rcfx],[dat
 /* ==== 26.3 ⇄ «Энэ өөр илгээмж байсан»: D дээр тоолсон бараа үнэндээ X-ийнх бол тоолсныг X рүү нэг товчоор зөөнө ====
    Горим: all — бүх тоолсныг (хайрцгийг бүхэлд нь андуурсан), extra — зөвхөн D-д илүү, X-д дутуу барааг. Өмнөх хоёр тоо pos_rcfix-д (mv дугаараар) — нэг товчоор буцаана. */
 let MVO={t:0,L:[]};
-async function mvOpenShips(){if(Date.now()-MVO.t<3e5)return;MVO.t=Date.now();try{MVO.L=(await db.collection('wh_ship').where('status','==','open').get()).docs.map(d=>({id:d.id,...d.data()}));dfSoon()}catch(e){console.warn('open ships',e)}}
+async function mvOpenShips(){if(Date.now()-MVO.t<3e5)return;MVO.t=Date.now();try{MVO.L=(await db.collection('wh_ship').where('status','==','open').get({source:'server'})).docs.map(d=>({id:d.id,...d.data()}));dfSoon()}catch(e){MVO.t=Date.now()-3e5+1e4;if(!MVO.r){MVO.r=setTimeout(()=>{MVO.r=0;mvOpenShips()},11e3)}console.warn('open ships',e)}}
 const mvPos=m=>{const o={};Object.entries(m||{}).forEach(([k,q])=>{q=Math.max(0,+q||0);if(q)o[k]=q});return o},mvFit=(A,B)=>{let m=0;for(const k in A)m+=Math.min(A[k],Math.max(0,+B[k]||0));return m};
 /* D-ийн тоолсон бараа хамгийн их аль илгээмжтэй таарч байна */
 /* 26.5: задалсан тоог илгээмж бүрд санах ойд (төлөв/тоо өөрчлөгдвөл шинэчилнэ) + код → илгээмж индекс: бүх илгээмжийг код бүрээр гүйхгүй */
@@ -2221,7 +2221,7 @@ function doList(I){const R=[],sd=doDays('shipDays'),td=doDays('taskDays'),loc=k=
       else if(D.recv&&D.days>=1&&D.sent>D.recv)R.push({q:D.sent-D.recv,st:D.to,ty:'⏸ Тоолж дуусаагүй',no:nm,days:D.days,why:'Тоолсон '+nfx(D.recv)+' / '+nfx(D.sent)+' — дэлгүүр үргэлжлүүлж тоолоод «Тулгалт дуусгах» дарна',key:D.key,late:D.days>=sd});return}
     if(!D.open)return;let sh=0,ov=0,cn=0,nw=0;D.lines.forEach(l=>{if(!l.left)return;const t=doTask(l);if(t==='open')return;if(t==='counted'||t==='applied')cn++;nw++;l.d<0?sh+=l.left:ov+=l.left});
     const q=sh+ov;if(!q)return;if(q<=2){const g=grp('sm'+D.to,{st:D.to,ty:'🔹 Жижиг зөрүү (1–2 ш)'});g.n++;g.q+=q;if(D.days>=g.days){g.days=D.days;g.key=D.key}return}
-    const w=dfWarn(I,D).find(w=>w.net.length);
+    const w=dfWarn(I,D).find(w=>w.net.length>=Math.max(2,D.lines.filter(l=>l.left>0).length*.3));
     R.push({q,st:D.to,ty:'⚠ Зөрүү',no:nm,days:D.days,key:D.key,late:D.days>=sd,why:w?w.X.no+'-тэй андуурсан ('+w.net.length+' код) — тэнцүүлнэ':cn?'Тооллого гарсан ('+cn+' код) — хариугаар нь шийднэ':sh>=Math.max(20,D.sent*.15)?'Дутуу '+nfx(sh)+' ш — бүтэн хайрцаг тоологдоогүй байж магадгүй':!ov?'Зөвхөн дутуу — дахин тоолуулах / агуулахад үлдсэн эсэх':!sh?'Зөвхөн илүү — 2 удаа тоолсон эсвэл өөр илгээмжийн бараа':'Дутуу '+nfx(sh)+', илүү '+nfx(ov)+' — ижил загварын код солигдсон байж магадгүй'})});
   const P=new Set(),TO=new Set(R.filter(x=>x.to).map(x=>x.to)),out=R.sort((a,b)=>b.q-a.q).filter(x=>{if(!x.pair)return !TO.has(x.key);if(P.has(x.pair))return false;P.add(x.pair);return true});
   Object.values(G).forEach(g=>out.push({...g,no:g.n+' баримт',why:g.re?'Дэлгүүр хүлээн аваагүй жижиг илгээмжүүд — дэлгүүрт бөөнөөр нь тоолуулна':'Нэг бүрийг нь дахин тоолуулах эсвэл хаах — хамгийн хуучнаас нь',late:1}));
