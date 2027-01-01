@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.27">
+<meta name="vivi-ver" content="9.28">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -284,7 +284,7 @@ let device=store.get('device',{store:'',reg:''});
 if(device.cpv!==1){device.copies=1;device.cpv=1;store.set('device',device)}
 let cfg=Object.assign({returnDays:14,returnLimit:100000,returnPin:false,payFixHours:24,returnAllReq:false},store.get('cfg',{})),requests=[];
 const pfH=()=>{const h=Number(cfg.payFixHours);return cfg.payFixHours==null||cfg.payFixHours===''||!(h>=0)?24:h};
-// Хүргэлтийн бүс, үнийг самбараас (Касс, ажилтан → Хүргэлтийн төлбөр) өөрчилнө
+// Хүргэлтийн бүс, үнийг самбараас (Вэб дэлгүүр → Хүргэлтийн бүс, үнэ) өөрчилнө
 const DLV_DEF=[{n:'А бүс',p:8000},{n:'Б бүс',p:10000},{n:'Алслагдсан бүс',p:12000}];
 const dlvZones=()=>(Array.isArray(cfg.delivery)&&cfg.delivery.length?cfg.delivery:DLV_DEF).filter(z=>z&&z.n&&z.p>0);
 const dlvOn=()=>!!S.user&&(Array.isArray(cfg.dlvStores)?cfg.dlvStores:['ON']).includes(S.user.store);
@@ -882,6 +882,18 @@ function openWeb(){if(!S.user)return;if(S.user.store!=='ON')return flash('Вэб
     '<div class="rowbtn"><button id="wqC">Хаах</button></div>');
   $('mbox').classList.add('wide');$('wqC').onclick=closeModal;
   $('mbox').querySelectorAll('[data-wq]').forEach(tr=>tr.onclick=()=>webOrder(WEBQ[+tr.dataset.wq]))}
+/* хаягаас бүс, үнэ (сайттай ижил дүрэм). null = хаяг дутуу */
+function dzQuote(D,c){if(!D||!D.zones||!c)return null;const Z=id=>D.zones.find(z=>z.id===id),ds=String(c.district||'').trim();
+  if(c.area==='r'||c.aimag||/орон нутаг|аймаг/i.test(ds))return {z:Z(D.rz)||D.zones[D.zones.length-1],known:true};
+  const k=parseInt(c.khoroo,10);if(!ds||!k)return null;const m=(D.map||{})[ds]||{};
+  for(const z of D.zones)if(z.id!==D.rz&&(m[z.id]||[]).map(Number).includes(k))return {z,known:true};
+  return {z:Z(D.unk)||D.zones[0],known:false}}
+function dzWarn(D,o){const q=dzQuote(D,o.customer);if(!q)return '';
+  if(!q.known)return 'Бүс тодруулах — утсаар холбогдох';
+  return Math.round(+o.fee||0)!==Math.round(q.z.p)?'Хүргэлтийн үнэ хүснэгтээс өөр: хүснэгтээр '+q.z.n+' '+Number(q.z.p).toLocaleString('en-US')+' ₮, захиалгад '+Number(o.fee||0).toLocaleString('en-US')+' ₮':''}
+// 9.28: захиалгын хүргэлтийн үнийг самбарын хүснэгттэй тулгана (pos_config/ship, 5 минут санана)
+let SHT=null,SHTA=0;async function shipChk(o){const e=()=>$('wqS');try{if(!SHT||Date.now()-SHTA>3e5){const d=await fb.db.collection('pos_config').doc('ship').get();SHT=d.exists?d.data():{};SHTA=Date.now()}
+    const w=SHT.zones?dzWarn(SHT,o):'';if(w&&e()&&e().dataset.o===o.id)e().textContent='⚠ '+w}catch(x){console.warn('shipChk',x)}}
 function webOrder(o){if(!o)return;const c=o.customer||{};
   const rows=(o.items||[]).map(x=>{const i=IDX.get(String(x.code)),own=i!=null?ownStock(String(x.code)):null;return {x,i,own}});
   openModal('<h2>Вэб захиалга '+esc(o.id)+'</h2>'+
@@ -889,9 +901,9 @@ function webOrder(o){if(!o)return;const c=o.customer||{};
     '<div class="list"><table><thead><tr><th>Код</th><th>Бараа</th><th>Хэмжээ</th><th class="n">Тоо</th><th class="n">Сайтын дүн</th><th>Шалгалт</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td>'+esc(r.x.code)+'</td><td>'+esc((r.x.brand||'')+' '+(r.x.name||''))+'</td><td>'+esc(r.x.size||'')+'</td><td class="n">'+r.x.qty+'</td><td class="n">'+fmt(r.x.sum!=null?r.x.sum:r.x.price*r.x.qty)+'</td><td>'+(r.i==null?'<b style="color:var(--red)">Каталогт алга</b>':r.own!=null&&r.own<r.x.qty?'<b style="color:var(--red)">Үлдэгдэл '+r.own+'</b>':'✓')+'</td></tr>').join('')+
     '</tbody></table></div><div style="text-align:right;margin-top:6px">Сайтын нийт дүн (хүргэлттэй): <b>'+fmt(o.total||0)+' ₮</b></div>'+
-    '<div id="wqM" class="small" style="color:var(--red);min-height:18px"></div>'+
+    '<div id="wqS" data-o="'+esc(o.id)+'" aria-live="polite" style="color:var(--red);font-weight:700"></div><div id="wqM" class="small" style="color:var(--red);min-height:18px"></div>'+
     '<div class="rowbtn"><button class="warn" id="wqX">Захиалга цуцлах</button><button id="wqB">Буцах</button><button class="ok" id="wqL" style="min-width:200px">Сагсанд ачаалах</button></div>');
-  $('mbox').classList.add('wide');$('wqB').onclick=openWeb;
+  $('mbox').classList.add('wide');shipChk(o);$('wqB').onclick=openWeb;
   $('wqX').onclick=()=>{openModal('<h2>Захиалга цуцлах — '+esc(o.id)+'</h2><label>Шалтгаан *</label><input id="wqW" autofocus placeholder="жишээ: үйлчлүүлэгч татгалзсан, бараа дууссан"><div id="wqM2" class="small" style="color:var(--red);min-height:18px"></div><div class="rowbtn"><button id="wqN">Буцах</button><button class="warn" id="wqY">Цуцлах</button></div>',true);
     $('wqN').onclick=()=>webOrder(o);$('wqY').onclick=async()=>{const w=$('wqW').value.trim();if(w.length<3)return $('wqM2').textContent='Шалтгаанаа бичнэ үү';
       if(!(await askPin('Вэб захиалга цуцлах — зөвшөөрөл')))return webOrder(o);const by=askPin.by||S.user.name;
