@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.29">
+<meta name="vivi-ver" content="9.30">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -161,7 +161,7 @@ input:disabled{background:var(--soft);color:var(--mut)}
 <body>
 <div id="top" class="hide">
   <b>VIVI</b><span class="ver">POS <span class="appver"></span></span><span class="tag" id="tStore"></span><span class="tag" id="tCash"></span><span class="tag" id="tShift"></span>
-  <span class="sp"></span><button id="gdBtn" class="tag chatb hide" title="Урамшууллын удирдамж" style="background:#1f4fa3;color:#fff">📜 Удирдамж<span id="gdN" class="chn hide"></span></button><button id="isBtn" class="tag chatb hide" title="Нягтлангаас ирсэн тулгалтын асуудал (72 цаг)" style="background:#c1121f;color:#fff">🧾 Тулгалт<span id="isN" class="chn"></span></button><button id="cntBtn" class="tag chatb hide" title="Оффисоос ирсэн тооллогын даалгавар" style="background:#b45309;color:#fff">📋 Тооллого<span id="cntN" class="chn"></span></button><button id="rqBtn" class="tag chatb" title="Самбар руу илгээсэн хүсэлтүүд хаана явж байна" style="background:#1d4ed8;color:#fff">📨 Хүсэлт<span id="rqN" class="chn hide"></span></button><button id="kfBtn" class="tag chatb hide" title="Нягтлан буцаасан / татгалзсан шилжүүлэг (үйлчлүүлэгчид мөнгө буцаах)" style="background:#c1121f;color:#fff">⚠ Kontrola<span id="kfN" class="chn"></span></button><button id="chatBtn" class="tag chatb" title="Оффистой чат">💬 Чат<span id="chatN" class="chn hide"></span></button><span id="offBar" class="hide"></span><span id="tSync" class="tag">Прототип · өгөгдөл энэ компьютерт</span><span id="clock"></span>
+  <span class="sp"></span><button id="gdBtn" class="tag chatb hide" title="Урамшууллын удирдамж" style="background:#1f4fa3;color:#fff">📜 Удирдамж<span id="gdN" class="chn hide"></span></button><button id="isBtn" class="tag chatb hide" title="Нягтлангаас ирсэн тулгалтын асуудал (72 цаг)" style="background:#c1121f;color:#fff">🧾 Тулгалт<span id="isN" class="chn"></span></button><button id="lateBtn" class="tag chatb hide" title="Хугацаа хэтэрсэн илгээмж, тооллого" style="background:#c1121f;color:#fff;font-weight:700">🚨 Хоцорсон<span id="lateN" class="chn"></span></button><button id="cntBtn" class="tag chatb hide" title="Оффисоос ирсэн тооллогын даалгавар" style="background:#b45309;color:#fff">📋 Тооллого<span id="cntN" class="chn"></span></button><button id="rqBtn" class="tag chatb" title="Самбар руу илгээсэн хүсэлтүүд хаана явж байна" style="background:#1d4ed8;color:#fff">📨 Хүсэлт<span id="rqN" class="chn hide"></span></button><button id="kfBtn" class="tag chatb hide" title="Нягтлан буцаасан / татгалзсан шилжүүлэг (үйлчлүүлэгчид мөнгө буцаах)" style="background:#c1121f;color:#fff">⚠ Kontrola<span id="kfN" class="chn"></span></button><button id="chatBtn" class="tag chatb" title="Оффистой чат">💬 Чат<span id="chatN" class="chn hide"></span></button><span id="offBar" class="hide"></span><span id="tSync" class="tag">Прототип · өгөгдөл энэ компьютерт</span><span id="clock"></span>
 </div>
 
 <div id="login">
@@ -563,7 +563,7 @@ async function cloudSync(){
 function cloudSoon(){clearTimeout(cloudSoon.h);cloudSoon.h=setTimeout(()=>{fb.err='';cloudSync()},400);cloudStatus()}
 function shiftOut(sh){shiftq=shiftq.filter(q=>q.id!==sh.id);shiftq.push(JSON.parse(JSON.stringify(sh)));store.set('shiftq',shiftq);cloudSoon()}
 function cloudListen(){
-  if(cloudListen.on)return;cloudListen.on=true;try{pkPsListen()}catch(e){console.warn('pkPs',e)}kfListen();try{webListen()}catch(e){};movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();
+  if(cloudListen.on)return;cloudListen.on=true;try{pkPsListen()}catch(e){console.warn('pkPs',e)}kfListen();try{webListen()}catch(e){};movListen();itxListen();dscListen();devListen();chatListen();cntListen();gdListen();isListen();lateListen();
   // Явуулын кассын одоогийн аян (самбараас тохируулна)
   fb.db.collection('pos_config').doc('dupchk').onSnapshot(d=>{DUPC=d.exists?d.data():{};store.set('dupc',DUPC)},()=>{});
   fb.db.collection('pos_config').doc('trip').onSnapshot(d=>{const v=d.exists?String(d.data().name||'').trim():'';if(v!==TRIP){TRIP=v;store.set('trip',v);if(S.user)header()}},()=>{});
@@ -1979,7 +1979,7 @@ $('lGo').onclick=async()=>{await jrReady;
       $('rbA').onclick=async()=>{if(!await askPin('Хоёр дахь кассанд нэвтрэх','admin'))return;closeModal();loginOk=u.id;loginOkBy={by:askPin.by,dev:o.dev,reg:o.reg};$('lGo').click()};return}}
   const ovr=loginOk===u.id?loginOkBy:null;loginOk=null;
   S.user={store:device.store,reg:$('lReg').value,name:u.name,uid:u.id,role:u.role};$('lPin').value='';$('lMsg').textContent='';
-  S.shift=store.get('shift_'+S.user.store+'-'+S.user.reg,null);log('login',ovr?{override:ovr}:{});pkMig();devBeat();counterSync(S.user.store,S.user.reg);header();permButtons();setTimeout(gdAfterLogin,700);setTimeout(isAfterLogin,1200);
+  S.shift=store.get('shift_'+S.user.store+'-'+S.user.reg,null);log('login',ovr?{override:ovr}:{});pkMig();devBeat();counterSync(S.user.store,S.user.reg);header();permButtons();setTimeout(gdAfterLogin,700);setTimeout(isAfterLogin,1200);setTimeout(lateAfterLogin,2500);
   if(S.shift&&shiftClosedLocal(S.shift.id)){shiftDrop(shiftClosedLocal(S.shift.id),'login_local');return}
   if(S.shift){show('sale');render();$('scan').focus();shiftStaleCheck().then(x=>{if(!x&&shiftGuard())shiftHandover()})}else{show('shiftopen');$('sFloat').select()}
 };
@@ -2289,7 +2289,22 @@ let CNTT=[];
 function cntStop(){(cntListen.u||(()=>{}))();cntListen.u=null;CNTT=[];cntBadge()}
 function cntListen(){if(cntListen.u||!(fb.ready&&fb.user))return;const st=curAcc();if(!st)return;
   cntListen.u=fb.db.collection('pos_counts').where('store','==',st).onSnapshot(s=>{const was=CNTT.length;CNTT=s.docs.map(d=>d.data()).filter(x=>x.status==='open').sort((a,b)=>a.created<b.created?-1:1);cntBadge();if(CNTT.length>was&&S.user)flash('📋 Оффисоос тооллогын даалгавар ирлээ')},()=>{cntListen.u=null})}
-function cntBadge(){const b=$('cntBtn');if(!b)return;b.classList.toggle('hide',!CNTT.length);$('cntN').textContent=CNTT.length||''}
+function cntBadge(){const b=$('cntBtn');if(!b)return;b.classList.toggle('hide',!CNTT.length);$('cntN').textContent=CNTT.length||'';lateBadge()}
+/* ---------- 9.30 🚨 Хоцорсон: дэлгүүрт ирсэн ч N хоног тоолоогүй LPP илгээмж, N хоног хийгээгүй тооллого (хоног: самбарын «Хийх ажил», pos_config/rcfix) ----------
+   Илгээмжийг цагт нэг удаа л уншина; борлуулалтыг саатуулахгүй — цонх нь нэвтрэхэд өдөрт нэг удаа. */
+let LATE={S:[],cfg:{},t:0};
+function lateListen(){if(lateListen.on)return;lateListen.on=true;fb.db.collection('pos_config').doc('rcfix').onSnapshot(d=>{LATE.cfg=d.exists?d.data():{};lateBadge()},()=>{lateListen.on=false});lateLoad();if(!lateListen.i)lateListen.i=setInterval(lateLoad,36e5)}
+async function lateLoad(){const st=curAcc();if(!['FC','DR','NS'].includes(st)||!(fb.ready&&fb.user&&navigator.onLine)||Date.now()-LATE.t<3e5)return;LATE.t=Date.now();
+  try{const q=await fb.db.collection('wh_ship').where('store','==',st.toLowerCase()).where('status','==','sent').get();LATE.S=q.docs.map(d=>{const x=d.data();return {no:x.no||d.id,at:x.sentAt||x.createdAt||'',tq:+x.tq||0,rq:+x.rq||0,re:!!x.resendOf,skip:!!x.noPos||!!x.rcAsk}}).filter(x=>!x.skip);lateBadge()}catch(e){console.warn('late',e&&e.code||e)}}
+const lateD=iso=>Math.floor((Date.now()-new Date(iso))/864e5);
+function lateL(){const a=+LATE.cfg.shipDays||3,b=+LATE.cfg.taskDays||2;return {S:LATE.S.filter(x=>lateD(x.at)>=a).sort((x,y)=>y.tq-x.tq),T:CNTT.filter(t=>lateD(t.created)>=b)}}
+function lateBadge(){const b=$('lateBtn');if(!b)return;const L=lateL(),n=L.S.length+L.T.length;b.classList.toggle('hide',!n);$('lateN').textContent=n||''}
+function openLate(){if(!S.user)return flash('Эхлээд нэвтэрнэ үү');const L=lateL(),big=L.S.filter(x=>!x.re),re=L.S.filter(x=>x.re),sum=A=>A.reduce((a,x)=>a+x.tq,0);if(!L.S.length&&!L.T.length)return flash('✓ Хоцорсон ажил алга');
+  openModal('<h2 style="color:var(--red)">🚨 Хоцорсон ажил</h2>'+(L.S.length?'<h3 style="margin:8px 0 4px">🚚 Тоолоогүй LPP илгээмж</h3><div class="list" style="max-height:38vh"><table><thead><tr><th>Илгээмж</th><th class="n">Ирэх ёстой (ш)</th><th class="n">Тоолсон</th><th class="n">Хоног</th></tr></thead><tbody>'+big.map(x=>'<tr><td><b>'+esc(x.no)+'</b></td><td class="n"><b style="font-size:18px">'+x.tq+'</b></td><td class="n">'+(x.rq||'–')+'</td><td class="n" style="color:var(--red)"><b>'+lateD(x.at)+'</b></td></tr>').join('')+
+    (re.length?'<tr><td><b>📦 Дахин илгээсэн жижиг илгээмж</b><div class="small">'+re.length+' илгээмж</div></td><td class="n"><b style="font-size:18px">'+sum(re)+'</b></td><td></td><td class="n" style="color:var(--red)"><b>'+Math.max(...re.map(x=>lateD(x.at)))+'</b></td></tr>':'')+'</tbody></table></div><div class="small" style="margin-top:4px">Хайрцаг дэлгүүрт байвал одоо тоолно. Байхгүй бол оффист 💬 чатаар бичнэ үү.</div>':'')+
+    (L.T.length?'<h3 style="margin:12px 0 4px">📋 Хийгээгүй тооллого: '+L.T.length+'</h3>':'')+'<div class="rowbtn"><button id="ltX">Дараа</button>'+(L.T.length?'<button class="blue" id="ltT">📋 Тооллого хийх</button>':'')+(L.S.length?'<button class="pri" id="ltS">🚚 Илгээмж тоолох</button>':'')+'</div>');
+  $('ltX').onclick=closeModal;if($('ltT'))$('ltT').onclick=openCnt;if($('ltS'))$('ltS').onclick=()=>{LATE.t=0;openMov('lpp')}}
+function lateAfterLogin(){const k=isoDay(now());if(!S.user||S.cart.length||modalOpen()||store.get('lateSeen','')===k)return;const L=lateL();if(!L.S.length&&!L.T.length)return;store.set('lateSeen',k);openLate()}
 function openCnt(){if(!S.user)return flash('Эхлээд нэвтэрнэ үү');if(!CNTT.length)return flash('Тооллогын даалгавар алга');
   if(CNTT.length===1)return cntTask(CNTT[0]);
   openModal('<h2>📋 Тооллогын даалгавар</h2>'+CNTT.map((t,i)=>'<button class="blue" data-ct="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px">'+esc(t.title||'')+'<div class="small" style="color:#fff;opacity:.85">'+JSON.parse(t.codes||'[]').length+' код · '+esc((t.created||'').slice(0,16).replace('T',' '))+(t.note?' · '+esc(t.note):'')+'</div></button>').join('')+'<div class="rowbtn"><button id="ctX">Хаах</button></div>',true);
@@ -2422,7 +2437,7 @@ const chatOpen=()=>!chatBox.classList.contains('hide');
 function chatBadge(){const n=chatMsgs.filter(m=>m.from==='panel'&&!m.readTill).length;$('chatN').textContent=n;$('chatN').classList.toggle('hide',!n)}
 function chatDraw(){CHAT.draw($('chatThread'),curAcc(),chatMsgs,'till')}
 function chatRead(){const st=curAcc();chatMsgs.filter(m=>m.from==='panel'&&!m.readTill).forEach(m=>{m.readTill=true;CHAT.col(st).doc(m.id).update({readTill:true,readTillAt:new Date().toISOString()}).catch(()=>{})});chatBadge()}
-$('cntBtn').onclick=openCnt;$('isBtn').onclick=openIs;$('gdBtn').onclick=openGd;$('chatBtn').onclick=()=>{if(chatOpen()){chatBox.classList.add('hide');$('scan').focus();return}
+$('cntBtn').onclick=openCnt;$('lateBtn').onclick=async()=>{LATE.t=0;await lateLoad();openLate()};$('isBtn').onclick=openIs;$('gdBtn').onclick=openGd;$('chatBtn').onclick=()=>{if(chatOpen()){chatBox.classList.add('hide');$('scan').focus();return}
   if(!(fb.ready&&fb.user)){flash('Чат ашиглахын тулд касс үүлэнд холбогдсон байх ёстой');return}
   if(!curAcc()){flash('Энэ компьютер «'+fb.user.email+'» бүртгэлээр холбогдсон. Чат зөвхөн дэлгүүрийн kasa-…@ бүртгэлээр ажиллана — «Үүлээс салгах» → kasa-'+String(device.store||'xx').toLowerCase()+'@vivi-pos-test.mn-ээр холбоно уу');return}
   chatListen();chatBox.classList.remove('hide');$('chatSt').textContent=STORES[curAcc()]||'';chatDraw();chatRead();chatComp.focus()};
