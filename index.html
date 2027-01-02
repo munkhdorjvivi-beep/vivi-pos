@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="9.30">
+<meta name="vivi-ver" content="9.31">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS</title>
 <style>
@@ -1325,6 +1325,7 @@ function openMov(tab){
   const bindTabs=()=>{$('mbox').classList.add('wide');$('mbox').querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>openMov(b.dataset.t));const n=MOV.filter(m=>m.to===own&&m.status==='sent').length;if($('movCnt'))$('movCnt').textContent=n?'('+n+')':'';const no=movToSend(own).length;if($('movCntO'))$('movCntO').textContent=no?'('+no+')':''};
   // Агуулахын (LPP) илгээмжийг касс дээрээс хүлээн авах — самбарын «Хүлээн авалт»-тай ижил хуудас (зөвхөн энэ дэлгүүрийнх)
   if(tab==='lpp'){if(!(fb.ready&&fb.user&&navigator.onLine)){openModal(head+'<div class="small" style="color:var(--red);margin:12px 0">Интернэт / үүлэнд холбогдсон байх шаардлагатай</div><div class="rowbtn"><button id="mvc">Хаах</button></div>');bindTabs();$('mvc').onclick=closeModal;return}
+    try{localStorage.setItem('vivi-rc-who',JSON.stringify({n:S.user.name,t:Date.now()}))}catch(e){}
     openModal(head+'<div class="small" style="margin:4px 0 6px">Агуулахаас ирсэн илгээмж: сонгоод (эсвэл «Бүгдийг сонгох») хайрцгийн барааг уншуулна → «Тулгалт дуусгах». Ирээгүй илгээмж «Замд» үлдэнэ.</div><iframe src="wh.html?embed=1&tab=rcv&t='+Date.now()+'" title="LPP хүлээн авалт" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe><div class="rowbtn"><button id="mvc">Хаах</button></div>');
     bindTabs();$('mvc').onclick=closeModal;return}
   if(tab==='in'){const L=MOV.filter(m=>m.to===own&&m.status==='sent');
@@ -2312,7 +2313,7 @@ function openCnt(){if(!S.user)return flash('Эхлээд нэвтэрнэ үү')
 function cntTask(t){const K='cnt_'+t.uid,codes=JSON.parse(t.codes||'[]'),cm=new Map(codes.map(x=>[x[0],x])),C=new Map(Object.entries(store.get(K,{})));
   // 📷 барааны зураг: оффисоос оруулсан холбоос, эсвэл LPP бол Google-ээс хайх
   const img=t.img||(/^(sinsay|reserved|cropp|house|mohito)\s+\S+/i.test(t.title||'')?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(t.title):'');
-  openModal('<h2>📋 Тооллого: '+esc(t.title||'')+(img?' <a href="'+esc(img)+'" target="_blank" rel="noopener" style="font-size:15px;text-decoration:none;background:#e8f0fe;padding:3px 10px;border-radius:8px">'+(t.img?'📷 Зураг харах':'🔍 Зураг хайх')+'</a>':'')+'</h2><div class="small" style="margin-bottom:6px">Энэ загварын <span style="font-weight:700">бүх хэмжээ, өнгийг</span> лангуу, өлгүүр, агуулахаас олж нэг бүрчлэн уншуулна уу (Enter = +1, олон бол <span style="font-weight:700">5*баркод</span>). Олдохгүй хэмжээг <span style="font-weight:700">0</span> үлдээнэ. Дуусмагц «Тоолж дууслаа».'+(t.note?'<br>Оффисын тайлбар: '+esc(t.note):'')+'</div>'+
+  openModal('<h2>📋 Тооллого: '+esc(t.title||'')+(img?' <a href="'+esc(img)+'" target="_blank" rel="noopener" style="font-size:15px;text-decoration:none;background:#e8f0fe;padding:3px 10px;border-radius:8px">'+(t.img?'📷 Зураг харах':'🔍 Зураг хайх')+'</a>':'')+'</h2><div class="small" style="margin-bottom:6px">'+(t.kind==='day'?'Доорх <span style="font-weight:700">'+codes.length+' барааг</span>':'Энэ загварын <span style="font-weight:700">бүх хэмжээ, өнгийг</span>')+' лангуу, өлгүүр, агуулахаас олж нэг бүрчлэн уншуулна уу (Enter = +1, олон бол <span style="font-weight:700">5*баркод</span>). Олдохгүйг <span style="font-weight:700">0</span> үлдээнэ. Дуусмагц «Тоолж дууслаа».'+(t.note?'<br>Оффисын тайлбар: '+esc(t.note):'')+'</div>'+
     (()=>{const hold=new Map();parked.concat([{cart:S.cart}]).forEach(p=>(p.cart||[]).forEach(l=>{if(cm.has(l.code))hold.set(l.code,(hold.get(l.code)||0)+l.qty)}));if(!hold.size)return '';
       return '<div class="small" style="background:#fff4d6;padding:6px 8px;border-radius:8px;margin-bottom:6px">⚠ Түр хадгалсан / одоогийн баримтад энэ загвараас: '+[...hold].map(([c,q])=>esc((cm.get(c)||[])[2]||c)+' × '+q).join(', ')+' — тэдгээр ширхэгийг ч (лангуун дээр) уншуулна уу.</div>'})()+
     '<div class="hbar"><input id="ctS" placeholder="Баркод уншуулна уу" style="flex:1" autofocus autocomplete="off"><span id="ctM" class="small"></span></div><div class="list" style="max-height:46vh"><table><thead><tr><th>Хэмжээ / бараа</th><th class="n">Тоолсон</th><th></th></tr></thead><tbody id="ctL"></tbody></table></div><div id="ctT" class="small ib" style="margin-top:6px"></div>'+

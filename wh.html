@@ -7114,7 +7114,7 @@ async function rcmFinish(){ await rcmFlush(); const L0 = rcmShips().filter(s => 
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" id="rcm-cl-ok">✓ Сонгосныг хаах</button><button class="btn" id="rcm-cl-no">Болих (үргэлжлүүлж тоолох)</button></div>`;
   $('#rcm-cl-no').onclick = () => { WS.rc.closing = false; renderRcm(); $('#rc-input').focus(); };
   setTimeout(() => { const b = $('#rcm-cl-ok'); if (b){ b.scrollIntoView({behavior: 'smooth', block: 'center'}); b.focus(); } }, 60);
-  $('#rcm-cl-ok').onclick = async () => { const ids = [...document.querySelectorAll('[data-rcm-cl]')].filter(c => c.checked).map(c => c.dataset.rcmCl); if (!ids.length){ alert('Хаах илгээмж сонгоогүй байна.'); return; }
+  $('#rcm-cl-ok').onclick = async () => { const ids = [...document.querySelectorAll('[data-rcm-cl]')].filter(c => c.checked).map(c => c.dataset.rcmCl); if (!ids.length){ alert('Хаах илгээмж сонгоогүй байна.'); return; } const who = rcWho(); if (who == null) return;
     $('#rcm-cl-ok').disabled = true; await rcmFlush(); let bad = 0; const at = new Date().toISOString(), grp = ids.join(',');
     // хаах үед дахин хуваарилна: хаагдах (ирсэн) илгээмжүүдийн дотор эртнийхээс нь дүүргэж, илүүг сүүлчийнд; ирээгүй үлдэх илгээмжид андуурч орсон бараа ирсэн илгээмж рүү
     try{ const F = {}; for (const x of L){ const f = await db.doc('ship/' + x.id).get(); if (f.exists) F[x.id] = f.data(); }
@@ -7128,12 +7128,12 @@ async function rcmFinish(){ await rcmFlush(); const L0 = rcmShips().filter(s => 
         await db.doc('ship/' + id).update({r, rq: n}); } }catch(err){ console.warn('дахин хуваарилах', err); }
     if (!rcBoxOk(ids.map(id => WS.ships.find(x => x.id === id)).filter(Boolean))){ $('#rcm-cl-ok').disabled = false; return; }
     if (rcAskOn()){ const AS = []; for (const id of ids){ try{ const f = await db.doc('ship/' + id).get(), x = f.exists ? f.data() : null; if (!x || x.status !== 'sent') continue; const c = WH.compare(decMap(x.l), decMap(x.r)); if (rcOver(c)) AS.push({id, no: x.no, x, cmp: c}); }catch(e){} }
-      if (AS.length){ if (!(await rcAskSend(AS, ids))){ $('#rcm-cl-ok').disabled = false; return; } AS.forEach(a => ids.splice(ids.indexOf(a.id), 1)); if (!ids.length){ WS.rc.closing = false; renderRcv(); return; } } }
+      if (AS.length){ if (!(await rcAskSend(AS, ids, who))){ $('#rcm-cl-ok').disabled = false; return; } AS.forEach(a => ids.splice(ids.indexOf(a.id), 1)); if (!ids.length){ WS.rc.closing = false; renderRcv(); return; } } }
     let why = ''; { const mx = rcMaxPct(), over = []; if (mx > 0) for (const id of ids){ try{ const f = await db.doc('ship/' + id).get(), x = f.exists ? f.data() : null; if (!x || x.status !== 'sent') continue; const c = WH.compare(decMap(x.l), decMap(x.r)), pct = c.sent ? Math.round((c.miss + c.extra) / c.sent * 100) : 0; if (!c.ok && pct > mx) over.push(`${x.no}: дутуу ${c.miss}, илүү ${c.extra} (${pct}%)` + rcHint(x, {id, store: x.store}, ids)); }catch(e){} }
       if (over.length){ why = prompt(`⚠ Зөрүү их байна (зөвшөөрөх ${mx}%):\n${over.join('\n')}\n\nБуруу илгээмж сонгож тоолоогүй эсэхийг шалгана уу. Хаах бол шалтгааныг бичнэ үү:`);
         if (why == null || why.trim().length < 3){ if (why != null) alert('Шалтгааныг бичнэ үү.'); $('#rcm-cl-ok').disabled = false; return; } why = why.trim(); } }
     for (const id of ids){ try{ const fresh = await db.doc('ship/' + id).get(), x = fresh.exists ? fresh.data() : null; if (!x || x.status !== 'sent') continue; const cmp = WH.compare(decMap(x.l), decMap(x.r)); if (!cmp.ok) bad++;
-        await db.doc('ship/' + id).update({status: cmp.ok ? 'recv' : 'diff', recvAt: at, recvBy: me, cmp: {ok: cmp.ok, sent: cmp.sent, recv: cmp.recv, miss: cmp.miss, extra: cmp.extra}, notifyWh: false, rcGroup: grp, ...(why && !cmp.ok ? {rcWhy: why} : {})});
+        await db.doc('ship/' + id).update({status: cmp.ok ? 'recv' : 'diff', recvAt: at, recvBy: me, recvName: who, cmp: {ok: cmp.ok, sent: cmp.sent, recv: cmp.recv, miss: cmp.miss, extra: cmp.extra}, notifyWh: false, rcGroup: grp, ...(why && !cmp.ok ? {rcWhy: why} : {})});
         await posLppIn(id); }catch(err){ whErr(err); } }
     const left = L.filter(x => !ids.includes(x.id)); WS.rc.closing = false; WS.rc.multi = ids; WS.rc.pendM = {}; WS.rcSel.clear(); try{ localStorage.removeItem('vivi-rcm'); }catch(x){}
     $('#rc-msg').textContent = (bad ? `Дууслаа — ${bad} илгээмж зөрүүтэй, агуулахад мэдэгдлээ.` : 'Хаагдсан илгээмжүүд зөрүүгүй — баярлалаа.') + (left.length ? ` · Замд үлдсэн: ${left.map(x => x.no).join(', ')}` : '');
@@ -7170,9 +7170,14 @@ function rcResetApply(s){ const m = WS.rc.rst, wasFix = s.rcFix && (!s.rcReset |
 /* 27.01: зөрүү их бол дэлгүүр өөрөө хаахгүй — оффис (самбар «⚠ Зөрүү») шалгаж зөвшөөрнө. Тохиргоо: cfg.rcOffice (false = хуучнаар шалтгаанаар хаана) */
 const rcAskOn = () => !isOwner && (WS.cfg || {}).rcOffice !== false && rcMaxPct() > 0;
 const rcPct = c => c.sent ? Math.round((c.miss + c.extra) / c.sent * 100) : (c.extra ? 100 : 0), rcOver = c => !c.ok && rcPct(c) > rcMaxPct();
-async function rcAskSend(A, excl){ const why = prompt(`✋ Зөрүү их байна — оффис шалгаж зөвшөөрсний дараа хаагдана:\n${A.map(a => `${a.no}: дутуу ${a.cmp.miss}, илүү ${a.cmp.extra} ш (${rcPct(a.cmp)}%)` + rcHint(a.x, {id: a.id, store: a.x.store}, excl)).join('\n')}\n\nЮу болсныг бичээд илгээнэ үү (Болих = үргэлжлүүлж тоолох):`);
+/* тоолсон хүний нэр: касс дээр нэвтэрсэн кассчин; дундын эрхээр (дэлгүүрийн эрх) тоолж байвал нэрийг асууна (өмнөх нэр санал болгоно) */
+function rcWho(){ let d = {}; try{ d = JSON.parse(localStorage.getItem('vivi-rc-who') || '{}'); }catch(e){} const em = (firebase.auth().currentUser || {}).email || '';
+  if (isOwner) return (typeof S !== 'undefined' && S.names && S.names[me]) || em; if (/^kasa-/i.test(em) && d.n && Date.now() - (d.t || 0) < 14 * 36e5) return String(d.n).slice(0, 60);
+  let last = ''; try{ last = localStorage.getItem('vivi-rc-name') || ''; }catch(e){} const v = prompt('👤 Хэн тоолсон бэ? (нэрээ бичнэ үү)', last); if (v == null) return null; if (v.trim().length < 2){ alert('Нэрээ бичнэ үү.'); return null; }
+  try{ localStorage.setItem('vivi-rc-name', v.trim()); }catch(e){} return v.trim().slice(0, 60); }
+async function rcAskSend(A, excl, who){ const why = prompt(`✋ Зөрүү их байна — оффис шалгаж зөвшөөрсний дараа хаагдана:\n${A.map(a => `${a.no}: дутуу ${a.cmp.miss}, илүү ${a.cmp.extra} ш (${rcPct(a.cmp)}%)` + rcHint(a.x, {id: a.id, store: a.x.store}, excl)).join('\n')}\n\nЮу болсныг бичээд илгээнэ үү (Болих = үргэлжлүүлж тоолох):`);
   if (why == null) return false; if (why.trim().length < 3){ alert('Тайлбараа бичнэ үү.'); return false; }
-  try{ for (const a of A) await db.doc('ship/' + a.id).update({rcAsk: {at: new Date().toISOString(), by: me, why: why.trim().slice(0, 300), miss: a.cmp.miss, extra: a.cmp.extra, pct: rcPct(a.cmp)}});
+  try{ for (const a of A) await db.doc('ship/' + a.id).update({rcAsk: {at: new Date().toISOString(), by: me, why: why.trim().slice(0, 300), miss: a.cmp.miss, extra: a.cmp.extra, pct: rcPct(a.cmp)}, recvName: who || ''});
     rcAlert(`✋ <b>${A.map(a => esc(a.no)).join(', ')}</b> — оффист илгээлээ. Зөвшөөрмөгц үлдэгдэлд орно. Тэр хүртэл үргэлжлүүлж тоолж болно.`, 'ok'); $('#rc-msg').textContent = ''; return true; }catch(err){ whErr(err); return false; } }
 /* 27.01 🏷 хайрцгийн шошго: 99 + илгээмжийн 10 оронтой дугаар + хайрцаг №. Уншуулахад зөв илгээмж өөрөө нээгдэнэ */
 const boxNo = id => { let a = 2166136261, b = 5381; for (const c of String(id)){ const x = c.charCodeAt(0); a = Math.imul(a ^ x, 16777619) >>> 0; b = (Math.imul(b, 33) + x) >>> 0; } return String((a * 2048 + (b & 2047)) % 1e10).padStart(10, '0'); };
@@ -7290,14 +7295,14 @@ async function posLppDel(sid){ try{ await db.raw.doc('pos_stock_docs/lpp_' + sid
 async function rcFinish(){
   if (WS.rc.multi) return rcmFinish();
   await rcFlush(); const s = WS.ships.find(x => x.id === WS.rc.ship); if (!s) return;
-  if (!confirm(`${fmt(rcTotal(s))} ширхэг тоолсон. Тулгалтыг дуусгах уу? Дараа нь нэмж тоолох боломжгүй.`)) return;
+  if (!confirm(`${fmt(rcTotal(s))} ширхэг тоолсон. Тулгалтыг дуусгах уу? Дараа нь нэмж тоолох боломжгүй.`)) return; const who = rcWho(); if (who == null) return;
   const fresh = await db.doc('ship/' + s.id).get(), x = fresh.exists ? fresh.data() : s, cmp = WH.compare(decMap(x.l), decMap(x.r));
   if (!rcBoxOk([{...x, id: s.id}])) return;
-  if (rcAskOn() && rcOver(cmp)) return rcAskSend([{id: s.id, no: s.no, x, cmp}]);
+  if (rcAskOn() && rcOver(cmp)) return rcAskSend([{id: s.id, no: s.no, x, cmp}], null, who);
   let why = ''; { const mx = rcMaxPct(), pct = cmp.sent ? Math.round((cmp.miss + cmp.extra) / cmp.sent * 100) : 0;
     if (mx > 0 && !cmp.ok && pct > mx){ why = prompt(`⚠ Зөрүү их байна: дутуу ${cmp.miss}, илүү ${cmp.extra} ш (илгээсний ${pct}%, зөвшөөрөх ${mx}%).${rcHint(x, s)}\n\nБуруу илгээмж сонгож тоолоогүй эсэхийг шалгана уу. Хаах бол шалтгааныг бичнэ үү:`);
       if (why == null) return; why = why.trim(); if (why.length < 3){ alert('Шалтгааныг бичнэ үү.'); return; } } }
-  try{ await db.doc('ship/' + s.id).update({status: cmp.ok ? 'recv' : 'diff', recvAt: new Date().toISOString(), recvBy: me, cmp: {ok: cmp.ok, sent: cmp.sent, recv: cmp.recv, miss: cmp.miss, extra: cmp.extra}, notifyWh: false, ...(why ? {rcWhy: why} : {})});
+  try{ await db.doc('ship/' + s.id).update({status: cmp.ok ? 'recv' : 'diff', recvAt: new Date().toISOString(), recvBy: me, recvName: who, cmp: {ok: cmp.ok, sent: cmp.sent, recv: cmp.recv, miss: cmp.miss, extra: cmp.extra}, notifyWh: false, ...(why ? {rcWhy: why} : {})});
     $('#rc-msg').textContent = cmp.ok ? 'Зөрүүгүй — баярлалаа.' : 'Зөрүүтэй — агуулахад мэдэгдлээ.'; await posLppIn(s.id); }
   catch(err){ whErr(err); }
 }

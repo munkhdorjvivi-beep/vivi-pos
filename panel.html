@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="vivi-ver" content="26.6">
+<meta name="vivi-ver" content="27.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIVI POS хяналт</title>
 <style>
@@ -530,6 +530,7 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
         <div><b>📷 LPP барааны зургийн холбоос</b></div>
         <div class="small" style="margin:2px 0 8px;line-height:1.5">Зорилго: тоолох, зөрүү шалгах, агуулахаас бараа илгээхэд ажилтан барааг <b>зургаар нь</b> танина. LPP хүргэлтийн Excel-ийн <b>«by model»</b> хуудсыг (MODEL + зургийн холбоос) оруулна — хүргэлт бүрт нэг удаа; нэг загварын холбоос бүх хэмжээ, өмнөх хүргэлтийн үлдэгдэлд ч ажиллана. Оруулаагүй загварт 🔍 Google-ээс хайна.</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="btn pri" style="cursor:pointer">📥 Зургийн холбоосын Excel оруулах<input type="file" id="imgF" accept=".xlsx,.xls" multiple style="display:none"></label><span id="imgM" class="small"></span></div></div>
+      <div id="dcBox" style="padding:8px 10px;background:var(--soft);border-radius:10px;margin-bottom:10px"></div>
       <div class="scroll" id="cntTasks"></div>
       <h2 style="margin:16px 0 4px">👤 Тооллогын тайлан — кассчин, дутагдал (дээрх огнооны хүрээнд)</h2>
       <div class="small" style="margin-bottom:6px">«Зөрүүг засах» хийсэн тооллого бүрийн дүгнэлт: хэмжээ андуурсан баримтын кассчин, дутагдал/илүүдлийн тоо, өртөг ба кассын үнээр дүн. Дутагдлын акт хэвлэж гарын үсэг зуруулна.</div>
@@ -570,7 +571,10 @@ table.slg tr.gh .rno{color:var(--blue,#2563eb);text-decoration:underline;cursor:
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div id="dfSum" style="margin:6px 0"></div><button class="btn" id="dfShX">Excel</button></div>
     <div id="dfTbl"></div>
     <div id="dfList"></div>
-    <details style="margin-top:14px" id="dfMg"><summary><b>🧮 Илгээмжүүдийг нэгтгэж тулгах</b> — дэлгүүр барааг андуурч өөр илгээмжид, эсвэл давхар тоолсон үед</summary>
+    <details style="margin-top:14px" id="rpD"><summary><b>📈 Хүлээн авалтын тайлан</b> — аль дэлгүүр, хэн, яагаад алдаж байна <span id="rpNew" class="chip r" hidden>шинэ долоо хоног</span></summary>
+      <div style="display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap"><input type="date" id="rpA" class="inp" style="width:auto"> — <input type="date" id="rpB" class="inp" style="width:auto"><button class="btn pri" id="rpGo">Харах</button><button class="btn" id="rpW">Өнгөрсөн долоо хоног</button><button class="btn" id="rpX">Excel</button></div><div id="rpH"></div>
+      <h4 style="margin:12px 0 4px">🏬 Дэлгүүрээр</h4><div id="rpS" class="scroll"></div><h4 style="margin:12px 0 4px">👤 Хүнээр</h4><div id="rpP" class="scroll"></div><h4 style="margin:12px 0 4px">❓ Шалтгаанаар</h4><div id="rpC" class="scroll"></div></details>
+    <details style="margin-top:10px" id="dfMg"><summary><b>🧮 Илгээмжүүдийг нэгтгэж тулгах</b> — дэлгүүр барааг андуурч өөр илгээмжид, эсвэл давхар тоолсон үед</summary>
       <div class="small" style="margin:6px 0">Нэг дэлгүүрийн илгээмжүүдийг сонгоод «Тооцоолох»: илгээсэн ба тоолсныг кодоор нийлүүлж харуулна. Дараа нь тоолсныг илгээмжүүдэд зөв хуваарилж хаана — эсвэл бараа нь эхний үлдэгдэлд аль хэдийн орсон илгээмжийг POS-д тооцохгүй.</div>
       <div style="display:flex;gap:8px;align-items:center;margin:6px 0"><select id="dfMgSt" class="inp" style="width:auto"><option value="ns">Нийслэл</option><option value="fc">Food city</option><option value="dr">Драгон</option></select><button class="btn" id="dfMgC">Тооцоолох</button><button class="btn" id="dfMgMv" title="Сонгосон илгээмжүүдийг (замд бол сканнергүй хүлээн аваад) бүхэлд нь өөр байршил руу (ж: Явуулын касс) шилжүүлнэ">⇄ Өөр байршил руу</button><button class="btn pri" id="dfMgNs" title="Дэлгүүр системд уншуулалгүй шууд заалд гаргасан илгээмжийг ИЛГЭЭСЭН тоогоор хүлээн авна">✓ Сканнергүй хүлээн авах</button><label class="btn" style="cursor:pointer">📥 Тоолсныг Excel-ээс<input type="file" id="dfMgXf" accept=".xlsx,.xls,.csv" hidden></label><span id="dfMgXlI"></span></div>
       <div class="small" style="margin:-2px 0 6px"><b>⇄ Өөр байршил руу:</b> сонгосон илгээмжүүдийг бүхэлд нь (ж: Дархан аян → Явуулын касс) нэг товчоор шилжүүлнэ. <b>✓ Сканнергүй хүлээн авах:</b> «🚚 замд» илгээмжүүдийг сонгоод дарна — илгээсэн тоогоор шууд хүлээн авч үлдэгдэлд оруулна (шалтгаан заавал). Илүү/дутуу байвал оронд нь <b>📥 Тоолсныг Excel-ээс</b> → «Тооцоолох» → «⇄ …хаах»: Excel-ийн тоо эцсийнх, зөрүү «⚠ Зөрүү»-д шийдвэрт гарна.<br>Excel: дэлгүүр системээс өмнө Excel-д уншуулсан бол (баркод багана, давтагдсан мөр бүр = 1 ш). Ачаалсны дараа илгээмжүүдээ сонгоод «Тооцоолох» — илгээмжүүдийн тоолсны оронд Excel-ийн тоо ашиглагдана.</div>
@@ -1024,11 +1028,12 @@ const MOB=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&Math.min
 // 24.9: хүнд ачааллын тэмдэг — хуудас санах ой дүүрч унавал (iPhone «A problem repeatedly occurred») дараагийн нээлтэд юу ачаалж байсныг харуулна
 const CRUMB={get(){try{return JSON.parse(localStorage.getItem('vivi_crumb')||'{}')}catch(e){return {}}},put(L){try{localStorage.setItem('vivi_crumb',JSON.stringify(L))}catch(e){}},
   set(k){const L=CRUMB.get();L[k]=Date.now();CRUMB.put(L)},done(k){const L=CRUMB.get();if(k in L){delete L[k];CRUMB.put(L)}}};
-addEventListener('pagehide',()=>CRUMB.put({}));   // 25.3: хуудсыг өөрөө хаасан / шинэчилсэн бол унасан гэж тооцохгүй
-function crumbShow(){const L=CRUMB.get(),K=Object.keys(L).filter(k=>Date.now()-L[k]<10*60000);CRUMB.put({});if(!K.length||!MOB)return;
+addEventListener('pagehide',()=>{CRUMB.put({});try{localStorage.removeItem('vivi_hv');localStorage.removeItem('vivi_hvl')}catch(e){}});   // 25.3: хуудсыг өөрөө хаасан / шинэчилсэн бол унасан гэж тооцохгүй
+function crumbShow(){if(MOB&&HV0.b)HV.skip=true;const L=CRUMB.get(),K=Object.keys(L).filter(k=>Date.now()-L[k]<10*60000);CRUMB.put({});if(!K.length||!MOB)return;
   const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:10001;background:#fdecea;border:1px solid #e3a7a4;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.15)';
   d.innerHTML='⚠ Өмнөх удаа дараахыг ачаалж байхад хуудас хаагдсан: <b>'+K.map(esc).join(', ')+'</b>. Энэ дэлгэцийг зурагдаад илгээнэ үү. <button class="btn" style="min-height:32px;margin-left:6px">OK</button>';
   d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+let HV0={};   // 27.1: өмнөх удаа хүнд ачааллын дундуур унасан эсэх — тэгвэл Нүүрээс, хөнгөнөөр эхэлнэ
 let db,auth,unsub=[],sales=[],audit=[],shifts=[],reqs=[],reqOn=false,allSales=[],allAudit=[],allShifts=[],allReqs=[],gSt='';
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Firebase SDK ачаалагдсангүй. Интернэт холболтоо шалгана уу.'));document.head.appendChild(s)})}
 /* ==== ⏱ Хурдны шинжилгээ (зөвхөн асаасан үед, localStorage vivi_perf=1): сангаас уншсан бичлэг, хэмжээ, хугацааг цэс бүрээр бүртгэнэ ==== */
@@ -1090,7 +1095,7 @@ async function init(){try{crumbShow()}catch(e){}
       else{try{const d=await db.collection('pos_panel_users').doc(em).get(),x=d.exists?d.data():null;if(x&&x.active!==false)P={admin:!!x.admin,perms:x.admin?PERM_ALL:(x.perms||[]),name:x.name||''}}catch(e){}}
       if(!P){$('lm').innerHTML='<b>'+esc(u.email||'')+'</b> — хяналтын самбарт орох эрхгүй. Захиралд хандаж, «👤 Хэрэглэгч» цэсэнд имэйлээ нэмүүлнэ үү.';$('lp').value='';auth.signOut();return}
       P.boss=BOSS.includes(em);ME=P;if(!P.owner)db.collection('pos_panel_users').doc(em).update({lastLogin:new Date().toISOString()}).catch(()=>{});
-      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();if($('boot'))$('boot').remove();$('login').classList.add('hide');$('app').classList.remove('hide');listen();setTimeout(permMig,4000);if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>LOADP.then(()=>imgLoad()),9000);if(!MOB)setTimeout(autoClose,6000)});
+      $('who').textContent=u.email+(P.name?' · '+P.name:'');applyPerms();if($('boot'))$('boot').remove();$('login').classList.add('hide');$('app').classList.remove('hide');listen();setTimeout(permMig,4000);if(stPosP()&&!MOB)setTimeout(autoStock,3000);if(stPosP())setTimeout(()=>LOADP.then(()=>{if(!MOB||HV.on)imgLoad()}),9000);if(!MOB)setTimeout(autoClose,6000)});
   }catch(e){LS();$('lm').textContent=e.message||String(e)}
 }
 const APP_VER=document.querySelector('meta[name=vivi-ver]').content;document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER);document.title='VIVI POS хяналт '+APP_VER;
@@ -1636,7 +1641,7 @@ let DF={U:{},from:'2026-11-18',ships:[],res:{},tasks:{},on:false,view:'open',st:
 const dfCan=()=>can('stock.diff')||!!(ME&&ME.admin),dfWh=()=>can('wh')||can('whedit'),dfView=()=>dfCan()||dfWh()||can('stock.diffv');
 /* эхний үлдэгдэл (pos_stock_open, 80–560 КБ) — нэг сессэд 3 минут санах ойд; хадгалах бүрт цэвэрлэнэ (өмнө нь нэг баримтыг 2–3 удаа татдаг байсан) */
 const OPC=new Map();function openGet(loc){const c=OPC.get(loc);if(c&&Date.now()-c.t<180000)return c.p;const p=db.collection('pos_stock_open').doc(loc).get();p.catch(()=>OPC.delete(loc));OPC.set(loc,{t:Date.now(),p});return p}
-function watchDiff(){if(DF.on||!dfView())return;DF.on=true;rcfCfgLoad();db.collection('wh_users').get().then(q=>{DF.U={};q.docs.forEach(d=>{const x=d.data();DF.U[d.id]=x.name||x.email||d.id});dfSoon()}).catch(()=>{});lppFrom().then(f=>{DF.from=f||DF.from;dfSoon()});
+function watchDiff(){if(DF.on||!dfView())return;DF.on=true;if(!MOB){setTimeout(dcTick,30000+Math.random()*30000);setInterval(dcTick,6e5)}rcfCfgLoad();db.collection('wh_users').get().then(q=>{DF.U={};q.docs.forEach(d=>{const x=d.data();DF.U[d.id]=x.name||x.email||d.id});dfSoon()}).catch(()=>{});lppFrom().then(f=>{DF.from=f||DF.from;dfSoon()});
   db.collection('wh_ship').where('status','in',['sent','recv','diff','closed']).onSnapshot(s=>{DF.ships=s.docs.map(d=>({id:d.id,...d.data()}));(DF.ld=DF.ld||new Set()).add('s');dfSoon()},e=>console.warn('diff ships',e));
   db.collection('pos_diff').onSnapshot(s=>{DF.res={};s.docs.forEach(d=>DF.res[d.id]=d.data());(DF.ld=DF.ld||new Set()).add('r');dfSoon()},e=>console.warn('pos_diff',e));
   db.collection('pos_counts').onSnapshot(s=>{DF.tasks={};s.docs.forEach(d=>DF.tasks[d.id]={uid:d.id,...d.data()});(DF.ld=DF.ld||new Set()).add('t');dfSoon()},()=>{})}
@@ -1673,7 +1678,7 @@ function dfLine(k,code,name,sent,recv,acts,rs){const all=acts||[];all.forEach((a
   // дахин илгээсэн: дэлгүүр хүлээн авсан бол энэ мөр шийдэгдэнэ (дутуу гарвал тэр илгээмжийн зөрүү болж тусад нь шийдвэрлэнэ); замд байвал хүлээгдэж байна
   const rsRecv=d<0?rs.filter(x=>x.st!=='sent').reduce((a,x)=>a+x.q,0):0,rsWait=d<0?rs.filter(x=>x.st==='sent').reduce((a,x)=>a+x.q,0):0,need=Math.max(0,Math.abs(d)-done-rsRecv);
   return {k,code,name,sent,recv,d,acts,undo,rs,rsRecv,wait:Math.min(need,rsWait),left:Math.max(0,need-rsWait)}}
-function dfBadge(){if(!dfView())return;const I=dfItems(),open=I.reduce((a,D)=>a+D.open,0),old=I.filter(D=>D.open&&D.days>=3).reduce((a,D)=>a+D.open,0);DF.open=open;DF.old=old;DF.ask=askL().length;DF.todo=DF.ld&&DF.ld.size>=3?doList(I).length:0;
+function dfBadge(){if(!dfView())return;const I=dfItems(),open=I.reduce((a,D)=>a+D.open,0),old=I.filter(D=>D.open&&D.days>=3).reduce((a,D)=>a+D.open,0);DF.open=open;DF.old=old;DF.ask=askL().length;DF.todo=DF.ld&&DF.ld.size>=3?doList(I).length:0;if($('cntCard')&&!$('cntCard').hidden)dyDraw();
   stkBan();dfAuto(I)}
 // таарах мөр: нэг дэлгүүрт дутуу ↔ өөр дэлгүүрт илүү (ижил код)
 function dfPairs(I,D,l){const want=l.d<0?1:-1,R=[];I.forEach(X=>{if(X.to===D.to)return;X.lines.forEach(y=>{if(y.code===l.code&&Math.sign(y.d)===want&&y.left>0)R.push({X,y})})});return R}
@@ -2129,7 +2134,7 @@ async function rcfHBefore(id){const x=RCX.H.find(y=>y._id===id);if(!x)return;let
   await rcfXlW(S,B,'omnokh_too_'+x.no+'_'+iso(new Date(x.at)),'Өмнөх тоо: '+x.no+' · '+lt(x.at)+' «'+(x.act==='reset'?'цуцлахаас':'Excel оруулахаас')+'» өмнө · '+(x.byName||x.by))}
 async function rcfHDel(id){if(!isBoss())return alert('Зөвхөн захирал устгана');const x=RCX.H.find(y=>y._id===id);if(!x||!confirm(x.no+' · '+lt(x.at)+' — архивын мөрийг устгах уу? (баримтын тоо өөрчлөгдөхгүй)'))return;
   try{await db.collection('pos_rcfix').doc(id).delete();await auditCfg('rcfix_del',{no:x.no,at:x.at}).catch(()=>{});rcfHLoad(true)}catch(e){alert('Алдаа: '+(e.code||e))}}
-async function rcfCfgLoad(){if(RCX.ld)return;RCX.ld=true;try{const d=await db.collection('pos_config').doc('rcfix').get();if(d.exists){const x=d.data();['mixPct','shipDays','taskDays'].forEach(k=>{if(+x[k]>0)RCX.cfg[k]=+x[k]})}}catch(e){}if($('rcfMix'))$('rcfMix').value=RCX.cfg.mixPct;dfSoon()}
+async function rcfCfgLoad(){if(RCX.ld)return;RCX.ld=true;try{const d=await db.collection('pos_config').doc('rcfix').get();if(d.exists){const x=d.data();['mixPct','shipDays','taskDays'].forEach(k=>{if(+x[k]>0)RCX.cfg[k]=+x[k]});RCX.cfg.dc=x.dc||{};if(x.dcHold!=null)RCX.cfg.dcHold=+x.dcHold}if(typeof dyDraw==='function')dyDraw()}catch(e){}if($('rcfMix'))$('rcfMix').value=RCX.cfg.mixPct;dfSoon()}
 /* ---- 🔀 андуурсан илгээмж: D-ийн илүү барааны хэдэн хувь нь өөр (нэг дэлгүүрийн) илгээмжийн дутуу / тоологдоогүй бараа вэ ---- */
 function rcfMix(I,D){if(D.src!=='lpp'||D.transit||!D.L)return null;const over=D.lines.filter(l=>l.d>0),op=over.reduce((a,l)=>a+l.d,0);if(op<3)return null;let best=null;
   I.forEach(X=>{if(X===D||X.src!=='lpp'||X.to!==D.to||!X.L||Math.abs(new Date(X.at)-new Date(D.at))>14*864e5)return;
@@ -2186,7 +2191,7 @@ function mvGo(key,xid,mode){if(!rcfCan())return alert('«✏ Хүлээн ава
   const dw=f=>{const c=cur();$('mvPv').innerHTML='<table class="t"><thead><tr><th></th><th class="n">Илгээсэн</th><th class="n">Одоо тоолсон</th><th class="n">Болно</th><th>Үр дүн</th></tr></thead><tbody><tr><td><b>'+esc(D.no)+'</b></td><td class="n">'+nfx(c.cD.sent)+'</td><td class="n">'+nfx(rcfSum(c.DG))+'</td><td class="n"><b>'+nfx(c.cD.recv)+'</b></td><td>'+(mode==='all'?(c===W&&c.cD.recv?'🚚 замд — үлдсэн '+nfx(c.cD.miss)+' ш-ийг үргэлжлүүлж тоолно':'🚚 замд буцна — ирэхээр нь тоолно'):c.sh.status==='sent'?'🚚 замд хэвээр':txt(c.cD))+'</td></tr><tr><td><b>'+no+'</b></td><td class="n">'+nfx(c.cX.sent)+'</td><td class="n">'+nfx(had)+'</td><td class="n"><b>'+nfx(c.cX.recv)+'</b></td><td>'+txt(c.cX)+'</td></tr></tbody></table>';
     if(f){$('mvC').checked=(x.status!=='sent'&&c!==W)||c.cX.recv>=c.cX.sent*.9;$('mvC').disabled=x.status!=='sent'&&c!==W}};dw(true);document.querySelectorAll('[name=mvR]').forEach(r=>r.onchange=()=>dw(true));$('mvX').onclick=pClose;
   $('mvOk').onclick=async()=>{const why=$('mvW').value.trim();if(why.length<5)return $('mvE').textContent='Тайлбараа бичнэ үү (5+ тэмдэгт)';const c=cur(),close=$('mvC').checked,rep=c===W?2:c===R?1:0,u=rcfMe(),at=new Date().toISOString(),mv='mv'+Date.now().toString(36);$('mvOk').disabled=true;busy(true,'Зөөж байна…');
-    try{await mvWrite([[c.sh,c.DG,c.ND,mode==='all'?'sent':c.sh.status==='sent'?'keep':'close','mvout'],[x,c.XG,c.NX,close?'close':c===W&&x.status!=='sent'?'sent':'keep','mvin']],why,at,u,{mv,mode,rep,pair:[D.no,x.no]})}
+    try{await mvWrite([[c.sh,c.DG,c.ND,mode==='all'?'sent':c.sh.status==='sent'?'keep':'close','mvout'],[x,c.XG,c.NX,close?'close':c===W&&x.status!=='sent'?'sent':'keep','mvin']],why,at,u,{mv,mode,rep,by0:c.sh.recvBy||'',pair:[D.no,x.no]})}
     catch(e){busy(false);$('mvOk').disabled=false;return $('mvE').textContent='Алдаа: '+(e.code||e.message||e)}
     busy(false);pClose();DF.sel='';alert('✓ '+nfx(c.mv)+' ш: '+D.no+' → '+x.no+'.\n'+x.no+': '+(c.cX.ok?'зөрүүгүй':'дутуу '+c.cX.miss+', илүү '+c.cX.extra)+(close?' · хүлээн авсан':' · замд хэвээр')+(mode==='all'?'\n'+D.no+(c===W&&c.cD.recv?': '+c.cD.recv+' ш тоологдсон, «замд» — дэлгүүр үлдсэнийг тоолно.':' «замд» буцлаа — хайрцаг нь ирэхэд дэлгүүр тоолно.'):'')+'\n\nБуцаах: «✏ Хүлээн авалтын тоо засварын түүх» → ↩');setTimeout(()=>{dfDraw();rcfHLoad(true)},700)}}
 /* W: [илгээмж, өмнөх тоо, шинэ тоо, 'sent'|'keep'|'close', үйлдэл] — нэг транзакцад, дараа нь POS орлого */
@@ -2195,11 +2200,11 @@ async function mvWrite(W,why,at,u,ex){const FD=firebase.firestore.FieldValue.del
     W.forEach(([s,B],i)=>{if(!F[i].exists)throw new Error(s.no+': илгээмж олдсонгүй');const x=F[i].data();if(x.status!==s.status||JSON.stringify(Object.entries(mvPos(lppDec(x.r))).sort())!==JSON.stringify(Object.entries(B).sort()))throw new Error(s.no+' энэ хооронд өөрчлөгдсөн (хэн нэгэн тоолж байна уу?) — дахин оролдоно уу')});
     W.forEach(([s,B,G,st,act],i)=>{const x=F[i].data(),L=mvPos(lppDec(x.l)),c=rcfCmp(L,G),r={};Object.entries(G).forEach(([e,q])=>{if(q>0)r[dfEk(e)]=q});const mark={at,by:u.by,byName:u.byName,why,mv:ex.mv};let up={r,rq:c.recv,rcAsk:FD};
       if(st==='sent')Object.assign(up,{status:'sent',recvAt:FD,recvBy:FD,cmp:FD,rcGroup:FD,noScan:FD,rcReset:{...mark,prevQ:rcfSum(B),prevSt:s.status}});
-      else if(st==='close')Object.assign(up,{status:c.ok?'recv':'diff',cmp:c,recvAt:x.recvAt||at,recvBy:x.recvBy||auth.currentUser.uid,rcFix:mark});
+      else if(st==='close')Object.assign(up,{status:c.ok?'recv':'diff',cmp:c,recvAt:x.recvAt||at,recvBy:x.recvBy||ex.by0||auth.currentUser.uid,rcFix:mark});
       else up.rcFix=mark;
       if(st==='keep'&&s.status!=='sent')Object.assign(up,{status:c.ok?'recv':'diff',cmp:c});
       if(ex.restore)Object.assign(up,ex.restore[s.id]||{});
-      t.update(db.collection('wh_ship').doc(s.id),up);t.set(db.collection('pos_rcfix').doc(),{kind:'lpp',id:s.id,no:s.no||s.id,from:'LPP',to:LPP_LOC[s.store]||s.store,act,at,by:u.by,byName:u.byName,why,prevSt:s.status,prevAt:x.recvAt||'',prevBy:x.recvBy||'',beforeQ:rcfSum(B),afterQ:c.recv,sentQ:rcfSum(L),before:JSON.stringify(B),after:JSON.stringify(G),mv:ex.mv,mode:ex.mode||'',pair:(ex.pair||[]).join(' → ')})})});
+      t.update(db.collection('wh_ship').doc(s.id),up);t.set(db.collection('pos_rcfix').doc(),{kind:'lpp',id:s.id,no:s.no||s.id,from:'LPP',to:LPP_LOC[s.store]||s.store,act,at,by:u.by,byName:u.byName,why,prevSt:s.status,prevAt:x.recvAt||'',prevBy:x.recvBy||'',prevName:x.recvName||'',beforeQ:rcfSum(B),afterQ:c.recv,sentQ:rcfSum(L),before:JSON.stringify(B),after:JSON.stringify(G),mv:ex.mv,mode:ex.mode||'',pair:(ex.pair||[]).join(' → ')})})});
   for(const w of W)await lppOne(w[0].id);await auditCfg('rcfix_move',{mv:ex.mv,pair:ex.pair||[],why}).catch(()=>{})}
 /* буцаах: хоёр илгээмжийг зөөхөөс өмнөх тоо, төлөвт */
 async function mvUndo(mv){if(!rcfCan())return alert('Эрх алга');const H=RCX.H.filter(h=>h.mv===mv&&/^mv(in|out)$/.test(h.act));if(H.length!==2)return alert('Хосолсон 2 бичлэг олдсонгүй — огнооны хүрээгээ томруулаад дахин оролдоно уу');
@@ -2238,6 +2243,65 @@ function doDraw(I){const e=$('doBox');if(!e)return;if(!(DF.ld&&DF.ld.size>=3)){e
   const rows=L.map((x,i)=>{const r=[x.q,LOC[x.st]||x.st,x.ty,x.no,x.days,x.why,x.mv?(mvSwap2(x.mv)?'🔁 Солих':'⇄ Зөөх'):x.cnt?(x.c?'✓ Батлах':'📋 Жагсаалт'):x.re?'📄 Жагсаалт':'Шийдэх'];r.i=i;r.late=x.late;return r});
   xtable('doT','dfdo',['Ш','Дэлгүүр','Ажил','Баримт','Хоног','Магадлалтай шалтгаан','Үйлдэл'],rows,{noSum:[0,4],limit:300,rowAttr:r=>r.late?' style="background:#fff3f3"':'',cell:(r,c)=>{const v=r[c];if(c===6){const x=L[r.i];return !x.mv||rcfCan()?'<button class="btn'+(x.mv?' pri':'')+'" style="min-height:34px;white-space:nowrap" '+(x.mv?'data-mvgo="'+esc(x.mv)+'"':'data-dogo="'+r.i+'"')+'>'+esc(v)+'</button>':''}return c===0?'<b style="font-size:16px">'+nfx(v)+'</b>':c===4?'<b'+(r.late?' class="hot"':'')+'>'+v+'</b>':esc(v==null?'':v)}});
   if(!L.length)$('doT').innerHTML='<div style="padding:14px;color:#1a7f37;font-weight:600">✓ Хийх ажил алга</div>'}
+/* ==== 27.0 📈 Хүлээн авалтын тайлан: дэлгүүр / хүн / шалтгаан. Засагдсан андуурал (pos_rcfix mvout) анх тоолсон хүн дээр үлдэнэ ==== */
+const RP_SIDE={mispack:'Агуулах',whleft:'Агуулах',whextra:'Агуулах',transport:'Тээвэр',sender:'Илгээгч дэлгүүр',dblscan:'Дэлгүүр (тоолох)',qr:'Дэлгүүр (тоолох)',notscan:'Дэлгүүр (тоолох)',shipmix:'Дэлгүүр (тоолох)',store:'Дэлгүүр',other:'Бусад'};
+let RPN={};const rpWho=(n,by)=>{let s=String(n||DF.U[by]||by||'').trim(),un=/тоолоогүй|^Сканнергүй/.test(s);s=s.replace(/^Сканнергүй:\s*/,'').replace(/\s*\(самбар\)/,'').split(' · ')[0].trim();if(/@/.test(s))s=RPN[s.toLowerCase()]||s;else if(/^[A-Za-z0-9]{24,}$/.test(s))s='Нэр тодорхойгүй эрх';return {un,who:s||'?'}};
+function rpCalc(A,B,I,FX){const inR=a=>{if(!a)return false;const d=iso(new Date(a));return d>=A&&d<=B},P=new Map(),S=new Map(),C=new Map(),z=()=>({n:0,cs:0,er:0,miss:0,extra:0,un:0,unN:0,mx:0,mxq:0,dd:0,dn:0}),g=(M,k,o)=>{let r=M.get(k);if(!r)M.set(k,r={...z(),...o});return r},MV={};FX.forEach(f=>{if(f.act==='mvout')MV[f.mv]=f});
+  const UN=new Set(FX.filter(f=>f.act==='mvundo').map(f=>String(f.mv||'').replace(/u$/,''))),cz=(st,k,q)=>{if(!q)return;const c=g(C,st+'|'+k,{st,k});c.er+=q;c.n++};
+  I.forEach(D=>{if(D.transit||!inR(D.at))return;const sh=D.src==='lpp'?DF.ships.find(s=>s.id===D.srcId):null,mv=sh&&sh.rcFix&&MV[sh.rcFix.mv],w=rpWho(sh?sh.recvName||(mv&&mv.prevName):'',sh?(mv&&mv.prevBy)||sh.recvBy:D.recvBy),un=w.un||!!(sh&&sh.noScan),t0=sh?sh.sentAt:(movAll.find(m=>m.uid===D.srcId)||{}).at;
+    [g(P,D.to+'|'+w.who,{st:D.to,who:w.who}),g(S,D.to,{st:D.to})].forEach(r=>{r.n++;if(un){r.un+=D.sent;r.unN++}else{r.cs+=D.sent;r.miss+=D.short;r.extra+=D.over;r.er+=D.short+D.over}const d=t0?(new Date(D.at)-new Date(t0))/864e5:NaN;if(d>=0){r.dd+=d;r.dn++}});
+    D.lines.forEach(l=>{let q=0;l.acts.forEach(a=>{if(a.act==='recount')return;const k=Math.min(+a.qty||0,Math.abs(l.d)-q);q+=Math.max(0,k);cz(D.to,a.cause||'-',Math.max(0,k))});cz(D.to,'?',Math.max(0,Math.abs(l.d)-q))})});
+  FX.forEach(f=>{if(f.act!=='mvout'||UN.has(f.mv)||!inR(f.prevAt||f.at))return;const st=f.to,w=rpWho(f.prevName,f.prevBy).who,q=f.mode==='extra'?Math.max(0,(f.beforeQ||0)-(f.afterQ||0)):f.beforeQ||0;[g(P,st+'|'+w,{st,who:w}),g(S,st,{st})].forEach(r=>{r.mx++;r.mxq+=q});cz(st,'shipmix',q)});
+  return {P,S,C}}
+const rpPct=r=>r.cs?Math.round(r.er/r.cs*1000)/10:null;
+async function rpGo(){const A=$('rpA').value,B=$('rpB').value;if(!A||!B||A>B)return $('rpH').innerHTML='<span class="hot">Огноогоо шалгана уу</span>';$('rpH').innerHTML='<span class="small">Тооцоолж байна…</span>';
+  const dn=Math.round((new Date(B)-new Date(A))/864e5)+1,sf=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)},A0=sf(A,-dn),B0=sf(A,-1);let FX=[];
+  try{FX=(await db.collection('pos_rcfix').where('at','>=',new Date(A0+'T00:00:00').toISOString()).get()).docs.map(d=>d.data())}catch(e){console.warn('rp',e)}
+  if(!Object.keys(RPN).length)try{(await db.collection('pos_panel_users').get()).docs.forEach(d=>{const n=(d.data().name||'').trim();if(n)RPN[d.id.toLowerCase()]=n})}catch(e){}
+  const I=dfItems(),N=rpCalc(A,B,I,FX),O=rpCalc(A0,B0,I,FX),sd=doDays('shipDays'),td=doDays('taskDays'),L=k=>LOC[k]||k,sum=(M,k)=>[...M.values()].reduce((a,r)=>a+r[k],0),late={},lt_={};
+  I.forEach(D=>{if(D.transit&&!D.recv&&D.days>=sd){const x=late[D.to]=late[D.to]||{n:0,q:0};x.n++;x.q+=D.sent}});Object.values(DF.tasks).forEach(t=>{if(t.status==='open'&&(Date.now()-new Date(t.created))/864e5>=td)lt_[t.store]=(lt_[t.store]||0)+1});
+  const czN=k=>k==='-'?'Шалтгаан бичээгүй':k==='?'?'⏳ Шийдээгүй':DF_CZ[k]||k,top=st=>{const c=[...N.C.values()].filter(c=>c.st===st&&c.k!=='?'&&c.k!=='-').sort((a,b)=>b.er-a.er)[0];return c?czN(c.k)+' ('+nfx(c.er)+' ш)':''};
+  new Set([...Object.keys(late),...Object.keys(lt_)]).forEach(st=>{if(!N.S.has(st))N.S.set(st,{st,n:0,cs:0,er:0,miss:0,extra:0,un:0,unN:0,mx:0,mxq:0,dd:0,dn:0})});
+  const sr=[...N.S.values()].map(r=>{const o=O.S.get(r.st);return [L(r.st),r.n,r.cs,r.miss,r.extra,rpPct(r),o?rpPct(o):null,r.mx,r.mxq,r.un,r.dn?Math.round(r.dd/r.dn*10)/10:null,(late[r.st]||{}).q||0,lt_[r.st]||0,top(r.st)]}).sort((a,b)=>(b[5]||0)-(a[5]||0));
+  xtable('rpS','rps',['Дэлгүүр','Хүлээн авсан баримт','Тоолсон (ш)','Дутуу','Илүү','Алдаа %','Өмнөх үе %','Андуурсан илгээмж','Андуурсан (ш)','Тоолоогүй авсан (ш)','Дундаж хоног','Одоо тоолоогүй илгээмж (ш)','Хоцорсон тооллого','Гол шалтгаан'],sr,{noSum:[5,6,10]});
+  const pr=[...N.P.values()].map(r=>[r.who,L(r.st),r.n,r.cs,r.miss,r.extra,rpPct(r),r.mx,r.mxq,r.unN,r.un]).sort((a,b)=>(b[4]+b[5]+b[8])-(a[4]+a[5]+a[8])||b[10]-a[10]);
+  xtable('rpP','rpp',['Хүн','Дэлгүүр','Баримт','Тоолсон (ш)','Дутуу','Илүү','Алдаа %','Андуурсан илгээмж','Андуурсан (ш)','Тоолоогүй авсан баримт','Тоолоогүй авсан (ш)'],pr,{noSum:[6]});
+  const te=sum(N.C,'er'),cr=[...N.C.values()].sort((a,b)=>b.er-a.er).map(c=>[czN(c.k),c.k==='?'||c.k==='-'?'—':RP_SIDE[c.k]||'Бусад',L(c.st),c.er,te?Math.round(c.er/te*1000)/10:0]);
+  xtable('rpC','rpc',['Шалтгаан','Хэний талд','Дэлгүүр','Ш','Хувь %'],cr,{noSum:[4]});
+  const tot={cs:sum(N.S,'cs'),er:sum(N.S,'er')},to={cs:sum(O.S,'cs'),er:sum(O.S,'er')},p=rpPct(tot),p0=rpPct(to),un=sum(N.S,'un'),mx=sum(N.S,'mx'),K=[];
+  const w=sr.filter(r=>r[2]>=50&&r[5]>0)[0];if(w)K.push('Хамгийн их алдаатай: <b>'+esc(w[0])+'</b> — '+w[5]+'% ('+nfx(w[3]+w[4])+' ш)'+(w[13]?', гол шалтгаан: '+esc(w[13]):''));
+  const u=[...N.P.values()].filter(r=>r.un).sort((a,b)=>b.un-a.un)[0];if(u)K.push('<b>'+nfx(un)+' ш тоолоогүй хүлээн авсан</b> — ийм бараанд зөрүү байсан ч харагдахгүй. Хамгийн их: '+esc(u.who)+' ('+esc(L(u.st))+', '+nfx(u.un)+' ш)');
+  if(mx)K.push('<b>'+mx+'</b> илгээмжийг андуурч тоолсон ('+nfx(sum(N.S,'mxq'))+' ш) — зассан');
+  const la=Object.entries(late).sort((a,b)=>b[1].q-a[1].q)[0];if(la)K.push('Одоо хамгийн их хоцорч байгаа: <b>'+esc(L(la[0]))+'</b> — '+la[1].n+' илгээмж, '+nfx(la[1].q)+' ш тоологдоогүй');
+  $('rpH').innerHTML='<div style="padding:10px 12px;border-radius:10px;background:var(--soft)"><b style="font-size:16px">Нийт алдаа: '+(p==null?'—':p+'%')+'</b>'+(p!=null&&p0!=null?' <span class="chip'+(p>p0?' r':'')+'">'+(p>p0?'▲':p<p0?'▼':'=')+' өмнөх үе '+p0+'%</span>':'')+' <span class="small">тоолсон '+nfx(tot.cs)+' ш, зөрсөн '+nfx(tot.er)+' ш · '+esc(A)+' — '+esc(B)+'</span>'+(K.length?'<ul style="margin:6px 0 0;padding-left:18px">'+K.map(k=>'<li>'+k+'</li>').join('')+'</ul>':'<div class="small">Энэ хугацаанд хүлээн авалт алга</div>')+'</div>';
+  if(!sr.length)$('rpS').innerHTML='<div class="small">Өгөгдөл алга</div>';try{localStorage.setItem('vivi-rp-wk',rpMon(0))}catch(e){}$('rpNew').hidden=true}
+const rpMon=n=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+n);return iso(d)};
+function rpNewW(){const e=$('rpNew');if(!e)return;let k='';try{k=localStorage.getItem('vivi-rp-wk')||''}catch(x){}e.hidden=k===rpMon(0)}
+$('rpD').addEventListener('toggle',()=>{if($('rpD').open&&!$('rpA').value){$('rpA').value=rpMon(-7);$('rpB').value=rpMon(-1);rpGo()}});$('rpGo').onclick=rpGo;$('rpW').onclick=()=>{$('rpA').value=rpMon(-7);$('rpB').value=rpMon(-1);rpGo()};rpNewW();
+$('rpX').onclick=async()=>{if(!XT.rps)return;await xlsx();const wb=XLSX.utils.book_new();[['rps','Дэлгүүрээр'],['rpp','Хүнээр'],['rpc','Шалтгаанаар']].forEach(([k,n])=>{const {T,L}=xtData(k);if(!T)return;const ws=XLSX.utils.aoa_to_sheet([T.head].concat(L));ws['!cols']=T.head.map(h=>({wch:Math.max(11,Math.min(34,h.length+3))}));XLSX.utils.book_append_sheet(wb,ws,n)});XLSX.writeFile(wb,'Huleen_avalt_tailan_'+$('rpA').value+'_'+$('rpB').value+'.xlsx')};
+/* ==== 27.0 📅 Өдөр тутмын тооллого: дэлгүүр бүрд унтраалга + кодын тоо (pos_config/rcfix.dc). Хасах үлдэгдэлтэй код эхэнд.
+   Самбар нээлттэй байгаа ЯМАР Ч эрхтэй ажилтны хөтөч өдөрт нэг удаа үүсгэнэ (баримтын нэр day_ДЭЛГҮҮР_ОГНОО — давхардахгүй). Хоцорсон тооллого олон, өмнөх өдрийнх хийгдээгүй бол нэмэхгүй ==== */
+const DC_ST=['FC','DR','NS'],dcId=st=>'day_'+st+'_'+iso(new Date()).replace(/-/g,''),dcHold=()=>RCX.cfg.dcHold==null?5:RCX.cfg.dcHold,dcMay=()=>['stock','stock.cnt','stock.bal','stock.diff'].some(can);
+function dcWhy(st){const T=Object.values(DF.tasks).filter(t=>t.store===st),td=doDays('taskDays');if(DF.tasks[dcId(st)])return ['ok','✓ Өнөөдрийнх илгээгдсэн — '+({open:'дэлгүүр тоолж байна',counted:'тоологдсон, батлах',applied:'батлагдсан',cancelled:'цуцалсан'}[DF.tasks[dcId(st)].status]||'')];
+  const late=T.filter(t=>t.status==='open'&&t.kind!=='day'&&(Date.now()-new Date(t.created))/864e5>=td).length;if(late>dcHold())return ['hold','⏸ Хоцорсон '+late+' тооллоготой — '+dcHold()+' ба түүнээс цөөн болтол илгээхгүй'];
+  if(T.some(t=>t.kind==='day'&&t.status==='open'))return ['hold','⏸ Өмнөх өдрийнхийг хийгээгүй — хийсний дараа дараагийнх ирнэ'];return ['go','Дараагийнх: 08:00–20:00 хооронд автоматаар']}
+function dcPick(st,rows,n){const busy=new Set(),lim=new Date(Date.now()-30*864e5).toISOString();Object.values(DF.tasks).forEach(t=>{if(t.store===st&&(t.status==='open'||t.status==='counted'||t.status==='applied'&&String(t.countedAt||'')>lim))try{JSON.parse(t.codes||'[]').forEach(x=>busy.add(x[0]))}catch(e){}});
+  // тоологдоогүй илгээмжид байгаа бараа: одоо тоолбол дараа нь хүлээн авахад давхар нэмэгдэнэ
+  DF.ships.forEach(s=>{if(s.status==='sent'&&LPP_LOC[s.store]===st&&!s.noPos)Object.keys(lppDec(s.l)).forEach(e=>{busy.add(e);const i=itRow(e);if(i)busy.add(i.code)})});movAll.forEach(m=>{if(m.type==='move'&&m.to===st&&m.status==='sent')try{JSON.parse(m.lines).forEach(x=>busy.add(x[0]))}catch(e){}});
+  const ok=r=>!busy.has(r.code)&&String(r.code).length>=4&&r.code!=='DELIVERY',by=new Map(),out=[],has=new Set(),add=r=>{if(out.length<n&&!has.has(r.code)&&ok(r)){has.add(r.code);out.push(r.code)}};rows.forEach(r=>{if(r.now!==0&&ok(r)){const k=mkey(r.code);if(!k.startsWith('C:')){const a=by.get(k);a?a.push(r):by.set(k,[r])}}});
+  rows.filter(r=>r.now<0).sort((a,b)=>a.now-b.now).forEach(r=>{if(out.length>=n)return;add(r);(by.get(mkey(r.code))||[]).filter(x=>x!==r).sort((a,b)=>Math.abs(b.now)-Math.abs(a.now)).slice(0,4).forEach(add)});
+  if(out.length<n)rows.filter(r=>r.now>0&&r.sold>0).sort((a,b)=>b.sold-a.sold).forEach(add);return out}
+async function dcTick(force){if(dcTick.b||!db||!auth.currentUser||!dcMay()||!(DF.ld&&DF.ld.size>=3))return;const h=new Date().getHours();if(h<8||h>=20)return;dcTick.b=true;
+  try{const c=await db.collection('pos_config').doc('rcfix').get(),x=c.exists?c.data():{};RCX.cfg.dc=x.dc||{};if(x.dcHold!=null)RCX.cfg.dcHold=+x.dcHold;
+    for(const st of DC_ST){const o=RCX.cfg.dc[st];if(!o||!o.on||dcWhy(st)[0]!=='go')continue;await loadPCat().catch(()=>{});const Rw=await locRows(st),C=dcPick(st,Rw,Math.max(5,Math.min(50,+o.n||12)));if(!C.length)continue;
+      const id=dcId(st),d={...cntTaskDoc(st,C[0],C,'Өдөр тутмын богино тооллого',  'day'),uid:id,q:'',img:''};{const nm=new Map(Rw.map(r=>[r.code,r.name]));d.codes=JSON.stringify(JSON.parse(d.codes).map(x=>[x[0],x[1]||nm.get(x[0])||'',x[2]]))}d.title=d.model='📅 Өдрийн тооллого '+iso(new Date()).slice(5);
+      const made=await db.runTransaction(async t=>{const r=db.collection('pos_counts').doc(id),f=await t.get(r);if(f.exists)return false;t.set(r,d);return true});if(made)await auditCfg('count_task_day',{store:st,n:C.length,by:auth.currentUser.email||''}).catch(()=>{})}}
+  catch(e){console.warn('dcTick',e)}finally{dcTick.b=false;dyDraw()}}
+function dyDraw(){const e=$('dcBox');if(!e||e.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;if(!dfView()){e.hidden=true;return}const ed=rcfCan(),rd=DF.ld&&DF.ld.size>=3;
+  e.innerHTML='<b>📅 Өдөр тутмын богино тооллого</b><div class="small" style="margin:2px 0 6px">Систем өглөө бүр хамгийн их зөрүүтэй (хасах үлдэгдэлтэй) кодуудыг сонгож касс руу илгээнэ. Замд яваа, сүүлийн 30 хоногт тоолсон барааг оруулахгүй.</div>'+DC_ST.map(st=>{const o=(RCX.cfg.dc||{})[st]||{},w=o.on&&rd?dcWhy(st):null;return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><label style="display:flex;gap:6px;align-items:center;min-width:130px"><input type="checkbox" data-dcon="'+st+'"'+(o.on?' checked':'')+(ed?'':' disabled')+' style="width:20px;height:20px"> <b>'+esc(LOC[st])+'</b></label><input class="inp" data-dcn="'+st+'" inputmode="numeric" value="'+(+o.n||12)+'"'+(ed?'':' disabled')+' style="width:60px"> код/өдөр <span class="small'+(w&&w[0]==='hold'?' hot':'')+'">'+esc(w?w[1]:'унтраалттай')+'</span></div>'}).join('')+
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px" class="small">Хоцорсон тооллого <input class="inp" id="dcH" inputmode="numeric" value="'+dcHold()+'"'+(ed?'':' disabled')+' style="width:56px">-аас олон бол илгээхгүй '+(ed?'<button class="btn" id="dcSv">Хадгалах</button>':'')+'<span id="dcM" aria-live="polite"></span></div>';
+  if(ed)$('dcSv').onclick=async()=>{const dc={},H=Math.round(+$('dcH').value);if(!(H>=0&&H<=100))return $('dcM').textContent='0–100 хооронд';for(const st of DC_ST){const n=Math.round(+e.querySelector('[data-dcn="'+st+'"]').value);if(!(n>=5&&n<=50))return $('dcM').textContent=LOC[st]+': 5–50 код';dc[st]={on:e.querySelector('[data-dcon="'+st+'"]').checked,n}}
+    try{await db.collection('pos_config').doc('rcfix').set({dc,dcHold:H,by:auth.currentUser.email||'',at:new Date().toISOString()},{merge:true});RCX.cfg.dc=dc;RCX.cfg.dcHold=H;auditCfg('daycnt_cfg',{dc:JSON.stringify(dc),hold:H}).catch(()=>{});document.activeElement&&document.activeElement.blur();dyDraw();$('dcM').textContent='✓ Хадгаллаа';dcTick()}catch(er){$('dcM').textContent='Алдаа: '+(er.code||er)}}}
 function mvSwap2(m){const [a,b,c]=m.split('|'),A=DF.ships.find(s=>'L_'+s.id===a),B=DF.ships.find(s=>s.id===b);return c==='all'&&!!A&&!!B&&mvSwap(A,B)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dogo]');if(!b)return;e.preventDefault();const x=(DF.doL||[])[+b.dataset.dogo];if(!x)return;
   if(x.cnt){stSub('cnt');setTimeout(()=>{const c=$('cntTasks');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},300);return}
@@ -2429,7 +2493,7 @@ let BUSY=0;function busy(on,txt){BUSY=Math.max(0,BUSY+(on?1:-1));if(on&&txt)$('b
 async function withBusy(txt,fn){busy(1,txt);try{return await fn()}finally{busy(0)}}
 let LOADP=Promise.resolve(),LOADR=null;
 function listen(){RANGE_LOADED=rangeKey();setTimeout(rangePend,0);let first=true;LOADP=new Promise(r=>LOADR=r);busy(1,'Борлуулалтын өгөгдөл ачаалж байна…');const done=()=>{if(first){first=false;busy(0);if(LOADR){LOADR();LOADR=null}}};setTimeout(done,20000);
-  if(!reqOn){reqOn=true;try{bkWatch();bkDraw()}catch(e){}try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();try{lkMissWatch();if(CURTAB==='look')lkInit()}catch(e){}if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
+  if(!reqOn){reqOn=true;try{bkWatch();bkDraw()}catch(e){}try{if(dpCan()){dpWatch();dpOpenPending()}}catch(e){}try{if(isCan())isWatch()}catch(e){}try{if(wsCan())wsWatch()}catch(e){}pos0Load().then(()=>{if(POS0&&$('d1').value===$('d2').value&&$('d1').value.replace(/-/g,'/')<POS0)listen()});rqhListen();watchCat();try{lkMissWatch();if(CURTAB==='look')lkInit()}catch(e){}if(can('cost'))loadCost();watchPromos();watchPlists();watchUsers();watchCfg();watchSm();watchDel();try{if(pkCan())pkWatch()}catch(e){console.warn('pkWatch',e)}watchItems();if(MOB){itCostW();hvTab()}if(can('items.kit')||can('cost'))watchKits();if(can('vch'))watchVch();watchGd();vrWatch();watchBonus();watchDevs();watchPart();try{webStart()}catch(e){console.warn('webStart',e)}watchFin();watchLppCost();if(can('cost'))watchSup();ssWatch();if(!MOB)setTimeout(watchDiff,1500);watchMov();watchTrip();if(can('chat'))watchChat();if(ME&&ME.admin)watchPU();if(stPosP()){watchNchk();watchCnts();watchNegMeta()}if(can('rep.hist'))histCovLazy();if(can('promo')||can('rep')||mkPlanView())watchCal();showOpen();db.collection('pos_requests').where('status','==','pending').onSnapshot(s=>{reqs=s.docs.map(d=>d.data());drawReq()},e=>{reqOn=false})}
   unsub.forEach(f=>f());unsub=[];
   const a=$('d1').value,b=$('d2').value>=$('d1').value?$('d2').value:$('d1').value;
   const A=a.replace(/-/g,'/'),B=b.replace(/-/g,'/'),t1=new Date(a+'T00:00:00').toISOString(),t2=new Date(b+'T23:59:59.999').toISOString();
@@ -4311,14 +4375,14 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-wid]');if(
 function showTab(t,push){if(String(t||'').startsWith('web/')){WDEEP=decodeURIComponent(String(t).slice(4));t='web';try{localStorage.setItem('vivipanel_sub_web','ord')}catch(e){}setTimeout(()=>{if(webOn)wDeep()},0)}if(TAB_RED[t]){const r=TAB_RED[t];try{localStorage.setItem('vivipanel_sub_'+r[0],r[1])}catch(e){}t=r[0]}if(!TABK.includes(t))t='home';if(ME&&!canTab(t))t=TABK.find(canTab)||'home';
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('section[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==t);
-  CURTAB=t;drawSubtabs(t);if(t==='look'&&db&&ME)setTimeout(()=>{try{lkInit()}catch(e){console.warn(e)}},0);if(MOB&&t==='stock'&&db){watchMov(true);if(stPosP())watchCnts(true)}if(t==='set'){setTimeout(()=>{try{lcDraw()}catch(e){}},0);loadPCat().then(lcDraw).catch(()=>{})}
+  CURTAB=t;hvTab();drawSubtabs(t);if(t==='look'&&db&&ME)setTimeout(()=>{try{lkInit()}catch(e){console.warn(e)}},0);if(MOB&&t==='stock'&&db){watchMov(true);if(stPosP())watchCnts(true)}if(t==='set'){setTimeout(()=>{try{lcDraw()}catch(e){}},0);loadPCat().then(lcDraw).catch(()=>{})}
   try{localStorage.setItem('vivipanel_tab',t)}catch(e){}
   if(push&&location.hash!=='#'+t)history.pushState(null,'','#'+t);window.scrollTo(0,0)}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab,true)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)showTab(b.dataset.go,true)});
 window.addEventListener('popstate',()=>showTab(location.hash.slice(1)));
 // эхлэхэд: аль ч цэсний алдаа нэвтрэлтийг эвдэхгүй (19.4.1: «Тохиргоо» дээр нээхэд LPPH эрт дуудагдаж нэвтрэх боломжгүй болдог байсан)
-try{showTab(location.hash.slice(1)||(()=>{try{return localStorage.getItem('vivipanel_tab')}catch(e){return ''}})()||'home')}catch(e){console.warn('showTab',e);try{showTab('home')}catch(e2){}}
+try{HV0=(()=>{try{const f=k=>{const h=+localStorage.getItem(k)||0;localStorage.removeItem(k);return h>0&&Date.now()-h<6e5};const a=f('vivi_hv'),b=f('vivi_hvl');return {a,b}}catch(e){return {}}})();if(MOB&&(HV0.a||HV0.b))try{history.replaceState(null,'','#home');localStorage.setItem('vivipanel_tab','home')}catch(e){}showTab((MOB&&(HV0.a||HV0.b)?'home':'')||location.hash.slice(1)||(()=>{try{return localStorage.getItem('vivipanel_tab')}catch(e){return ''}})()||'home')}catch(e){console.warn('showTab',e);try{showTab('home')}catch(e2){}}
 // Дэлгүүр сонгох (толгойд) — дэлгүүрийн хавтангуудтай ижил
 $('gStSel').onchange=()=>{gSt=$('gStSel').value;['fSt','xSt'].forEach(id=>{if($(id))$(id).value=gSt});draw()};
 
@@ -4508,12 +4572,14 @@ function plMap(wb,fname,o){o=o||{mode:'promo',box:'e_plmap'};const box=$(o.box),
    Нэг код хэд хэдэн жагсаалтад байвал хамгийн сүүлд эхэлсэн (дараа нь хадгалсан) нь хүчинтэй. */
 /* Хадгалалт: pos_pricelists/{id} — жагсаалтын мэдээлэл (үнэгүй, жижиг), pos_pricelists_p/{id} — үнүүд.
    Касс зөвхөн live==true (идэвхтэй, дуусаагүй) жагсаалтыг татна — архив хэчнээн өссөн ч касс удаашрахгүй. */
+let plFirst=()=>{};const plReady=new Promise(r=>plFirst=r);
 let PLISTS=[],SPF=null,SPP={},spMig=false;
 const spLive=p=>!!p.active&&(!p.end||p.end>=todayIso());
-async function spPrices(id,at){if(SPP[id]&&(!at||SPP[id].at===at))return SPP[id].prices;const d=await db.collection('pos_pricelists_p').doc(id).get();const pr=d.exists?d.data().prices||{}:{};SPP[id]={at,prices:pr};return pr}
+async function spPrices(id,at){if(SPP[id]&&(!at||SPP[id].at===at))return SPP[id].prices;let pr=null;if(MOB)try{const r=await fetch(FSR.base.replace(':runQuery','')+'/pos_pricelists_p/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken()}});if(!r.ok)throw new Error('REST '+r.status);pr=fsObj((await r.json()).fields).prices||{}}catch(e){console.warn('spPrices → SDK',e&&e.message);pr=null}
+  if(!pr){const d=await db.collection('pos_pricelists_p').doc(id).get();pr=d.exists?d.data().prices||{}:{}}SPP[id]={at,prices:pr};return pr}
 function watchPlists(){db.collection('pos_pricelists').onSnapshot(async q=>{const M=q.docs.map(d=>d.data());
-    for(const p of M){if(spLive(p))try{p.prices=await spPrices(p.id,p.at)}catch(e){}}
-    PLISTS=M;if(CURTAB==='items')spDraw();if(PRI)prInit();clearTimeout(lpcRun.t);lpcRun.t=setTimeout(()=>lpcRun(),4000);
+    for(const p of M){if(spLive(p)&&(!MOB||HV.on))try{p.prices=await spPrices(p.id,p.at)}catch(e){}}
+    PLISTS=M;plFirst();if(CURTAB==='items')spDraw();if(PRI)prInit();clearTimeout(lpcRun.t);lpcRun.t=setTimeout(()=>lpcRun(),4000);
     // хугацаа нь дууссан жагсаалтыг архивт (касс татахаа болино)
     M.filter(p=>p.live&&!spLive(p)).forEach(p=>db.collection('pos_pricelists').doc(p.id).update({live:false}).catch(()=>{}))},()=>{});
   if(!spMig){spMig=true;spMigrate()}}
@@ -6609,11 +6675,11 @@ $('cnRGo').onclick=async()=>{const loc=$('cnRSt').value,n=Math.max(1,Math.min(30
     for(const c of M){const d=cntTaskDoc(loc,c,groupOf(c),'Санамсаргүй тооллого','cycle');await db.collection('pos_counts').doc(d.uid).set(d)}
     await auditCfg('count_task_cycle',{by:auth.currentUser.email,store:loc,n:M.length});m.innerHTML='<span class="chip">'+M.length+' даалгавар илгээлээ</span>'}
   catch(er){m.innerHTML='<span class="hot">Алдаа: '+esc(er.code||er.message||er)+'</span>'}};
-function drawCnts(){if(!$('cntTasks'))return;cnFill();drawAcct();stkBan();if(CHL.length)CHL=CHL.map(t=>CNTS.find(x=>x.uid===t.uid)||t),chDraw();const SN={open:['илгээсэн — касс тоолж байна','b'],counted:['✓ тоолсон — үр дүн харах',''],applied:['зөрүү засагдсан',''],cancelled:['цуцалсан','r']};
+function drawCnts(){if(!$('cntTasks'))return;cnFill();dyDraw();drawAcct();stkBan();if(CHL.length)CHL=CHL.map(t=>CNTS.find(x=>x.uid===t.uid)||t),chDraw();const SN={open:['илгээсэн — касс тоолж байна','b'],counted:['✓ тоолсон — үр дүн харах',''],applied:['зөрүү засагдсан',''],cancelled:['цуцалсан','r']};
   if(!CNTS.length){$('cntTasks').innerHTML='<div class="small">Даалгавар алга</div>';return}
   const nm1=t=>{const c=JSON.parse(t.codes||'[]');const x=c.find(y=>y[0]===t.negCode)||c[0]||[];return ((x[1]||'').replace(/\s+size\b.*$/i,'').replace(/\bsize[-\s]*\S+.*$/i,'').trim())};
   $('cntTasks').innerHTML='<table class="xt" data-xe="1" style="border-spacing:0"><thead><tr><th style="padding:6px 8px">Илгээсэн</th><th style="padding:6px 8px">Дэлгүүр</th><th style="padding:6px 8px">Модель / оруулсан код</th><th style="padding:6px 8px">Барааны нэр</th><th class="n" style="padding:6px 8px">Кодын тоо</th><th style="padding:6px 8px">Төрөл</th><th style="padding:6px 8px">Төлөв</th><th style="padding:6px 8px">Тоолсон</th><th></th></tr></thead><tbody>'+CNTS.map(t=>{const st=SN[t.status]||[t.status,''];
-    return '<tr><td class="small">'+esc(lt(t.created))+'</td><td>'+esc(LOC[t.store]||t.store)+'</td><td><b>'+esc(t.model||t.title||'')+'</b>'+(t.img?' <a href="'+esc(t.img)+'" target="_blank" rel="noopener" title="Барааны зураг" style="text-decoration:none">📷</a>':imgA(t.negCode||t.q||'',itRow(t.negCode||t.q||'')||{name:t.title}))+(t.q&&t.q!==t.model?'<div class="small">'+esc(t.q)+'</div>':'')+'</td><td class="small">'+esc(nm1(t))+'</td><td class="n">'+JSON.parse(t.codes||'[]').length+'</td><td class="small">'+({cycle:'санамсаргүй',manual:'гараар',neg:'хасах үлдэгдэл'}[t.kind]||'')+'</td><td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td class="small">'+esc((t.countedBy||'')+(t.countedAt?' · '+lt(t.countedAt):''))+'</td><td>'+(t.status==='counted'||t.status==='applied'?'<button class="btn'+(t.status==='counted'?' pri':'')+'" data-cres="'+esc(t.uid)+'" style="min-height:28px;padding:1px 10px">Үр дүн</button>':'')+(t.status==='open'?'<button class="btn" data-ccan="'+esc(t.uid)+'" style="min-height:28px;padding:1px 10px">Цуцлах</button>':'')+'</td></tr>'}).join('')+'</tbody></table>'}
+    return '<tr><td class="small">'+esc(lt(t.created))+'</td><td>'+esc(LOC[t.store]||t.store)+'</td><td><b>'+esc(t.model||t.title||'')+'</b>'+(t.img?' <a href="'+esc(t.img)+'" target="_blank" rel="noopener" title="Барааны зураг" style="text-decoration:none">📷</a>':imgA(t.negCode||t.q||'',itRow(t.negCode||t.q||'')||{name:t.title}))+(t.q&&t.q!==t.model?'<div class="small">'+esc(t.q)+'</div>':'')+'</td><td class="small">'+esc(nm1(t))+'</td><td class="n">'+JSON.parse(t.codes||'[]').length+'</td><td class="small">'+({cycle:'санамсаргүй',manual:'гараар',neg:'хасах үлдэгдэл',diff:'хүлээн авалтын зөрүү',day:'📅 өдөр тутмын'}[t.kind]||'')+'</td><td><span class="chip '+st[1]+'">'+st[0]+'</span></td><td class="small">'+esc((t.countedBy||'')+(t.countedAt?' · '+lt(t.countedAt):''))+'</td><td>'+(t.status==='counted'||t.status==='applied'?'<button class="btn'+(t.status==='counted'?' pri':'')+'" data-cres="'+esc(t.uid)+'" style="min-height:28px;padding:1px 10px">Үр дүн</button>':'')+(t.status==='open'?'<button class="btn" data-ccan="'+esc(t.uid)+'" style="min-height:28px;padding:1px 10px">Цуцлах</button>':'')+'</td></tr>'}).join('')+'</tbody></table>'}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ccan]');if(!b)return;if(!confirm('Даалгаврыг цуцлах уу? (касс дээрээс алга болно)'))return;await db.collection('pos_counts').doc(b.dataset.ccan).update({status:'cancelled',cancelledBy:auth.currentUser.email||'',cancelledAt:new Date().toISOString()})});
 // үр дүн: тоолсон мөчийн системийн үлдэгдэлтэй харьцуулж, шалтгааныг тайлбарлана
 async function cntResult(t){await loadPCat().catch(()=>{});const loc=t.store,od=await openGet(loc);if(!od.exists)return alert(LOC[loc]+': эхний үлдэгдэл алга');
@@ -6624,7 +6690,8 @@ async function cntResult(t){await loadPCat().catch(()=>{});const loc=t.store,od=
   // замд яваа (хүлээн аваагүй) шилжүүлэг: бараа дэлгүүрт ирсэн ч системд нэмэгдээгүй байж болно
   const trans=new Map();movDocs.filter(m=>m.type==='move'&&m.to===loc&&m.status==='sent'&&m.at<=t.countedAt).forEach(m=>JSON.parse(m.lines).forEach(x=>{if(inTask.has(x[0]))trans.set(x[0],(trans.get(x[0])||0)+x[1])}));
   const plus=R.filter(r=>r.d>0),minus=R.filter(r=>r.d<0),sum=R.reduce((a,r)=>a+r.d,0),szs=L=>L.map(r=>(r.sz||r.c)+' '+(r.d>0?'+':'')+r.d).join(', ');
-  let dx;if(!plus.length&&!minus.length)dx='✓ Зөрүүгүй — систем, бодит тоо таарч байна.';
+  let dx;if(t.kind==='day'&&(plus.length||minus.length))dx='📅 '+R.length+' кодоос '+(plus.length+minus.length)+' нь зөрүүтэй: системээс дутуу <b>'+(-minus.reduce((a,r)=>a+r.d,0))+' ш</b>, илүү <b>'+plus.reduce((a,r)=>a+r.d,0)+' ш</b>. Засахад үлдэгдэл бодит тоо болно.';
+  else if(!plus.length&&!minus.length)dx='✓ Зөрүүгүй — систем, бодит тоо таарч байна.';
   else if(plus.length&&minus.length&&sum===0)dx='🔁 <b>Хэмжээ андуурсан</b> байх магадлалтай: '+szs(plus)+' / '+szs(minus)+'. Нийт тоо таарч байна — кассчин зарахдаа өөр хэмжээ уншуулсан.';
   else if(sum<0)dx='⚠ Нийт <b>'+(-sum)+' ширхэг дутуу</b> ('+szs(R.filter(r=>r.d))+') — алга болсон, өөр загвараар зарагдсан эсвэл шилжүүлэг бүртгэгдээгүй.'+(plus.length?' Үүний дотор хэмжээ андуурсан: '+szs(plus)+'.':'');
   else dx='ℹ Нийт <b>'+sum+' ширхэг илүү</b> ('+szs(R.filter(r=>r.d))+') — эхний үлдэгдэл эсвэл орлого дутуу бүртгэгдсэн байж магадгүй.';
@@ -6668,7 +6735,7 @@ async function chLoad(){let A=$('chA').value,B=$('chB').value;if(!A||!B)return;i
   try{const s=await db.collection('pos_counts').where('created','>=',new Date(A+'T00:00:00').toISOString()).where('created','<=',new Date(B+'T23:59:59.999').toISOString()).get();
     CHL=s.docs.map(d=>d.data()).filter(t=>!$('chSt').value||t.store===$('chSt').value).sort((a,b)=>(b.created||'')<(a.created||'')?-1:1);chDraw();m.textContent=CHL.length+' даалгавар'}
   catch(e){m.innerHTML='<span class="hot">Алдаа: '+esc(e.code||e.message||e)+'</span>'}}
-function chDraw(){const K={cycle:'санамсаргүй',manual:'гараар',neg:'хасах үлдэгдэл'};
+function chDraw(){const K={cycle:'санамсаргүй',manual:'гараар',neg:'хасах үлдэгдэл',diff:'хүлээн авалтын зөрүү',day:'📅 өдөр тутмын'};
   xtable('chTbl','cnthist',['Илгээсэн','Илгээсэн хүн','Дэлгүүр','Загвар','Төрөл','Кодын тоо','Тоолсон кассчин','Касс','Тоолсон огноо','Дүгнэлт','Дутуу ш','Илүү ш','Андуурсан ш','Зөрүү (кассын үнэ)','Үлдэгдэл','Зассан / хаасан','Огноо','Тооллогын баримт',''],
     CHL.map(t=>{const r=t.res||{};return [lt(t.created),(t.createdBy||'').split('@')[0],LOC[t.store]||t.store,t.model||t.title||'',K[t.kind]||t.kind||'',JSON.parse(t.codes||'[]').length,t.countedBy||'',t.countedReg?'Касс '+t.countedReg:'',t.countedAt?lt(t.countedAt):'',r.type?(RTY[r.type]||r.type):'',r.short||null,r.over||null,r.mix||null,r.vCash||null,chFix(t),(t.appliedBy||'').split('@')[0],t.appliedAt?lt(t.appliedAt):'',t.adjDoc||'',t.uid]}),
     {cell:(x,c)=>c===18?(x[14]!=='… Касс тоолоогүй'&&x[14]!=='✗ Цуцалсан'?'<button class="btn" data-cres="'+esc(x[18])+'" style="min-height:28px;padding:1px 10px">Үр дүн</button>':''):c===14?'<span class="chip'+(/Зассан|Зөрүүгүй/.test(x[14])?'':/шийдээгүй/.test(x[14])?' b':' r')+'">'+esc(x[14])+'</span>':x[c]==null?'':typeof x[c]==='number'?nfx(x[c]):esc(x[c])})}
@@ -7277,6 +7344,7 @@ const kassP=l=>l.price!=null?l.price:l.base,isFree=l=>l.promo==='free'||l.promo=
 const promoLbl=l=>l.promo==='free'?'1+1 үнэгүй':l.promo==='gift'?'Бэлэг':l.promo==='same'?'1+1 ижил үнэ −'+(l.samePct||'')+'%':l.promo==='pct'?(l.pname||'Хувийн хямдрал'):l.prog?l.prog+' (төлсөн)':(l.pname||'');$('fQ').oninput=drawSup;
 function drawSup(){
   // 24.20: нийлүүлэгч, нэр, бүлэг барааны жагсаалтаас — утсан дээр эхлэхэд ачаалагддаггүй тул эхлээд ачаална
+  if(MOB&&HV.skip&&!PCAT&&HV_LITE.includes(CURTAB)){$('fKpi').innerHTML='';$('fTbl').innerHTML='<div class="small" style="padding:10px">Өмнөх удаа утасны санах ой хүрэлцээгүй тул барааны хүснэгтийг автоматаар ачаалсангүй. <button class="btn" id="hvBtn">Ачаалах</button></div>';$('hvBtn').onclick=()=>{HV.skip=false;drawSup()};return}
   if(!PCAT&&!drawSup.no){$('fTbl').innerHTML='<div class="small" style="padding:10px">Барааны жагсаалт ачаалж байна…</div>';$('fKpi').innerHTML='';if(!drawSup.ld){drawSup.ld=1;loadPCat().catch(()=>{}).then(()=>{drawSup.ld=0;if(!PCAT)drawSup.no=1;drawSup()})}return}
   const st=$('fSt').value,q=$('fQ').value.trim().toLowerCase(),mode=$('fMode').value;
   const all=[];let hSkip=0;
@@ -7428,12 +7496,27 @@ function editDev(id){const d=DEVS.find(x=>x.dev===id);if(!d)return;
    pos_items/{код}: самбараас бүртгэсэн шинэ бараа эсвэл үнийн өөрчлөлт — бүх касс каталогийн дээр хэрэглэнэ.
    pos_itemcost/{код}: өртөг (зөвхөн самбар). Код: дотоод EAN-13 «29…». Шошго: Code 128 баркод. */
 let PITX={},PCAT=null,PCATi=null,LBL=[];
-function watchItems(){db.collection('pos_items').onSnapshot(s=>{PITX={};s.docs.forEach(d=>{const x=d.data();if(x&&x.code)PITX[x.code]=x});drawItems();if(CURTAB==='items'){spOldDraw();if(Object.keys(KITS).length)kitDraw()}},()=>{});
-  if(can('cost'))db.collection('pos_costlog').doc('_fix').onSnapshot(d=>{let o={};try{o=JSON.parse((d.exists&&d.data().d)||'{}')}catch(e){}CFIX=new Map(Object.entries(o).map(([c,v])=>[c,+v[0]]));CFIXAT=o;try{if(CURTAB==='items')cfDraw()}catch(e){}},()=>{});
+function watchItems(cb){if(MOB&&!cb)return;db.collection('pos_items').onSnapshot(s=>{PITX={};s.docs.forEach(d=>{const x=d.data();if(x&&x.code)PITX[x.code]=x});drawItems();if(CURTAB==='items'){spOldDraw();if(Object.keys(KITS).length)kitDraw()}cb&&cb()},()=>{cb&&cb()});if(MOB&&watchItems.c)return;itCostW()}
+function itCostW(){watchItems.c=1;
+  if(can('cost')&&!watchItems.c2)db.collection('pos_costlog').doc('_fix').onSnapshot(d=>{let o={};try{o=JSON.parse((d.exists&&d.data().d)||'{}')}catch(e){}CFIX=new Map(Object.entries(o).map(([c,v])=>[c,+v[0]]));CFIXAT=o;try{if(CURTAB==='items')cfDraw()}catch(e){}},()=>{});
+  if(MOB&&!watchItems.c2){watchItems.c2=1;fsPage('pos_itemcost',['code','cost'],x=>{if(x.code&&x.cost>0)costMap.set(x.code,x.cost)}).catch(()=>itCostW());return}
   db.collection('pos_itemcost').onSnapshot(s=>{s.docs.forEach(d=>{const x=d.data();if(x&&x.code&&x.cost>0)costMap.set(x.code,x.cost)})},()=>{})}
 const ean=b=>{let s=0;for(let i=0;i<12;i++)s+=(+b[i])*(i%2?3:1);return b+((10-s%10)%10)};
 function newCodes(n){const base=Math.floor(Date.now()/10)%1e10,out=[];for(let k=0;out.length<n;k++){const c=ean('29'+String((base+k)%1e10).padStart(10,'0'));if(!PITX[c]&&!(PCATi&&PCATi.has(c)))out.push(c)}return out}
-async function loadPCat(){if(PCAT)return;$('itMsg').textContent='Барааны жагсаалт ачаалж байна…';
+/* ==== 27.1 📱 Утасны санах ой. iPhone хуудсыг хаадаг байсан шалтгаан: эхлэхэд бүх шинэ бараа (түүхтэй нь, SDK-ийн давхар хуулбартай), бүх үнийн жагсаалт татдаг байв — ачаа бүрд өсдөг.
+   Одоо: «Нүүр» — хөнгөн барааны жагсаалт (REST, түүхгүй); үнийн жагсаалт, зураг — бусад цэс нээхэд; бүрэн бараа (засварлахад түүх хэрэгтэй) — зөвхөн «Бараа, үнэ, шошго»-д.
+   ШИНЭ функц нэмэхдээ утсан дээр эхлэхэд том цуглуулга бүү унш — k/memtest.py шалгана ==== */
+const HV={lt:null,go:null,full:null,on:false,skip:false},HV_LITE=['home','req','chat'],hvWait=ms=>new Promise(r=>setTimeout(r,ms)),hvMark=(k,v)=>{try{v?localStorage.setItem(k,String(Date.now())):localStorage.removeItem(k)}catch(e){}};
+const IT_F=['code','bc','name','model','size','sup','grp','base','price','active','isNew','kit','created','updated'];
+async function fsPage(col,fields,on){const tk=await auth.currentUser.getIdToken();let last=null;for(let g=0;g<60;g++){const q={from:[{collectionId:col}],select:{fields:fields.map(f=>({fieldPath:f}))},orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:1500};if(last)q.startAt={values:[{referenceValue:last}],before:false};
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);let L;try{const r=await fetch(FSR.base,{signal:ac.signal,method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({structuredQuery:q})});if(!r.ok)throw new Error('REST '+r.status);L=await r.json()}finally{clearTimeout(tm)}
+    if(!Array.isArray(L)||L.some(x=>x.error))throw new Error('REST format');let n=0;for(let i=0;i<L.length;i++){const d=L[i].document;L[i]=null;if(d){n++;last=d.name;on(fsObj(d.fields))}}if(n<1500)return;await hvWait(0)}}
+// хөнгөн барааны жагсаалт; REST болохгүй бол өмнөх арга (бүрэн, шууд)
+function hvLt(){if(HV.lt)return HV.lt;hvMark('vivi_hvl',1);HV.lt=(async()=>{try{const o={};await fsPage('pos_items',IT_F,x=>{if(x.code)o[x.code]=x});if(!HV.full)PITX=o}catch(e){console.warn('hvLt → SDK',e&&e.message);await hvFull()}})();return HV.lt}
+function hvFull(){if(HV.full)return HV.full;HV.full=Promise.race([new Promise(r=>watchItems(r)),hvWait(20000)]);return HV.full}
+function hvGo(){if(HV.go)return HV.go;HV.on=true;hvMark('vivi_hv',1);HV.go=(async()=>{await hvLt();await Promise.race([plReady,hvWait(10000)]);for(const p of PLISTS)if(spLive(p)&&!p.prices)try{p.prices=await spPrices(p.id,p.at)}catch(e){}if(CURTAB==='items')spDraw()})().catch(e=>console.warn('hv',e)).then(()=>{setTimeout(()=>hvMark('vivi_hv',0),8000);if(stPosP())setTimeout(()=>imgLoad(),3000)});return HV.go}
+function hvTab(){if(!MOB||!db||!ME)return;if(CURTAB==='items')hvFull();if(!HV_LITE.includes(CURTAB)&&!HV.on)loadPCat().then(()=>drawSoon()).catch(()=>{})}
+async function loadPCat(){if(MOB){await (HV_LITE.includes(CURTAB)?hvLt():hvGo());if(CURTAB==='items')await hvFull();setTimeout(()=>hvMark('vivi_hvl',0),8000)}if(PCAT)return;$('itMsg').textContent='Барааны жагсаалт ачаалж байна…';
   const m=await db.collection('pos_catalog').doc('meta').get();if(!m.exists)throw new Error('Үүлэнд барааны жагсаалт алга');
   // жагсаалтыг хувилбараар нь төхөөрөмжид хадгална (утсан дээр дахин татахгүй); хэсгүүдийг зэрэг татна
   const cv='cat|'+(m.data().version||''),prev=localStorage.getItem('vivi_catv');let rows=await scGet(cv);
@@ -7442,7 +7525,8 @@ async function loadPCat(){if(PCAT)return;$('itMsg').textContent='Барааны 
   SC.mem.delete(cv);
   PCAT=rows;MK=null;PCATi=new Map();rows.forEach((r,i)=>{PCATi.set(r[0],i);if(r[1])PCATi.set(String(r[1]),i)});$('itMsg').textContent='Барааны жагсаалт: '+rows.length.toLocaleString('en-US')+' бараа'}
 const itRow=code=>{const x=PITX[code];if(x)return x;const i=PCATi&&PCATi.get(code);if(i==null)return null;const r=PCAT[i];return {code:r[0],bc:r[1]||'',name:r[2],base:r[3],price:r[4],sup:r[5]||'',grp:r[6]||'',model:r[7]||'',size:r[8]||''}};
-async function itSave(x,note){const by=auth.currentUser.email||'',at=new Date().toISOString(),old=PITX[x.code],hist=(old&&old.hist||[]).concat([{at,by,base:x.base,price:x.price,note}]).slice(-30);
+async function itSave(x,note){if(MOB)await hvFull();   // түүх (hist) алдагдахгүйн тулд бүрэн баримттай ажиллана
+  const by=auth.currentUser.email||'',at=new Date().toISOString(),old=PITX[x.code],hist=(old&&old.hist||[]).concat([{at,by,base:x.base,price:x.price,note}]).slice(-30);
   const doc={code:x.code,bc:x.bc||'',name:x.name,model:x.model||'',size:x.size||'',sup:x.sup||'',grp:x.grp||'',base:Math.round(x.base),price:Math.round(x.price),active:x.active!==false,isNew:old?!!old.isNew:!!x.isNew,created:old&&old.created||at,updated:at,by,hist};
   await db.collection('pos_items').doc(x.code).set(doc);if(x.cost>0&&can('cost'))await db.collection('pos_itemcost').doc(x.code).set({code:x.code,cost:Math.round(x.cost*100)/100,by,at})}
 function drawItems(){const L=Object.values(PITX).sort((a,b)=>a.updated<b.updated?1:-1);
